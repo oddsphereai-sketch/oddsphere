@@ -60,3 +60,12 @@ forward validation. It does not authorize live shadow, publication or a current-
 model accuracy claim. Normal version/registry/one-writer/lease/focused/full/
 fresh-main/protected/live gates remain. The exact new method release is
 nba_source_relative_total_2026_11_29_r1_original_pinnacle_residual.
+
+Source-clock clarification before the first fit: use the original recorded
+grade timestamp as conservative final-evidence availability. A training final
+must be recorded after its game starts and strictly before the earliest R38
+evaluation as_of. Do not substitute assumed final times or a later retrieval;
+late-graded rows are refused for training. The fit's trainingEnd is the latest
+admitted final-evidence timestamp, not its pregame lock. This can reduce training
+membership below the119 initially source-eligible contexts; the60-game minimum
+remains unchanged. Preserve the initial export and write a new version.
