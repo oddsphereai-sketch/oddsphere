@@ -90,16 +90,25 @@ export async function runWnbaModel(opts: {
   const { supabase, apply, windowDays = 3, logger = () => {} } = opts;
   if (apply) assertWnbaChampionRuntime();
   const errors: string[] = [];
-  const M = await getModel();
 
   const today = currentSlateDate("wnba");
   const end = addDaysToSlate(today, windowDays);
-  const { data: gameRows } = await supabase
+  const { data: gameRows, error: gamesError } = await supabase
     .from("games")
     .select("id, external_id, slate_date, game_date, home_team_id, away_team_id")
     .eq("sport", "wnba").eq("status", "scheduled").gte("slate_date", today).lte("slate_date", end);
+  if (gamesError) throw new Error(`WNBA scheduled games read failed: ${gamesError.message}`);
   const nowMs = Date.now();
   const games = (gameRows ?? []).filter((g) => isBeforeLockWindow(g.game_date, nowMs));
+  // An authoritative empty slate needs no historical model/provider load.
+  // Read failures above must never masquerade as a healthy off-day.
+  if (games.length === 0) {
+    return {
+      apply, gamesScheduled: 0, gamesWithOdds: 0, gamesPredicted: 0, skippedLocked: 0,
+      written: 0, missingMarkets: [], predictions: [], errors,
+    };
+  }
+  const M = await getModel();
 
   const { data: teamRows } = await supabase.from("teams").select("id, external_id").eq("sport", "wnba");
   const bdlByTeamId = new Map<number, number>();

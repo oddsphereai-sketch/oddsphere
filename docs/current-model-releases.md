@@ -1,3 +1,63 @@
+## November 29 NFL bounded source completion runtime
+
+Operational route release is
+`nfl_forward_refresh_runtime_2026_11_29_r1_bounded_source_completion`.
+The existing `/api/cron/nfl-forward-evidence` route receives an 800-second
+ceiling under the same sport-scoped `prediction_pipeline` lease, extended to
+900 seconds. The quarter-hour schedule is unchanged, with 100 seconds between
+the hard runtime ceiling and the next scheduled invocation. This fits
+[Vercel's documented ordinary Pro Fluid Compute duration](https://vercel.com/docs/functions/configuring-functions/duration);
+no hosting plan changes.
+
+The request-start-relative **480-second paid-review deadline stays exact**.
+Model, AI generation, request/token/spending caps, reviewer slots and corrections,
+provider scopes, forecast equations, grades, stakes and immutable locks are
+unchanged. The change gives already-required whole-slate source/publication and
+lifecycle work bounded completion time rather than terminating it at 540 seconds.
+Production logs on November 29 show exact 540-second timeouts with source
+callbacks still running at 527–535 seconds. A virtual 650-second callback case
+proves the route awaits all work inside the same lease while retaining the
+original paid deadline and request count; it does not prove live completion.
+No extra paid test is authorized or run. Publication requires all normal gates
+and an ordinary live cycle that actually closes; otherwise keep the incident
+open. Rollback is the 540-second/600-second runtime/lease pair together.
+
+## November 29 CBB exact-event terminal result continuity
+
+Fixture seed release is `cbb_fixture_seed_2026_11_29_r9_terminal_tip_continuity`.
+The existing leased seeder may fill an absent final on a pending locked fixture;
+a revised tip crossing ET midnight no longer blocks the same provider event,
+season, exact original team IDs, verified locked member names, and existing
+18-hour proximity checks. Postponed/canceled games and conflicting existing finals stay held.
+The original fixture identity/start and every locked member/prediction field remain
+unchanged. Catch-up includes an overdue date's following ET slate within the same
+three-date ceiling; a clear ledger adds no provider work. No new writer or timer.
+
+November 29 source replay identifies Colorado–Stanford (10883763), final 70–65,
+whose original three records remain pending. Only absent canonical result facts
+are eligible to change; ordinary grading still uses the exact original locks.
+Creighton–Michigan (10883720) already has three stored Void results. Although
+the provider now reports 99–73, those results and the postponed canonical row
+remain unchanged pending explicit owner review; this release cannot regrade them.
+All model, calibration, grade-policy, price, stake and actionable-board counts
+are unchanged: zero promotions/demotions. Rollback is fixture seed r8 and the
+previous result/catch-up guards. Live status requires normal seed/grader proof.
+
+## November 29 WNBA empty-slate historical-load guard
+
+Operational refresh release is
+`wnba_daily_refresh_schedule_2026_11_29_r3_empty_slate_history_guard`.
+The existing sole writer now reads the scheduled slate before loading historical
+model data. A successful read with no games outside T-60 returns zero predictions
+and zero writes without provider/history requests. A failed slate read throws;
+it cannot certify an off-day. Eligible games retain the exact authoritative model,
+features, decision, grade, price, stake, writer, lease, and lock behavior.
+Model/distribution/calibration/grade identifiers remain those of the WNBA champion
+below; no prediction behavior changes under those identifiers. Board impact is
+zero promotions, zero demotions, and zero actionable-count changes. Rollback is
+the prior r2 operational path, which loads historical seasons even on empty slates.
+Live status must be established from the deployed commit and next ordinary cron.
+
 ## November29 CBB original stored-risk receipt validation
 
 Receipt validation is

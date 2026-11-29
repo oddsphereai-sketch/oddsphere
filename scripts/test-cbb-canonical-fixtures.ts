@@ -42,6 +42,13 @@ const beforeFinal=JSON.stringify(lockedPrevious);
 assert.deepEqual(cbbLockedTerminalScore(lockedPrevious,final),{status:"STATUS_FINAL",home_score:84,away_score:76,period:2});
 assert.deepEqual(cbbLockedTerminalScore(lockedPrevious,{...final,home_team_id:300,away_team_id:200}),{status:"STATUS_FINAL",home_score:76,away_score:84,period:2},"scores follow original exact team IDs when provider home/away labels reverse");
 assert.equal(JSON.stringify(lockedPrevious),beforeFinal,"terminal score mapping cannot mutate the locked fixture identity");
+const midnightPrevious={...lockedPrevious,game_date:"2026-11-25T04:59:00Z"};
+const midnightFinal={...final,game_date:"2026-11-25T06:00:00Z",slate_date:"2026-11-25"};
+assert.deepEqual(cbbLockedTerminalScore(midnightPrevious,midnightFinal),
+  {status:"STATUS_FINAL",home_score:84,away_score:76,period:2},
+  "a provider-revised late tip across ET midnight can settle the exact original event");
+assert.equal(cbbLockedTerminalScore({...lockedPrevious,status:"STATUS_POSTPONED"},final),null,
+  "a postponed fixture may already own settled Void results; preserve them for explicit owner review");
 for(const candidate of [
   {...final,external_id:999}, {...final,season:2025}, {...final,away_team_id:999},
   {...final,game_date:"invalid"}, {...final,game_date:"2026-11-03T15:00:00Z"},
@@ -76,6 +83,11 @@ async function testDateBoundedProvider(): Promise<void> {
   assert.ok(filters.some(row=>JSON.stringify(row)===JSON.stringify(["prediction_grades.result","pending"])));
   assert.ok(filters.some(row=>JSON.stringify(row)===JSON.stringify(["slate_date","2026-10-29"])));
   assert.ok(filters.some(row=>JSON.stringify(row)===JSON.stringify(["slate_date","2026-11-03"])));
+  pendingDays.splice(0,pendingDays.length,"2026-10-31");
+  assert.deepEqual(await readCbbSettlementFixtureCatchupDates(db,"2026-11-04"),["2026-10-31","2026-11-01"],
+    "one overdue slate includes the next ET slate to discover a revised late tip without exceeding the existing three-date budget");
+  pendingDays.splice(0,pendingDays.length);
+  assert.deepEqual(await readCbbSettlementFixtureCatchupDates(db,"2026-11-04"),[],"a clear ledger never adds a provider date");
   console.log("CBB canonical fixture tests passed");
 }
 testDateBoundedProvider().catch(error => { console.error(error); process.exitCode = 1; });

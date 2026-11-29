@@ -22,6 +22,21 @@ const fixed=await seedCbbGames({slateDate:"2026-11-02",season:2026,apiKey:"fixtu
   capturedGames:[{...game,date:"2026-11-03T00:00:00Z",status:"post",status_state:"final",period:2,home_score:70,away_score:90}],db:terminalDb});
 assert.deepEqual(fixed.preservedLockedConflicts,[]);assert.deepEqual(fixed.terminalScoresMappedToLockedIdentity,[1]);
 assert.deepEqual(terminalWrites,[{status:"STATUS_FINAL",home_score:90,away_score:70,period:2}]);
+terminalWrites.length=0;
+const memberBeforeMidnight=JSON.stringify(memberLock);
+const midnight=await seedCbbGames({slateDate:"2026-11-03",season:2026,apiKey:"fixture-only",dryRun:false,
+  capturedGames:[{...game,date:"2026-11-03T06:00:00Z",status:"post",status_state:"final",period:2,home_score:70,away_score:90}],db:terminalDb});
+assert.deepEqual(midnight.preservedLockedConflicts,[]);
+assert.deepEqual(midnight.terminalScoresMappedToLockedIdentity,[1]);
+assert.deepEqual(terminalWrites,[{status:"STATUS_FINAL",home_score:90,away_score:70,period:2}],
+  "the leased seed fills only final facts on the original pending fixture when the tip crosses ET midnight");
+assert.equal(JSON.stringify(memberLock),memberBeforeMidnight,"the locked reader payload remains byte-identical");
+terminalFixture.status="STATUS_POSTPONED";terminalWrites.length=0;
+const postponed=await seedCbbGames({slateDate:"2026-11-03",season:2026,apiKey:"fixture-only",dryRun:false,
+  capturedGames:[{...game,date:"2026-11-03T06:00:00Z",status:"post",status_state:"final",period:2,home_score:70,away_score:90}],db:terminalDb});
+assert.deepEqual(postponed.preservedLockedConflicts,[1]);
+assert.equal(terminalWrites.length,0,"postponed fixtures cannot implicitly replace existing Void grades");
+terminalFixture.status="STATUS_SCHEDULED";
 const memberBefore=JSON.stringify(memberLock);
 const originalMemberHome=memberLock.memberGame.homeTeamDisplayName;
 memberLock.memberGame.homeTeamDisplayName="Unmatched locked home";terminalWrites.length=0;

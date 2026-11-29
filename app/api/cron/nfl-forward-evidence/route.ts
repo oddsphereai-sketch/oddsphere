@@ -17,7 +17,13 @@ import { resolveNflForwardWeek, resolveNflOperationalWeek } from "@/lib/services
 import { resolveNflMarketBrainCaptureConfiguration } from
   "@/lib/services/football/nflMarketBrainCaptureConfig";
 
-export const maxDuration = 540;
+// Whole-slate source/publication callbacks can outlive the paid-review window.
+// Keep that existing 480s deadline; allow bounded lifecycle cleanup before the
+// unchanged quarter-hour schedule and the sole sport lease can run again.
+export const maxDuration = 800;
+const NFL_FORWARD_REFRESH_LEASE_MINUTES = 15;
+const NFL_FORWARD_REFRESH_RUNTIME_RELEASE =
+  "nfl_forward_refresh_runtime_2026_11_29_r1_bounded_source_completion";
 
 export async function GET(request: Request): Promise<Response> {
   const requestStartedAt = Date.now();
@@ -27,6 +33,7 @@ export async function GET(request: Request): Promise<Response> {
         records_updated: 0,
         api_calls_made: 0,
         details: {
+          runtime_release: NFL_FORWARD_REFRESH_RUNTIME_RELEASE,
           disabled: true,
           reason: "NFL_FORWARD_EVIDENCE_ENABLED!=true",
           publication_attempted: false,
@@ -34,6 +41,11 @@ export async function GET(request: Request): Promise<Response> {
         },
       };
     }
+    console.info("[nfl-forward-runtime]", JSON.stringify({
+      release: NFL_FORWARD_REFRESH_RUNTIME_RELEASE, stage: "started",
+      routeSeconds: maxDuration, leaseSeconds: NFL_FORWARD_REFRESH_LEASE_MINUTES * 60,
+      paidReviewDeadlineMs: 480_000,
+    }));
     const balldontlieApiKey = requiredEnv("BALLDONTLIE_API_KEY");
     const playbookApiKey = requiredEnv("PLAYBOOK_API_KEY");
     const owlsApiKey = requiredEnv("OWLS_INSIGHT_API_KEY");
@@ -183,6 +195,9 @@ export async function GET(request: Request): Promise<Response> {
           playerPropsError, playerPropsReviewError, playerPropsCriticalHealth.join(",")]
           .filter(Boolean).join(",") || null,
         details: {
+          runtime_release: NFL_FORWARD_REFRESH_RUNTIME_RELEASE,
+          runtime_budget: { route_seconds: maxDuration, lease_seconds: NFL_FORWARD_REFRESH_LEASE_MINUTES * 60,
+            paid_review_deadline_ms: 480_000 },
           writer_release: result.writerRelease,
           calendar_week: calendarWeek,
           operational_week: week,
@@ -225,12 +240,16 @@ export async function GET(request: Request): Promise<Response> {
     } finally {
       // No product continues writing after the existing sport lease releases.
       await playerPropsWork;
+      console.info("[nfl-forward-runtime]", JSON.stringify({
+        release: NFL_FORWARD_REFRESH_RUNTIME_RELEASE, stage: "writers_settled",
+        elapsedMs: Math.max(0, Date.now() - requestStartedAt),
+      }));
     }
   }, {
     sport: "nfl",
     leaseGroup: "prediction_pipeline",
     requireLease: true,
-    lockMinutes: 10,
+    lockMinutes: NFL_FORWARD_REFRESH_LEASE_MINUTES,
     leaseRetryMaxWaitMs: 10_000,
     leaseRetryIntervalMs: 1_000,
   });

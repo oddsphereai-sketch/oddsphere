@@ -103,7 +103,8 @@ export function cbbLockedTerminalScore(previous: CbbExistingFixture,
     || !["STATUS_SCHEDULED","STATUS_IN_PROGRESS","STATUS_FINAL"].includes(previous.status)
     || !Number.isFinite(Date.parse(previous.game_date))
     || !Number.isFinite(Date.parse(payload.game_date))
-    || computeSlateDate("cbb",previous.game_date)!==payload.slate_date
+    // A revised late tip may cross ET midnight. Exact event/season/team IDs
+    // and the existing 18-hour bound still own identity; never move the lock.
     || Math.abs(Date.parse(previous.game_date) - Date.parse(payload.game_date)) > 18 * 3_600_000
     || !Number.isInteger(payload.home_score) || !Number.isInteger(payload.away_score)
     || payload.home_score! < 0 || payload.away_score! < 0
