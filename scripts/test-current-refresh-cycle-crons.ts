@@ -132,8 +132,8 @@ assert.match(source("app/api/cron/public-splits-observations-refresh/route.ts"),
 assert.match(source("app/api/cron/public-splits-observations-refresh/route.ts"), /runScheduledMarketIntelligenceV2Collection/, "split refresh runs the provenance-qualified Owls observation collector");
 const captureOrder = source("app/api/cron/public-splits-observations-refresh/route.ts").match(/const SPORTS: Sport\[\] = (\[[^;]+\]);/)?.[1];
 assert.ok(captureOrder, "the existing collector has an explicit sport order");
-assert.deepEqual(JSON.parse(captureOrder), ["cbb", "mlb", "wnba", "nhl", "nba", "nfl", "cfb"],
-  "CBB captures before its member refresh; all seven sports still run once and the other six retain their relative order");
+assert.deepEqual(JSON.parse(captureOrder), ["cbb", "mlb", "wnba", "nhl", "nba", "nfl", "cfb", "soccer"],
+  "CBB captures before its member refresh; all eight sports run once and retain their released relative order");
 assert.match(source("app/api/cron/public-splits-observations-refresh/route.ts"), /\["nba", "nfl", "cfb", "cbb"\]\.includes\(sport\)/, "weekly and rolling sports use the bounded seven-day capture window");
 assert.doesNotMatch(source("app/api/cron/public-splits-observations-refresh/route.ts"), /includeSharpApiHistory:\s*true/, "active split refresh does not restore SharpAPI history calls");
 assert.match(source("lib/services/marketIntelligenceV2/shadowSync.ts"), /path:\s*["']\/events["']/, "Sharp recovery discovers event IDs independently of the league split snapshot");
@@ -163,7 +163,7 @@ assert.deepEqual(
   "WNBA refreshes the current slate hourly overnight and every 30 minutes in the active window",
 );
 assert.match(source("app/api/cron/wnba-daily-refresh/route.ts"), /intraday \? \[0\] : \[0, 1, 2\]/, "WNBA separates the daily future seed from current-slate volatile work");
-assert.match(source("app/api/cron/wnba-daily-refresh/route.ts"), /wnba_daily_refresh_schedule_2026_10_27_r2_owls_current_odds/, "WNBA exposes its Owls current-odds release");
+assert.match(source("app/api/cron/wnba-daily-refresh/route.ts"), /wnba_daily_refresh_schedule_2026_11_29_r3_empty_slate_history_guard/, "WNBA exposes its empty-slate historical-load guard release");
 assert.match(source("app/api/cron/wnba-daily-refresh/route.ts"), /OWLS_INSIGHT_API_KEY/, "WNBA active refresh requires Owls rather than SharpAPI");
 assert.doesNotMatch(source("app/api/cron/wnba-daily-refresh/route.ts"), /SHARPAPI_KEY/, "WNBA active refresh no longer depends on the cancelled SharpAPI credential");
 assert.deepEqual(
@@ -188,7 +188,7 @@ assert.match(source("app/api/cron/nba-daily-refresh/route.ts"), /refreshDailyEdg
 assert.match(source("app/api/cron/nba-daily-refresh/route.ts"), /leaseGroup:\s*"prediction_pipeline"/, "NBA snapshot publication shares the sport prediction lease");
 assert.match(source("app/api/cron/nba-daily-refresh/route.ts"), /requireLease:\s*true/, "NBA snapshot publication requires the shared lease");
 assert.match(source("app/api/cron/nhl-daily-refresh/route.ts"), /process\.env\[NHL_CRON_ENV\] !== "true"/, "NHL refresh remains fail-closed behind its runtime gate");
-assert.match(source("app/api/cron/nba-daily-refresh/route.ts"), /nba_daily_refresh_schedule_2026_11_03_r22_consumer_gap_continuity/, "NBA refresh exposes its bounded consumer-gap continuity release");
+assert.match(source("app/api/cron/nba-daily-refresh/route.ts"), /nba_daily_refresh_schedule_2026_11_11_r26_two_phase_priority/, "NBA refresh exposes its released two-phase-priority schedule");
 assert.match(source("app/api/cron/nba-daily-refresh/route.ts"), /season:\s*season - 1[\s\S]*skipFetchWhenRegularSeasonComplete:\s*true/, "NBA full refresh recovers an incomplete prior-season ratings pack once");
 assert.match(source("app/api/cron/nba-daily-refresh/route.ts"), /futureWindowPartial:\s*partial && snapshotBlockers\.length === 0/, "future-window quote gaps remain visible without suppressing a complete current NBA slate");
 assert.match(source("app/api/cron/nhl-daily-refresh/route.ts"), /nhl_daily_refresh_schedule_2026_11_01_r15_stats_lease_recovery/, "NHL refresh exposes its stats lease-recovery release");

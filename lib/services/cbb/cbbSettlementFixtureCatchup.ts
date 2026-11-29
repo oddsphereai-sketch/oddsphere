@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysToSlate } from "../../dates/slateDate";
 
 export const CBB_SETTLEMENT_FIXTURE_CATCHUP_MAX_DATES = 3;
-/** One existing leased seed path. No provider calls when the ledger is clear. */
+/** One existing leased seed path. No provider calls when the ledger is clear.
+ * Include the following ET slate for a provider-revised late tip, within the
+ * same three-date budget. Final results still require the original exact IDs. */
 export async function readCbbSettlementFixtureCatchupDates(db:SupabaseClient,today:string):Promise<string[]> {
   const {data,error}=await db.from("prediction_records")
     .select("slate_date,games!inner(status),prediction_grades!inner(result)")
@@ -14,5 +16,6 @@ export async function readCbbSettlementFixtureCatchupDates(db:SupabaseClient,tod
     const games=Array.isArray(row.games)?row.games:[row.games];
     return games.some(game=>game&&!['STATUS_FINAL','STATUS_CANCELED'].includes(game.status))?[row.slate_date]:[];
   });
-  return [...new Set(dates)].sort().slice(0,CBB_SETTLEMENT_FIXTURE_CATCHUP_MAX_DATES);
+  return [...new Set(dates.flatMap(date=>[date,addDaysToSlate(date,1)]))]
+    .sort().slice(0,CBB_SETTLEMENT_FIXTURE_CATCHUP_MAX_DATES);
 }

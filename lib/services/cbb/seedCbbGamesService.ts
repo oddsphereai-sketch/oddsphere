@@ -10,7 +10,7 @@ import { addDaysToSlate, computeSlateDate } from "../../dates/slateDate";
 import {CBB_FULL_D1_COVERAGE_START} from "../../cbb/crossDivisionPrior";
 import {cbbDivisionOneFixture} from "../../cbb/divisionOneMembership";
 
-export const CBB_FIXTURE_SEED_RELEASE = "cbb_fixture_seed_2026_11_05_r8_verified_complete_d1_identities" as const;
+export const CBB_FIXTURE_SEED_RELEASE = "cbb_fixture_seed_2026_11_29_r9_terminal_tip_continuity" as const;
 
 /** The same seven Eastern slate dates the member board will display. */
 export function cbbFixtureSeedDates(today: string): string[] {

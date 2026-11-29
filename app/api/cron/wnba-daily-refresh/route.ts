@@ -41,7 +41,7 @@ import {
 } from "@/lib/cron/wnbaDailyRefreshTelemetry";
 
 const WNBA_CRON_ENV = "WNBA_CRON_ENABLED";
-const WNBA_DAILY_REFRESH_RELEASE = "wnba_daily_refresh_schedule_2026_10_27_r2_owls_current_odds";
+const WNBA_DAILY_REFRESH_RELEASE = "wnba_daily_refresh_schedule_2026_11_29_r3_empty_slate_history_guard";
 export const maxDuration = 300;
 
 function slateDateOffset(days: number): string {
