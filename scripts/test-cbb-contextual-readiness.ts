@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {validateAdminAuth} from "../lib/auth/admin";
 import {createCbbContextualReadinessHandler,cbbReadinessDatabaseOriginSha256,type CbbReadinessDependencies} from "../lib/services/cbb/cbbContextualReadiness";
+import {CBB_STORED_RECEIPT_VALIDATION_RELEASE}from "../lib/cbb/storedConfidenceRiskReceipt";
 const saved={ADMIN_TOKEN:process.env.ADMIN_TOKEN,ADMIN_EMAIL_ALLOWLIST:process.env.ADMIN_EMAIL_ALLOWLIST};
 const metadata={model:"test_model",calibration:"test_covariance",engine:"test_engine",objectSha256:"a".repeat(64),availableBy:"2026-11-05T18:00:00Z"};
 const request=(headers:HeadersInit={})=>new Request("https://app.example/api/admin/cbb/contextual-readiness",{headers});
@@ -20,6 +21,14 @@ async function main(){
   try{const route=await import("../app/api/admin/cbb/contextual-readiness/route");const denied=await route.GET(request());assert.equal(denied.status,401);assert.equal(unauthorizedNetwork,0,"Real route wiring keeps the lazy artifact import/load behind authentication");}finally{globalThis.fetch=previousFetch;}
   secret=undefined;assert.equal((await handler(request({authorization:"Bearer existing-machine-secret"}))).status,401);assert.equal(reads,0,"Missing configured machine/admin secrets fail closed");
   secret="existing-machine-secret";events.length=0;const machine=await handler(request({authorization:"Bearer existing-machine-secret"}));assert.equal(machine.status,200);const body=await machine.json();assert.equal(body.ready,true);assert.deepEqual(events,["auth","module","bundle"]);assert.equal(body.databaseOriginSha256,createHash("sha256").update("https://db.example").digest("hex"));assert.deepEqual(body.deployment,{environment:"preview",commit:"b".repeat(40)});assert.equal(body.model,metadata.model);assert.equal(body.engine,metadata.engine);assert.equal(body.objectSha256,metadata.objectSha256);assert.equal(body.availableBy,metadata.availableBy);assert(JSON.stringify(body).length<1000);for(const forbidden of ["url-user","url-password","service_key","trainingVectors","existing-machine-secret","db.example"])assert(!JSON.stringify(body).includes(forbidden));
+  // Existing admin credentials work without a machine secret. Neither path
+  const originalReceipt=createCbbContextualReadinessHandler({...deps,loadModule:async()=>{
+   const loaded=await deps.loadModule();return{...loaded,metadata:{...loaded.metadata,storedReceiptValidation:CBB_STORED_RECEIPT_VALIDATION_RELEASE,privateTrainingBytes:"never-return"}};
+  }});
+  const receiptResponse=await originalReceipt(request({authorization:"Bearer existing-machine-secret"}));
+  const receiptBody=await receiptResponse.json();assert.equal(receiptResponse.status,200);assert.equal(receiptBody.storedReceiptValidation,CBB_STORED_RECEIPT_VALIDATION_RELEASE);assert(!JSON.stringify(receiptBody).includes("never-return"));
+  const foreignReceipt=createCbbContextualReadinessHandler({...deps,loadModule:async()=>{const loaded=await deps.loadModule();return{...loaded,metadata:{...loaded.metadata,storedReceiptValidation:"foreign"}};}});
+  assert.equal((await foreignReceipt(request({authorization:"Bearer existing-machine-secret"}))).status,503);
   // Existing admin credentials work without a machine secret. Neither path
   // reads cron enable/disable flags: preview readiness performs no cron job.
   process.env.ADMIN_TOKEN="existing-admin-secret";process.env.ADMIN_EMAIL_ALLOWLIST="owner@example.test";secret=undefined;events.length=0;const admin=await handler(request({"x-admin-token":"existing-admin-secret","x-admin-email":"owner@example.test"}));assert.equal(admin.status,200);assert.deepEqual(events,["auth","module","bundle"]);
