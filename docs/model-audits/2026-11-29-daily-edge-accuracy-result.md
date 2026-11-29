@@ -137,3 +137,12 @@ Private initial archive:102 files,112,182,328 bytes, manifest SHA256
 `b0982c9a2862ddcddc40865c3a39d30e7d024c70810e870a22e0f35ded0e4977`.
 Logs, including failed sandbox/parser/source attempts, are retained separately
 with an append-only final log manifest; no prior evidence is removed.
+
+Validation of this inactive research branch on base2fc3523: both NBA focused
+suites and both Python suites pass; focused ESLint, full TypeScript and
+`npm run verify:model-change` pass. The first full-suite sandbox attempt failed
+on tsx's local IPC socket before tests began; the isolated escalated rerun
+passes. Optional local PostgreSQL proof is skipped with its URL unset and is
+not claimed as a pass. Clean committed integration safety passes. Numerical
+candidates remain held regardless of software-test success. No Next runtime,
+UI, cron, provider budget, shared registry or prediction writer differs from main.
