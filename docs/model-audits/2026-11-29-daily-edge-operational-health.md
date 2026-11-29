@@ -1,5 +1,36 @@
 # Daily Edge operational health audit — November 29, 2026
 
+## Production verification receipt
+
+Health PR 1156 merged as `346f67fdeb35b333063c7f47f70c43fbf910bbbd`,
+tree `67a96b0564e5ded17a981df4b6c4546c98288978`. All hosted checks passed,
+including real PostgreSQL proof. Production readiness confirms that exact commit.
+
+The first ordinary WNBA cycle (529502, 15:23:38–15:23:40 UTC) succeeds without
+historical BDL429. The ordinary CBB cycle (529468) recovers the Colorado–Stanford
+final and settles its original pending ML/Spread/Total as Loss/Win/Loss. Original
+locked prediction/member hashes remain unchanged. Its partial status preserves
+the two historical postponed provider conflicts (Creighton–Michigan November 24
+and Texas A&M–Xavier November 25); these are not missing today's forecasts.
+
+The first ordinary NFL cycle (529493, 15:21:11–15:30:40 UTC) actually closes.
+Vercel shows both writers finished and runtime `writers_settled` at 569,791 ms,
+beyond the former 540-second cutoff. It truthfully remains **partial** for separate
+props AI preparation: NYG–IND (1392386) offered-player identity is incomplete,
+and existing deadline/lock preparation holds remain. No extra paid test, closed
+review replay, source omission or relaxed numerical check was used. A completed
+lifecycle is not proof that every props review is complete.
+
+At 15:31 UTC the actual nine-reader audit has zero critical coherence findings,
+423 saved rolling/weekly games and 1,297 markets. Today's boards remain NBA10,
+NHL2, NFL10, CBB45 and EPL6; all today's NBA/NHL/NFL/EPL primary markets are
+priced, and CBB retains the one qualified-reference hold described below.
+The 87 price warnings remain future NBA games. NBA/NHL/EPL/CFB source snapshots
+continue advancing. NFL's 14:38 snapshot remains within its released hourly
+cadence/90-minute health allowance. This receipt predates the next due source
+capture. All 21 sampled original prediction rows and both original CBB member
+payloads compare unchanged after deployment and ordinary cycles.
+
 Starting production base: `813df7eeb301514a2d5d1131100b0c204f3e1ee2`.
 Task branch: `codex/daily-edge-health-20261129`.
 Integrated production base: `2fc3523ce7aa59cae46803edd0eea2932061e7ec` (PR 1155).

@@ -21,6 +21,7 @@ import {CBB_FIXTURE_CLOCK_MARKET_MODEL_RELEASE,CBB_COORDINATED_PROVIDER_MARKET_M
 import {CBB_CROSS_DIVISION_SCORE_RELEASE,CBB_FULL_D1_COVERAGE_START} from "@/lib/cbb/crossDivisionPrior";
 import {CBB_GAME_FORECAST_GRADE_RELEASE,CBB_GAME_OUTCOME_RELEASE} from "@/lib/cbb/gameForecastBoard";
 import {normalCdf} from "@/lib/cbb/model";
+import { approvedCbbResultCorrectionFinal, CBB_PUBLISHED_RESULT_CORRECTION_MODEL_VERSION } from "./cbbPublishedResultCorrection";
 
 export const CBB_TRACKING_WRITER_RELEASE = "cbb_tracking_writer_2026_11_18_r43_grouped_native_outcome" as const;
 /** Hash stored JSON independently of PostgreSQL jsonb object-key ordering. */
@@ -123,11 +124,17 @@ export async function writeLockedCbbTracking(record: CbbStoredMemberGame, db?: t
     throw new Error(`CBB tracking canonical fixture missing or changed: ${fixtureError?.message ?? snapshot.gameId}`);
   }
   const { data: existingRows, error: existingError } = await client.from("prediction_records")
-    .select("id,market,pick,side,line_value,odds_american,play_grade,locked_at,model_version,calibration_version,model_probability,confidence,expected_value,snapshot_json")
+    .select("*")
     .eq("sport", "cbb").eq("game_id", fixture.id);
   if (existingError) throw new Error(`CBB tracking read failed: ${existingError.message}`);
   const existing = new Map<string, typeof existingRows>();
   for (const row of existingRows ?? []) {
+    if (row.model_version === CBB_PUBLISHED_RESULT_CORRECTION_MODEL_VERSION) {
+      // Exact correction copies are additional result evidence, not a second
+      // original public lock. Validate their retained source before skipping.
+      approvedCbbResultCorrectionFinal(row as PredictionRecordRow);
+      continue;
+    }
     if (existing.has(row.market)) throw new Error(`CBB duplicate tracking market ${row.market}`);
     existing.set(row.market, [row]);
   }
