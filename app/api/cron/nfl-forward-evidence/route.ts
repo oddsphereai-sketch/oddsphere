@@ -41,6 +41,11 @@ export async function GET(request: Request): Promise<Response> {
         },
       };
     }
+    console.info("[nfl-forward-runtime]", JSON.stringify({
+      release: NFL_FORWARD_REFRESH_RUNTIME_RELEASE, stage: "started",
+      routeSeconds: maxDuration, leaseSeconds: NFL_FORWARD_REFRESH_LEASE_MINUTES * 60,
+      paidReviewDeadlineMs: 480_000,
+    }));
     const balldontlieApiKey = requiredEnv("BALLDONTLIE_API_KEY");
     const playbookApiKey = requiredEnv("PLAYBOOK_API_KEY");
     const owlsApiKey = requiredEnv("OWLS_INSIGHT_API_KEY");
@@ -235,6 +240,10 @@ export async function GET(request: Request): Promise<Response> {
     } finally {
       // No product continues writing after the existing sport lease releases.
       await playerPropsWork;
+      console.info("[nfl-forward-runtime]", JSON.stringify({
+        release: NFL_FORWARD_REFRESH_RUNTIME_RELEASE, stage: "writers_settled",
+        elapsedMs: Math.max(0, Date.now() - requestStartedAt),
+      }));
     }
   }, {
     sport: "nfl",
