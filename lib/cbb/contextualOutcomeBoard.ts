@@ -2,6 +2,7 @@
  * This module never forecasts, prices, grades, selects an execution target, or
  * advances a lock. The caller keeps cross/newcomer no-wager policy outside it. */
 import {CBB_OUTCOME_DECISION_RELEASE,cbbOutcomeIndependentInputSha256,type forecastCbbOutcomeDecision} from "./contextualOutcomeDecision";
+import {CBB_STORED_RECEIPT_VALIDATION_RELEASE,sameCbbStoredConfidenceRisk} from "./storedConfidenceRiskReceipt";
 import {stableDownside} from "./workingNormalDownside";
 import type {CbbForecast,CbbMarket} from "./types";
 import {CBB_CONTEXTUAL_RECOMMENDATION_RISK_RELEASE,assessCbbOutcomeConfidenceRisk} from "./contextualRecommendationRisk";
@@ -43,7 +44,9 @@ function referenceState(row:CbbOutcomeDecision["marketDecisions"][number]){
  return positive&&negative?"mixed" as const:positive?"agrees" as const:negative?"opposes" as const:"neutral" as const;
 }
 
-export function buildCbbContextualOutcomeBoard(args:{decision:CbbOutcomeDecision;independent:CbbForecast}){
+export function buildCbbContextualOutcomeBoard(args:{decision:CbbOutcomeDecision;independent:CbbForecast;
+ /** Only the reader sets this after original checksum and identity validation. */
+ storedReceiptValidation?:typeof CBB_STORED_RECEIPT_VALIDATION_RELEASE}){
  const {decision,independent}=args,asOf=Date.parse(decision.asOf),priorAt=Date.parse(independent.asOf);
  if(![CBB_OUTCOME_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_OWNED_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_EXECUTION_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_PRICE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_RESISTANCE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_PREVIOUS_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_LEGACY_DECISION_RELEASE].includes(decision.release)||decision.authority!=="offline_research_only"||
   !["future","retrospective_development"].includes(decision.mode)||!Number.isSafeInteger(decision.gameId)||decision.gameId<=0||
@@ -79,7 +82,7 @@ export function buildCbbContextualOutcomeBoard(args:{decision:CbbOutcomeDecision
     minimumWinProbability:.55,probabilityErrorEstimate:row.gradingNumerics?.probabilityErrorEstimate});
    const riskProof=row.recommendationRisk&&assessCbbOutcomeConfidenceRisk({risk:row.recommendationRisk,winProbability:row.probability!,loseProbability:row.loseProbability!,workingDownside:decision.release===CBB_OUTCOME_DECISION_RELEASE?stableDownside:undefined});
    if(!priceProof.qualified||!riskProof?.supported||!sameFields(priceProof,row.confidenceLeanAssessment!.price)||
-    !sameFields(riskProof,row.confidenceLeanAssessment!.risk!))throw Error("CBB confidence Lean assessment differs from the stored outcome and paired quote");
+    !sameCbbStoredConfidenceRisk(riskProof,row.confidenceLeanAssessment!.risk!,args.storedReceiptValidation===CBB_STORED_RECEIPT_VALIDATION_RELEASE))throw Error("CBB confidence Lean assessment differs from the stored outcome and paired quote");
   }
   if(decision.release!==CBB_CONTEXTUAL_OUTCOME_LEGACY_DECISION_RELEASE&&(row.grade==="Lean"||row.grade==="Best Angle"||row.gradingNumerics?.valueSignResolvedPositive)&&
    (!row.recommendationRisk||row.recommendationRisk.release!==CBB_CONTEXTUAL_RECOMMENDATION_RISK_RELEASE||row.recommendationRisk.assessmentTier!=="lean"||

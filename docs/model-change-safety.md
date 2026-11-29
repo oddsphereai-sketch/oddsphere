@@ -1,3 +1,28 @@
+## November29 CBB original stored-risk receipt validation
+
+Validation release `cbb_stored_receipt_validation_2026_11_29_r2_transcendental_roundtrip`
+repairs two genuine checksum-bound R8 reader refusals caused solely by libm
+round-trip differences. It is not a forecast, probability or grade migration:
+model/calibration R8, decision R16, grade R15, publisher R60 and tracking R43
+retain their current identifiers and exact outputs. The new explicit reader
+identifier appears in the existing authenticated readiness R3 response; it still
+performs no game evaluation or provider request and exposes only this known ID.
+
+After original envelope hashes, identity, manifest and frozen score bindings,
+permit relative differences <=64*Number.EPSILON in expectedDownside,
+assessedNetWinProbability and stressedNetWinProbability only. No absolute floor,
+probability/price/key/boolean tolerance or support-decision reversal. Copy all
+original fields; never overwrite with recomputation. Default new writers remain
+strict. Significant changes, nonfinite values and source/identity mismatches
+remain refused. This cannot authorize a corrupt locked-record repair.
+
+Same-input promotions/demotions, scores, probabilities, prices, grades and stakes
+change by zero. Restored read coverage is separate from predictive accuracy.
+Require actual examples and negative controls, original writer/reader precedence,
+full affected/model/type/lint/build tests, fresh-main/no-overlap/protected PR,
+actual Ready/readiness/original-source verification and ordinary writer health.
+No manual refresh, model/provider call, database shadow or historical mutation.
+
 ## November26 correction-only reasoning R66
 
 Prospective generation is `player_props_ai_2026_11_26_r66_correction_reasoning`,

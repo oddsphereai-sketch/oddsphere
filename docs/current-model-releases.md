@@ -54,6 +54,31 @@ zero promotions, zero demotions, and zero actionable-count changes. Rollback is
 the prior r2 operational path, which loads historical seasons even on empty slates.
 Live status must be established from the deployed commit and next ordinary cron.
 
+## November29 CBB original stored-risk receipt validation
+
+Receipt validation is
+`cbb_stored_receipt_validation_2026_11_29_r2_transcendental_roundtrip`,
+exported once by `lib/cbb/storedConfidenceRiskReceipt.ts` and exposed in the
+existing authenticated readiness R3 response (no game evaluation). Numerical model/calibration R8,
+decision R16, grade R15, publisher R60 and tracking R43 remain unchanged.
+This is a read-validation repair, not a new forecast or calibration.
+
+Two original R8 receipts pass their original source/identity/hash bindings but
+their recomputed Normal downside differs by floating-point libm round trips
+(1.13e−17 and2.79e−104). Their qualifier/support booleans and price proofs agree.
+After original checksum/manifest binding only, accept <=64 machine-epsilon
+relative differences in expectedDownside and its two derived net scalars.
+All other keys, values, probabilities, quotes, grades, source fields and support
+decisions remain exact. Zero has no absolute tolerance floor. New forecast
+writers retain strict equality; readers return the original receipt values.
+
+No source/model/provider call, threshold, stake, writer/lease/cadence, shadow,
+historical correction or stored payload change. Same-input forecast, grade and
+actionable changes are zero; two erroneous read refusals are restored. Require
+original-example/corruption controls, strict-writer and immutable-reader tests,
+full model/type/lint/build, clean fresh-main/protected publication and actual
+live readiness/original-reader/ordinary-writer proof before claiming live.
+
 ## November26 correction-only reasoning R66
 
 Prospective generation is `player_props_ai_2026_11_26_r66_correction_reasoning`,

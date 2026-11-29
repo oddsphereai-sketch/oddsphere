@@ -1,6 +1,7 @@
 /** Synthetic frozen-law integration only: no fitted model, artifact download,
  * provider request, real database or prediction writer is invoked. */
 import assert from "node:assert/strict";
+import "./test-cbb-stored-confidence-risk-receipt";
 import {normalCdf} from "../lib/cbb/model";
 import {buildCbbInterpretedDecision} from "../lib/cbb/contextualInterpretedDecision";
 import {buildCbbContextualMarketInterpretation} from "../lib/cbb/contextualMarketInterpretation";
@@ -27,11 +28,11 @@ const margin=2,sd=11,zero=normalCdf((.5-margin)/sd)-normalCdf((-.5-margin)/sd);
 const independent:CbbForecast={release:CBB_FULL_D1_SCORE_RELEASE,gameId:game.id,asOf:at,homeId:71,awayId:72,homeScore:74,awayScore:72,margin,total:146,possessions:70,homeWinProbability:(1-normalCdf((.5-margin)/sd))/(1-zero),inputStatus:"complete",issues:[],uncertainty:{marginSd:sd,totalSd:15,marginTotalCorrelation:.1,marginCorrection:0,totalCorrection:0,fitThroughSeason:2024,games:100}};
 const quote=(market:CbbMarket):CbbContextualQuote=>({provider:"owls",gameId:game.id,sportsbook:"draftkings",market,line:market==="moneyline"?null:market==="spread"?-3.5:36.5,firstPrice:market==="moneyline"?-900:-110,secondPrice:market==="moneyline"?600:-110,providerObservedAt:"2026-11-06T17:58:00Z",fetchedAt:"2026-11-06T17:59:00Z",requestedAt:"2026-11-06T17:58:59Z",phase:"current",orientationVerified:true,sourceEventId:"event9001"});
 const targets=[quote("moneyline"),quote("spread"),quote("total")];
-function releasedBoard(priced=true,customTargets=targets,latent={marginMean:5,totalMean:25,marginSd:11,totalSd:15,correlation:.1},legacyContextual=false,modelRelease:string=testedRelease.modelRelease,previousContextual=false,confidenceContextual=false,resistanceContextual=false,priceContextual=false,executionContextual=false):CbbReleasedOutcomeBoard{
+function releasedBoard(priced=true,customTargets=targets,latent={marginMean:5,totalMean:25,marginSd:11,totalSd:15,correlation:.1},legacyContextual=false,modelRelease:string=testedRelease.modelRelease,previousContextual=false,confidenceContextual=false,resistanceContextual=false,priceContextual=false,executionContextual=false,riskLocationSd=0):CbbReleasedOutcomeBoard{
  if(modelRelease===CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE&&[previousContextual,confidenceContextual,resistanceContextual,priceContextual,executionContextual].some(Boolean))modelRelease="cbb_contextual_outcome_2026_11_06_r7_economic_total_retained_margin";
  const release=resolveCbbContextualOutcomeRelease(modelRelease);assert(release);const manifest=release.manifest;
  const input:CbbContextualFeatureInput={independent,asOf:at,startsAt:start,currentQuotes:priced?customTargets:[]},d=buildCbbInterpretedDecision({input,interpretation:buildCbbContextualMarketInterpretation(input),latent,targets:priced?customTargets:[],
-  recommendationRisk:legacyContextual?undefined:{marginLocationSd:0,totalLocationSd:0,calibrationGames:137}});
+  recommendationRisk:legacyContextual?undefined:{marginLocationSd:riskLocationSd,totalLocationSd:0,calibrationGames:137}});
  if(resistanceContextual){for(const row of d.marketDecisions){if(row.market==="moneyline"&&row.expectedValue!>0&&row.recommendationRisk?.supported&&row.price!<-500){row.grade="Lean";row.reason="positive_value_price_outside_best_angle_range";}}}
  if(confidenceContextual){for(const row of d.marketDecisions)delete (row as {marketResistanceAssessment?:unknown}).marketResistanceAssessment;}
  if(legacyContextual){for(const row of d.marketDecisions)delete (row as {recommendationRisk?:unknown}).recommendationRisk;}
@@ -194,6 +195,18 @@ export async function testCbbContextualOutcomeLocks(){
    const confidenceTargets=targets.map(q=>q.market==="moneyline"?{...q,firstPrice:-150,secondPrice:130}:q);
    const confidenceBoard=releasedBoard(true,confidenceTargets,{marginMean:2.5,totalMean:145,marginSd:12,totalSd:15,correlation:0});
    assert.equal(confidenceBoard.rows[0].grade,"Lean");assert(confidenceBoard.rows[0].expectedValue!<0);
+   const mathBoard=releasedBoard(true,confidenceTargets,{marginMean:2.5,totalMean:145,marginSd:12,totalSd:15,correlation:0},false,testedRelease.modelRelease,false,false,false,false,false,2);
+   const mathRead=readCbbContextualOutcomeEvidence(mathBoard)!;
+   assert.equal(mathRead.decision.marketDecisions[0].grade,"Lean");
+   assert(mathRead.decision.marketDecisions[0].confidenceLeanAssessment!.risk!.expectedDownside>0);
+   const mathBytes=JSON.stringify(mathBoard),originalExp=Math.exp;
+   try{
+    Math.exp=(n:number)=>originalExp(n)*(1+Number.EPSILON);
+    assert.throws(()=>buildCbbContextualOutcomeBoard({decision:mathRead.decision,independent:mathRead.independent}),/confidence Lean assessment differs/,"new writer must reject a mismatched generated receipt");
+    const reread=readCbbContextualOutcomeEvidence(mathBoard)!;
+    assert.deepEqual(reread.decision,mathRead.decision,"reader returns the exact original risk/probability/price/grade, never recalculation");
+    assert.equal(JSON.stringify(mathBoard),mathBytes,"cross-runtime read leaves the entire frozen envelope and board exact");
+   }finally{Math.exp=originalExp;}
    assert.deepEqual(readCbbContextualOutcomeEvidence(reversed(confidenceBoard) as CbbReleasedOutcomeBoard)?.decision.finalScore,confidenceBoard.score,"JSONB key order cannot alter a confidence-qualified decision");
    assert.equal((await writeCbbMemberGame({game,candidate:confidenceBoard,homeLogo:null,awayLogo:null,now:lock},db)).written,false);
    assert.equal(JSON.stringify(previousLock),previousBytes,"The new confidence policy cannot replace an R10/R9 lock");
