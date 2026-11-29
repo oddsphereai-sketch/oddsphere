@@ -21,7 +21,7 @@ odds or required line. MLB and WNBA had no November 29 games.
 | NHL | Two current games/all six markets; all 32 current-season team summaries and 79 goalie summaries exactly match fresh MoneyPuck source fields. |
 | NFL | All 16 weekly games/48 markets in the saved source; lifecycle-filtered reader has 11 games/33 markets. Subsequent runtime investigation confirms repeated 540-second cron timeouts, despite coherent saved cards. Repair below; not a green writer baseline. |
 | CFB | Seventeen upcoming games/51 markets. Montana–Tarleton has no current paired price and is held. Advanced statistics have the within-cadence lag detailed below. Held price/data gaps do not manufacture action. |
-| CBB | Rolling board 320 games/960 markets. Two future incomplete evaluations remain internal. Two historical finals are blocked by terminal-fixture continuity; repair below. A separate chat owns the original-risk-receipt reader repair. |
+| CBB | Rolling board 320 games/960 markets. Two future incomplete evaluations remain internal. Colorado–Stanford has three overdue pending results; repair below. Creighton–Michigan already has three Void results and requires explicit owner review before any correction. A separate chat owns the original-risk-receipt reader repair. |
 | EPL | Ten weekly games/40 markets; member snapshot and source-specific market trails pass the deep audit. |
 | UCL | Eighteen saved games/72 markets; current competition reader passes the deep audit. |
 
@@ -54,10 +54,10 @@ successfully accesses the internal read-only audit. No credential was rotated.
    the same model loader and downstream forecast pipeline. Operational release:
    `wnba_daily_refresh_schedule_2026_11_29_r3_empty_slate_history_guard`.
 2. **CBB exact-event final continuity:** retain original event, team, start and
-   member-lock identities while filling absent final facts after a postponed
-   game or a provider tip revision across ET midnight. Keep exact season/event/
+   member-lock identities while filling absent final facts after a provider tip
+   revision across ET midnight on a pending game. Keep exact season/event/
    teams, verified locked member names, the existing 18-hour bound, and refusal
-   of cancellations/conflicting existing finals. Catch-up includes the following
+   of postponed/canceled games and conflicting existing finals. Catch-up includes the following
    ET date within the existing three-date ceiling. Fixture seed release:
    `cbb_fixture_seed_2026_11_29_r9_terminal_tip_continuity`.
 3. **Schedule regression checks:** reconcile obsolete seven-sport and NBA r22
@@ -73,14 +73,22 @@ successfully accesses the internal read-only audit. No credential was rotated.
    `nfl_forward_refresh_runtime_2026_11_29_r1_bounded_source_completion`.
    This is a candidate repair; actual next-cycle completion remains mandatory.
 
-The current BALLDONTLIE replay supplies Creighton 99–Michigan 73 for event
-10883720 and Colorado 70–Stanford 65 for event 10883763. Exact locked names,
-provider/team IDs and seasons match. The former stored canonical status is
-postponed; the latter original tip is 04:59 UTC and revised tip is 06:00 UTC,
-crossing midnight ET. Only final canonical result facts may be filled. Ordinary
+The current BALLDONTLIE replay supplies Colorado 70–Stanford 65 for event
+10883763. Exact locked names, provider/team IDs and seasons match. Its original
+tip is 04:59 UTC and revised tip is 06:00 UTC, crossing midnight ET. Only absent
+final canonical result facts may be filled. Ordinary
 grading continues from the original frozen picks/lines/prices. No locked
 prediction, projection, probability, grade policy, price, stake or evidence is
 rewritten; no actionable promotions/demotions or board-count changes.
+
+Creighton–Michigan (10883720) is deliberately excluded. Its original three
+results are already **Void**, graded at 22:37 UTC November 24 from
+`STATUS_POSTPONED`. The provider now reports Creighton 99–Michigan 73. Updating
+the canonical final would let the ordinary grader replace those settled results,
+so this repair preserves the postponed row and Void grades unchanged. Any such
+historical correction requires explicit owner approval, with the original locks
+and source evidence retained. The pending-game test and real ledger inspection
+must not be replaced with an assumption that both games have absent results.
 
 ## Verification and publication
 

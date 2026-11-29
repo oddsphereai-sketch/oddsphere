@@ -100,7 +100,7 @@ export function cbbLockedTerminalScore(previous: CbbExistingFixture,
   payload: ReturnType<typeof cbbCanonicalGamePayload>): { status: "STATUS_FINAL"; home_score: number; away_score: number; period: number } | null {
   if (payload.status !== "STATUS_FINAL" || previous.external_id !== payload.external_id
     || previous.season !== payload.season || previous.home_team_id === previous.away_team_id
-    || !["STATUS_SCHEDULED","STATUS_IN_PROGRESS","STATUS_POSTPONED","STATUS_FINAL"].includes(previous.status)
+    || !["STATUS_SCHEDULED","STATUS_IN_PROGRESS","STATUS_FINAL"].includes(previous.status)
     || !Number.isFinite(Date.parse(previous.game_date))
     || !Number.isFinite(Date.parse(payload.game_date))
     // A revised late tip may cross ET midnight. Exact event/season/team IDs

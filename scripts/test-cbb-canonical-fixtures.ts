@@ -47,9 +47,8 @@ const midnightFinal={...final,game_date:"2026-11-25T06:00:00Z",slate_date:"2026-
 assert.deepEqual(cbbLockedTerminalScore(midnightPrevious,midnightFinal),
   {status:"STATUS_FINAL",home_score:84,away_score:76,period:2},
   "a provider-revised late tip across ET midnight can settle the exact original event");
-assert.deepEqual(cbbLockedTerminalScore({...lockedPrevious,status:"STATUS_POSTPONED"},final),
-  {status:"STATUS_FINAL",home_score:84,away_score:76,period:2},
-  "postponed is not canceled: an exact completed event fills its absent result");
+assert.equal(cbbLockedTerminalScore({...lockedPrevious,status:"STATUS_POSTPONED"},final),null,
+  "a postponed fixture may already own settled Void results; preserve them for explicit owner review");
 for(const candidate of [
   {...final,external_id:999}, {...final,season:2025}, {...final,away_team_id:999},
   {...final,game_date:"invalid"}, {...final,game_date:"2026-11-03T15:00:00Z"},

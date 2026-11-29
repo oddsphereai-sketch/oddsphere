@@ -24,17 +24,20 @@ open. Rollback is the 540-second/600-second runtime/lease pair together.
 ## November 29 CBB exact-event terminal result continuity
 
 Fixture seed release is `cbb_fixture_seed_2026_11_29_r9_terminal_tip_continuity`.
-The existing leased seeder may fill an absent final on a postponed locked fixture,
-and a revised tip crossing ET midnight no longer blocks the same provider event,
+The existing leased seeder may fill an absent final on a pending locked fixture;
+a revised tip crossing ET midnight no longer blocks the same provider event,
 season, exact original team IDs, verified locked member names, and existing
-18-hour proximity checks. Canceled games and conflicting existing finals stay held.
+18-hour proximity checks. Postponed/canceled games and conflicting existing finals stay held.
 The original fixture identity/start and every locked member/prediction field remain
 unchanged. Catch-up includes an overdue date's following ET slate within the same
 three-date ceiling; a clear ledger adds no provider work. No new writer or timer.
 
-November 29 source replay identifies Creighton–Michigan (10883720), final 99–73,
-and Colorado–Stanford (10883763), final 70–65. Only absent canonical result facts
+November 29 source replay identifies Colorado–Stanford (10883763), final 70–65,
+whose original three records remain pending. Only absent canonical result facts
 are eligible to change; ordinary grading still uses the exact original locks.
+Creighton–Michigan (10883720) already has three stored Void results. Although
+the provider now reports 99–73, those results and the postponed canonical row
+remain unchanged pending explicit owner review; this release cannot regrade them.
 All model, calibration, grade-policy, price, stake and actionable-board counts
 are unchanged: zero promotions/demotions. Rollback is fixture seed r8 and the
 previous result/catch-up guards. Live status requires normal seed/grader proof.
