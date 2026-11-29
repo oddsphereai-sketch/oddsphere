@@ -19,7 +19,7 @@ odds or required line. MLB and WNBA had no November 29 games.
 | WNBA | Reader correctly returns an empty slate. Scheduled writer unnecessarily loads historical seasons first and encounters BALLDONTLIE 429. Repair below. |
 | NBA | Ten current games/all 30 markets; rolling board 43 games. All 30 current-season team ratings agree with a fresh Basketball Reference parse within floating-point representation. No substantive stat mismatch. |
 | NHL | Two current games/all six markets; all 32 current-season team summaries and 79 goalie summaries exactly match fresh MoneyPuck source fields. |
-| NFL | All 16 weekly games/48 markets in the saved source; lifecycle-filtered reader has 11 games/33 markets. Immutable completed/locked observations retain their original timestamps. |
+| NFL | All 16 weekly games/48 markets in the saved source; lifecycle-filtered reader has 11 games/33 markets. Subsequent runtime investigation confirms repeated 540-second cron timeouts, despite coherent saved cards. Repair below; not a green writer baseline. |
 | CFB | Seventeen upcoming games/51 markets. Montana–Tarleton has no current paired price and is held. Advanced statistics have the within-cadence lag detailed below. Held price/data gaps do not manufacture action. |
 | CBB | Rolling board 320 games/960 markets. Two future incomplete evaluations remain internal. Two historical finals are blocked by terminal-fixture continuity; repair below. A separate chat owns the original-risk-receipt reader repair. |
 | EPL | Ten weekly games/40 markets; member snapshot and source-specific market trails pass the deep audit. |
@@ -62,6 +62,16 @@ successfully accesses the internal read-only audit. No credential was rotated.
    `cbb_fixture_seed_2026_11_29_r9_terminal_tip_continuity`.
 3. **Schedule regression checks:** reconcile obsolete seven-sport and NBA r22
    assertions with the already-released eight-sport collector and NBA r26 route.
+4. **NFL bounded source completion runtime:** Vercel logs at 09:15 and 09:30 ET
+   show exact 540-second timeouts, with ordinary source callbacks still running
+   at 527–535 seconds. Extend only the route ceiling to 800 seconds and its same
+   sport lease to 900 seconds. The 15-minute schedule, original request-start
+   480-second paid-review deadline, scopes, model/generation releases, request/
+   spending limits, grades, stakes and locks are unchanged. A virtual 650-second
+   callback test verifies whole-work completion and lease ownership without paid
+   or provider I/O. Operational release is
+   `nfl_forward_refresh_runtime_2026_11_29_r1_bounded_source_completion`.
+   This is a candidate repair; actual next-cycle completion remains mandatory.
 
 The current BALLDONTLIE replay supplies Creighton 99–Michigan 73 for event
 10883720 and Colorado 70–Stanford 65 for event 10883763. Exact locked names,
@@ -79,11 +89,15 @@ model path; CBB exact/reversed identities, postponed and midnight finals,
 unsafe/canceled results, unchanged fixture/member locks, bounded catch-up and
 the existing locked reader/record precedence. Both complete
 `npm run verify:model-change` passes succeeded, including the final combined
-candidate. Focused ESLint, whole-repository TypeScript with an 8 GiB heap and
+candidate before the final NFL runtime addition. Focused ESLint, whole-repository TypeScript with an 8 GiB heap and
 `npm run build -- --webpack` all pass. TypeScript's first attempt exceeded Node's
 default heap; its larger-heap rerun had no source errors. The optional Market
 Brain PostgreSQL proof is skipped by the suite because its connection is unset;
 these repairs change neither Market Brain nor database schema.
+
+The final NFL runtime addition requires renewed focused/model/type/build gates
+and verification against the latest production base. Do not count the earlier
+green checks as evidence for that changed candidate.
 
 Main protection was verified directly: strict up-to-date branches, enforced
 administrators and required `current-main-ancestor`. Publish only after fresh-main

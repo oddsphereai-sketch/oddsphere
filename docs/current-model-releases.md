@@ -1,3 +1,26 @@
+## November 29 NFL bounded source completion runtime
+
+Operational route release is
+`nfl_forward_refresh_runtime_2026_11_29_r1_bounded_source_completion`.
+The existing `/api/cron/nfl-forward-evidence` route receives an 800-second
+ceiling under the same sport-scoped `prediction_pipeline` lease, extended to
+900 seconds. The quarter-hour schedule is unchanged, with 100 seconds between
+the hard runtime ceiling and the next scheduled invocation. Vercel's ordinary
+Pro Fluid Compute ceiling supports this duration; no hosting plan changes.
+
+The request-start-relative **480-second paid-review deadline stays exact**.
+Model, AI generation, request/token/spending caps, reviewer slots and corrections,
+provider scopes, forecast equations, grades, stakes and immutable locks are
+unchanged. The change gives already-required whole-slate source/publication and
+lifecycle work bounded completion time rather than terminating it at 540 seconds.
+Production logs on November 29 show exact 540-second timeouts with source
+callbacks still running at 527–535 seconds. A virtual 650-second callback case
+proves the route awaits all work inside the same lease while retaining the
+original paid deadline and request count; it does not prove live completion.
+No extra paid test is authorized or run. Publication requires all normal gates
+and an ordinary live cycle that actually closes; otherwise keep the incident
+open. Rollback is the 540-second/600-second runtime/lease pair together.
+
 ## November 29 CBB exact-event terminal result continuity
 
 Fixture seed release is `cbb_fixture_seed_2026_11_29_r9_terminal_tip_continuity`.
