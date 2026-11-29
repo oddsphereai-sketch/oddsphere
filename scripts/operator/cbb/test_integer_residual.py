@@ -1,10 +1,11 @@
 import copy
 import math
 import unittest
-from integer_residual import probabilities,fit,score,digest
+from integer_residual import probabilities,fit,score,digest,clock
 
 class Tests(unittest.TestCase):
     def test_contract_orientation_and_push(self):
+        self.assertEqual(clock("2026-11-19T01:51:49.45+00:00"),clock("2026-11-19T01:51:49.450000+00:00"))
         p=probabilities(3.,12.,3.)
         self.assertAlmostEqual(p['first'],p['second'])
         self.assertGreater(p['push'],0)

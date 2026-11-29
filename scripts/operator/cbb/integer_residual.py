@@ -3,6 +3,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import re
 
 RELEASE = 'cbb_integer_residual_2026_11_29_r1_original_mean_scale'
 
@@ -12,7 +13,8 @@ def digest(value):
 
 
 def clock(value):
-    parsed = dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+    normalized = re.sub(r'\.(\d+)(?=[+-]\d\d:\d\d$)', lambda m: '.' + m.group(1).ljust(6, '0'), value.replace('Z', '+00:00'))
+    parsed = dt.datetime.fromisoformat(normalized)
     if parsed.tzinfo is None:
         raise ValueError('timezone_required')
     return parsed
