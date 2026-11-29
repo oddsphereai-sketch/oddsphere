@@ -13,6 +13,7 @@ import {createCbbOutcomeArtifactDownload} from "./cbbOutcomeArtifactStorage";
 import {encodeCbbContextualEvidence,decodeCbbContextualEvidence,type CbbContextualEvidenceIdentity} from "./cbbContextualEvidenceCodec";
 import type {CbbContextualAssembledInput,assembleCbbContextualReaderInput} from "./cbbContextualReaderInput";
 import type {CbbForecast,CbbQuote} from "../../cbb/types";
+import {CBB_STORED_RECEIPT_VALIDATION_RELEASE} from "../../cbb/storedConfidenceRiskReceipt";
 
 export const CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE="cbb_contextual_outcome_2026_11_18_r8_grouped_native_residual" as const;
 export const CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE="cbb_contextual_covariance_2026_11_18_r8_disjoint_grouped_native" as const;
@@ -22,9 +23,9 @@ export const CBB_CONTEXTUAL_OUTCOME_MANIFEST=Object.freeze(releaseManifest as Cb
 function activeManifest():CbbPrivateOutcomeManifest|null{return CBB_CONTEXTUAL_OUTCOME_MANIFEST;}
 export function cbbContextualOutcomeReadinessMetadata(){
  const manifest=activeManifest();
- return manifest?{status:"pinned" as const,model:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,calibration:CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE,
+ return manifest?{status:"pinned" as const,storedReceiptValidation:CBB_STORED_RECEIPT_VALIDATION_RELEASE,model:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,calibration:CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE,
   engine:manifest.engineRelease,objectSha256:manifest.modelObjectSha256,availableBy:manifest.availableBy}:
- {status:"pending" as const,model:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,calibration:CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE,
+ {status:"pending" as const,storedReceiptValidation:CBB_STORED_RECEIPT_VALIDATION_RELEASE,model:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,calibration:CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE,
   engine:CBB_GROUPED_OUTCOME_RELEASE,objectSha256:null,availableBy:null};
 }
 export const CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE="cbb_contextual_outcome_2026_11_05_r1" as const;
@@ -137,7 +138,7 @@ export function readCbbContextualOutcomeEvidence(board:StoredBoard){
  if(decision.artifact.objectSha256!==identity.artifactObjectSha256||decision.artifact.release!==manifest.engineRelease||
   decision.artifact.methodSha256!==manifest.methodSha256||decision.calibration.forecastArtifactObjectSha256!==identity.artifactObjectSha256||
   decision.calibration.calibrationMethodSha256!==manifest.calibrationMethodSha256)throw Error("CBB contextual stored artifact or calibration differs from the release manifest");
- const mapped=buildCbbContextualOutcomeBoard({decision,independent:original});
+ const mapped=buildCbbContextualOutcomeBoard({decision,independent:original,storedReceiptValidation:CBB_STORED_RECEIPT_VALIDATION_RELEASE});
  if(board.gradeRelease!==mapped.gradeRelease||!same(board.rows,mapped.rows)||!same(board.gameForecast,mapped.gameForecast))throw Error("CBB contextual stored market or game outcome differs from its exact decision");
  return {input:decoded.input as CbbContextualAssembledInput,decision,independent:trace.independent,coverage:trace.coverage};
 }
