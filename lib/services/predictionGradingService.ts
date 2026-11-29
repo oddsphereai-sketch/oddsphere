@@ -35,6 +35,7 @@ import type {
 import { computeSlateDate } from "../dates/slateDate";
 import { filterCompleteUclLockManifestCohorts } from "./ucl/uclLockManifest";
 import { uclFrozenTrackingForecastSide } from "./ucl/uclTrackingForecastContinuity";
+import { approvedCbbResultCorrectionFinal } from "./cbb/cbbPublishedResultCorrection";
 
 function staleWnbaSlateVoidGrade(
   record: PredictionRecordRow,
@@ -195,12 +196,19 @@ export function gradeStoredTrackingRecord(
   game: { status: string | null; game_date: string | null; home_score: number | null; away_score: number | null; first_inning_runs: number | null },
   source: PredictionGradeRow["grade_source"] = "auto_score_ingest",
 ): PredictionGradeRow {
+  const correctionFinal = approvedCbbResultCorrectionFinal(record);
+  if (correctionFinal && (Date.parse(game.game_date ?? "") !== Date.parse(record.game_date ?? "")
+    || game.status !== "STATUS_POSTPONED" && !(game.status === "STATUS_FINAL"
+      && game.home_score === correctionFinal.home_score && game.away_score === correctionFinal.away_score))) {
+    throw new Error("CBB approved result correction canonical identity/final changed");
+  }
   const expectedSlate = record.sport === "wnba" && game.game_date !== null
     ? computeSlateDate("wnba", game.game_date) : null;
   if (isUnlockedWnbaRecordPublishedAfterStart(record, game.game_date)) return staleWnbaPostStartVoidGrade(record, source, game.game_date);
   if (expectedSlate !== null && expectedSlate !== record.slate_date) return staleWnbaSlateVoidGrade(record, source, expectedSlate);
   return gradePrediction({ record: resolveRecordForGrading(record), game: {
-    status: game.status ?? "unknown", home_score: game.home_score, away_score: game.away_score, first_inning_runs: game.first_inning_runs,
+    status: correctionFinal?.status ?? game.status ?? "unknown", home_score: correctionFinal?.home_score ?? game.home_score,
+    away_score: correctionFinal?.away_score ?? game.away_score, first_inning_runs: game.first_inning_runs,
   }, source });
 }
 

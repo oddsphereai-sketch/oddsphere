@@ -5,8 +5,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPredictionRecords, dedupePredictionRecordsForTracking, effectiveTrackingPlayGrade, trackingDisplaySport, isTrackingRecordEligible } from "../trackingAggregateService";
 import { gradeStoredTrackingRecord } from "../predictionGradingService";
 import type { PredictionRecordRow, PredictionGradeRow } from "../../types/domain/Tracking";
+import { hydrateCbbResultCorrectionRecords } from "../cbb/cbbPublishedResultCorrection";
 
-export const TRACKING_INTEGRITY_AUDIT_RELEASE = "tracking_integrity_audit_2026_11_16_r3_cbb_market_coverage" as const;
+export const TRACKING_INTEGRITY_AUDIT_RELEASE = "tracking_integrity_audit_2026_11_29_r4_approved_cbb_result_sources" as const;
 export const TRACKING_CBB_MANIFEST_CLOCK_RELEASE = "tracking_cbb_manifest_clock_2026_11_08_r1_publication_metadata" as const;
 const PAGE_SIZE = 200;
 const ROLLOUT = "2026-11-08T00:00:00Z";
@@ -99,7 +100,7 @@ export async function runTrackingIntegrityAudit(args: { client: SupabaseClient; 
   const db = args.client;
   const read = await fetchAllPredictionRecords(db, { from, to: through, signal: deadline });
   if (read.error) throw new Error(`tracking integrity ledger read failed: ${JSON.stringify(read.error)}`);
-  const records = dedupePredictionRecordsForTracking(read.rows);
+  const records = await hydrateCbbResultCorrectionRecords(db, dedupePredictionRecordsForTracking(read.rows), deadline);
   const games = new Map<number, Parameters<typeof gradeStoredTrackingRecord>[1]>(), grades = new Map<number, PredictionGradeRow>();
   const gameIds = [...new Set(records.map(r => r.game_id))], ids = records.map(r => r.id!);
   for (let i = 0; i < gameIds.length; i += PAGE_SIZE) {

@@ -1,3 +1,36 @@
+## November 29 CBB owner-approved result-only correction copies
+
+Result correction is `cbb_result_correction_2026_11_29_r1_owner_approved_final`,
+with append-only record version
+`cbb_tracking_original_pick_result_correction_2026_11_29_r1` and existing daily
+runtime `cbb_daily_refresh_runtime_2026_11_29_r5_owner_approved_result_copies`.
+The read-only tracking audit is
+`tracking_integrity_audit_2026_11_29_r4_approved_cbb_result_sources`; it hydrates
+only these at-most-three copies, retaining narrow historical projections elsewhere.
+The owner explicitly approved only records 652346/652347/652348: Michigan ML
+Loss, Creighton +5.5 Win and Over 161.5 Win from the exact-event 99–73 final.
+Their original Void grades came from a postponed feed status.
+
+The existing leased CBB cron appends three exact original-pick copies; it never
+updates/deletes originals, original grades, the postponed fixture, or locked
+member payload. Each copy retains both complete original rows and their approved
+SHA-256, original model/calibration/grade/lock/price/stake evidence, and explicit
+correction provenance. Only these checksum-bound copies receive verified final
+facts in shared grading. Existing tracking readers prefer the released copies
+without double counting; the original rows remain available as original evidence.
+No new provider/model evaluation, independent writer, timer or schema migration.
+
+Current CBB model/calibration R8, decision R16, grade R15, publisher R60 and
+original tracking serializer R43 remain unchanged. Today's board, scores,
+probabilities, grades and stakes change by zero; zero actionable promotions or
+demotions. This is historical result correction, not a new prediction model or
+evidence of improved predictive accuracy. Require immutable-source, exact-copy,
+unapproved/changed identity, canonical conflict, reader precedence, writer
+idempotency and fail-closed tests plus all normal model/type/lint/build,
+fresh-main/no-overlap/protected PR and deployed ordinary-cycle checks. Rollback
+disables only further correction creation; retained copies/originals are never
+deleted. A later result revision requires new explicit approval and release.
+
 ## November 29 NFL bounded source completion runtime
 
 Operational route release is
@@ -38,7 +71,8 @@ whose original three records remain pending. Only absent canonical result facts
 are eligible to change; ordinary grading still uses the exact original locks.
 Creighton–Michigan (10883720) already has three stored Void results. Although
 the provider now reports 99–73, those results and the postponed canonical row
-remain unchanged pending explicit owner review; this release cannot regrade them.
+remain unchanged. The owner-approved correction copies are described above;
+this fixture release cannot regrade the originals.
 All model, calibration, grade-policy, price, stake and actionable-board counts
 are unchanged: zero promotions/demotions. Rollback is fixture seed r8 and the
 previous result/catch-up guards. Live status requires normal seed/grader proof.
