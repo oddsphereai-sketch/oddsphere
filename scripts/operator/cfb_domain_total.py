@@ -7,6 +7,7 @@ import statistics
 from datetime import datetime
 
 RELEASE = 'cfb_domain_total_residual_2026_11_29_r1_original_pregame'
+CORRECTED_RELEASE = 'cfb_domain_total_residual_2026_11_29_r2_all_original_forecasts'
 DOMAINS = ('FBS_both', 'FCS_both', 'mixed')
 
 
@@ -35,7 +36,9 @@ def train_rows(rows):
     return sorted(train, key=lambda r: r['id'])
 
 
-def fit(rows, input_sha256):
+def fit(rows, input_sha256, release=RELEASE):
+    if release not in (RELEASE, CORRECTED_RELEASE):
+        raise ValueError('unknown_domain_fit_release')
     train = train_rows(rows)
     models = {}
     for domain in DOMAINS:
@@ -45,14 +48,14 @@ def fit(rows, input_sha256):
         models[domain] = {'n': n, 'fitted': n >= 20,
                           'meanResidual': statistics.mean(residuals) if n >= 20 else None,
                           'sampleVariance': statistics.variance(residuals) if n >= 20 else None}
-    core = {'release': RELEASE, 'inputSha256': input_sha256, 'trainingIds': [r['id'] for r in train],
+    core = {'release': release, 'inputSha256': input_sha256, 'trainingIds': [r['id'] for r in train],
             'trainingEnd': max(train, key=lambda r: clock(r['finalAvailableAt']))['finalAvailableAt'], 'models': models}
     return {**core, 'hash': digest(core)}
 
 
 def score(head, row):
     core = {k: v for k, v in head.items() if k != 'hash'}
-    if head['release'] != RELEASE or digest(core) != head['hash'] or row['id'] in head['trainingIds'] or clock(row['asOf']) <= clock(head['trainingEnd']):
+    if head['release'] not in (RELEASE, CORRECTED_RELEASE) or digest(core) != head['hash'] or row['id'] in head['trainingIds'] or clock(row['asOf']) <= clock(head['trainingEnd']):
         raise ValueError('head_or_prediction_boundary')
     model = head['models'].get(row['domain'])
     if model is None:
