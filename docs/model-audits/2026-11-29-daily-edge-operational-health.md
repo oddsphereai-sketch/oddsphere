@@ -20,7 +20,7 @@ odds or required line. MLB and WNBA had no November 29 games.
 | NBA | Ten current games/all 30 markets; rolling board 43 games. All 30 current-season team ratings agree with a fresh Basketball Reference parse within floating-point representation. No substantive stat mismatch. |
 | NHL | Two current games/all six markets; all 32 current-season team summaries and 79 goalie summaries exactly match fresh MoneyPuck source fields. |
 | NFL | All 16 weekly games/48 markets in the saved source; lifecycle-filtered reader has 11 games/33 markets. Immutable completed/locked observations retain their original timestamps. |
-| CFB | Seventeen upcoming games/51 markets. Montana–Tarleton has no current paired price and is held. Held price/data gaps do not manufacture action. |
+| CFB | Seventeen upcoming games/51 markets. Montana–Tarleton has no current paired price and is held. Advanced statistics have the within-cadence lag detailed below. Held price/data gaps do not manufacture action. |
 | CBB | Rolling board 320 games/960 markets. Two future incomplete evaluations remain internal. Two historical finals are blocked by terminal-fixture continuity; repair below. A separate chat owns the original-risk-receipt reader repair. |
 | EPL | Ten weekly games/40 markets; member snapshot and source-specific market trails pass the deep audit. |
 | UCL | Eighteen saved games/72 markets; current competition reader passes the deep audit. |
@@ -30,6 +30,16 @@ NBA ratings were refreshed at 11:30 UTC; NHL team and goalie statistics at
 current-season rows. NBA's 16 binary floating-point differences are approximately
 1e-17–1e-16, not different reported statistics. This audit does not claim future
 prediction accuracy or independently revalidate every historical source fact.
+
+At 14:29 UTC, a fresh six-file CFB source parse has 899 completed games through
+November 29 04:00 UTC. The live advanced-state cache, updated at 07:05 UTC, has
+884 through November 28 21:15 UTC: 15 later games are now available upstream.
+All 884 common games agree after ignoring JSON object order and negligible
+floating-point representation. This is a real content-freshness lag within the
+released 12-hour cache cadence; the next eligibility is 19:05 UTC. Every current
+CFB board game is December 4 or later. No forced state write, competing writer,
+cadence change or historical model-input rewrite was made. This remains a dated
+limitation of the audit, not proof that every completed game is already ingested.
 
 The beta login returns `error=unavailable`, not `error=invalid`; production does
 not currently expose the beta-password configuration. Existing cron authorization
@@ -67,11 +77,13 @@ rewritten; no actionable promotions/demotions or board-count changes.
 Focused tests cover WNBA empty/ineligible slates, DB errors and the eligible
 model path; CBB exact/reversed identities, postponed and midnight finals,
 unsafe/canceled results, unchanged fixture/member locks, bounded catch-up and
-the existing locked reader/record precedence. The first complete
-`npm run verify:model-change` passed; the final combined candidate is rerun before
-publication. Focused ESLint passes. Whole-repository TypeScript exceeded Node's
-default heap and is rerun with an 8 GiB heap; no source diagnostic was emitted
-before that resource failure.
+the existing locked reader/record precedence. Both complete
+`npm run verify:model-change` passes succeeded, including the final combined
+candidate. Focused ESLint, whole-repository TypeScript with an 8 GiB heap and
+`npm run build -- --webpack` all pass. TypeScript's first attempt exceeded Node's
+default heap; its larger-heap rerun had no source errors. The optional Market
+Brain PostgreSQL proof is skipped by the suite because its connection is unset;
+these repairs change neither Market Brain nor database schema.
 
 Main protection was verified directly: strict up-to-date branches, enforced
 administrators and required `current-main-ancestor`. Publish only after fresh-main
