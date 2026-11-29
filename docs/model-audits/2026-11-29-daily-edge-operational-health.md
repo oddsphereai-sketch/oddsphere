@@ -126,9 +126,12 @@ default heap; its larger-heap rerun had no source errors. The optional Market
 Brain PostgreSQL proof is skipped by the suite because its connection is unset;
 these repairs change neither Market Brain nor database schema.
 
-The final NFL runtime addition requires renewed focused/model/type/build gates
-and verification against the latest production base. Do not count the earlier
-green checks as evidence for that changed candidate.
+After integrating production base `2fc3523ce` and tightening the pending-only
+settlement guard, the final full model suite, focused tests, full TypeScript,
+ESLint, webpack production build and clean integration-safety check all pass.
+The 18 existing open PRs have no overlapping runtime files; five older branches
+share only the release registry and must retain fresh-main protection before
+any future merge. No unrelated worktree change was discarded.
 
 Main protection was verified directly: strict up-to-date branches, enforced
 administrators and required `current-main-ancestor`. Publish only after fresh-main

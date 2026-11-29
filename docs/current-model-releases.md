@@ -5,8 +5,9 @@ Operational route release is
 The existing `/api/cron/nfl-forward-evidence` route receives an 800-second
 ceiling under the same sport-scoped `prediction_pipeline` lease, extended to
 900 seconds. The quarter-hour schedule is unchanged, with 100 seconds between
-the hard runtime ceiling and the next scheduled invocation. Vercel's ordinary
-Pro Fluid Compute ceiling supports this duration; no hosting plan changes.
+the hard runtime ceiling and the next scheduled invocation. This fits
+[Vercel's documented ordinary Pro Fluid Compute duration](https://vercel.com/docs/functions/configuring-functions/duration);
+no hosting plan changes.
 
 The request-start-relative **480-second paid-review deadline stays exact**.
 Model, AI generation, request/token/spending caps, reviewer slots and corrections,
