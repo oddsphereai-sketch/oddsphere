@@ -2,6 +2,25 @@
 
 Starting production base: `813df7eeb301514a2d5d1131100b0c204f3e1ee2`.
 Task branch: `codex/daily-edge-health-20261129`.
+Integrated production base: `2fc3523ce7aa59cae46803edd0eea2932061e7ec` (PR 1155).
+Both tasks' release-registry sections are preserved; the original-risk receipt
+repair is part of the base, not reconstructed by this change.
+
+## Today's member predictions
+
+The 14:38 UTC live response, filtered to November 29 Eastern game dates, contains:
+
+| Model | Today's games | Observation |
+| --- | ---: | --- |
+| NBA | 10 | All 30 markets priced, no held markets; 12 Leans and 18 Watchlists. |
+| NHL | 2 | All six markets priced, no held markets; six Watchlists. |
+| NFL | 10 | All 30 markets priced and no held markets; three Best Angles, ten Leans, two Watchlists, fifteen No Plays. The source snapshot remains 13:23 UTC while the writer times out. |
+| CBB | 45 | Thirty Leans, 75 Watchlists, thirty No Plays. West Florida–Florida State retains its score projection and observed quotes but has three held wager evaluations (no qualified wager); it is not fabricated into an actionable pick. |
+| EPL | 6 | No missing current prices or held markets in the three primary card slots. |
+| MLB / WNBA / CFB / UCL | 0 | Empty current-day slates; saved weekly/future cards are not counted as today's games. |
+
+These observed labels are source-state evidence, not imposed action quotas. The
+release changes no forecast, probability, price-value or play-grade equation.
 
 ## Live baseline
 
@@ -89,6 +108,10 @@ so this repair preserves the postponed row and Void grades unchanged. Any such
 historical correction requires explicit owner approval, with the original locks
 and source evidence retained. The pending-game test and real ledger inspection
 must not be replaced with an assumption that both games have absent results.
+The owner subsequently approved the three exact corrections (Michigan ML Loss,
+Creighton +5.5 Win, Over 161.5 Win) while explicitly prioritizing today's Daily
+Edge health. They remain separate follow-up work; this release preserves all
+three originals and does not execute that historical correction.
 
 ## Verification and publication
 
