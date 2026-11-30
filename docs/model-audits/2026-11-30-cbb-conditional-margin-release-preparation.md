@@ -44,7 +44,11 @@ versioned production integration remain pending. No source/model refresh was run
 
 Validation: native-family, risk/reference, priced-decision and compact-description
 focused tests; exact active/legacy lock integration; full TypeScript and focused
-lint. The repository model suite is recorded separately when complete. One first
+lint. Full npm run verify:model-change completed successfully with a local-only
+dummy Supabase environment; no production credentials were supplied. Optional
+Market Brain real-PostgreSQL proof was explicitly skipped because its URL was
+unset. One intermediate run reached a command requiring .env.local and stopped
+because that file was absent; the harmless local test file supplied it. One first
 local npm attempt was blocked by tsx IPC sandbox permissions before any tests;
 it was rerun with permission for that local socket, not provider access. The
 description test initially compared a query-work diagnostic counter as immutable;
