@@ -2,7 +2,7 @@ import type { DailyEdgeGameDto, MarketEdgeDto } from "./labTypes";
 import type { PredictionMarketPoint, PredictionMarketRow } from "@/lib/providers/owls/owlsPredictionMarkets";
 
 /** Presentation only: real source histories may cover different windows. */
-export const PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE="prediction_market_history_display_2026_11_30_r3_frozen_receipts";
+export const PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE="prediction_market_history_display_2026_11_30_r4_frozen_contract_binding";
 
 /** Actual receipt timestamp, odds-implied percentage, original American price. */
 export type PredictionMarketBookTrail = {sportsbook:string;points:Array<[number,number,number]>;locked:boolean;line?:number|null;label?:string;historyScope?:"provider_history"|"prelock_archive"|"observed_quotes";opening?:{point:[number,number,number];line:number|null};marketHistory?:Array<[number,number,number|null]>;ambiguousLineTimes?:number[];ambiguousLineHistory?:true;sourceChange?:{from:string;at:number}};

@@ -9,7 +9,7 @@ import {PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE,predictionMarketArchivedBook,p
 import {PredictionMarketSourcePins} from "@/app/lab/lib/predictionMarketSourcePins";
 import {publicMarketDisplayBook,publicMarketDisplayHistory,publicMarketPrelockHeldBook,publicMarketRecordedReferenceBook} from "@/app/lab/lib/publicMarketDisplayTrail";
 
-type Receipt={market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null;availability?:string;prelockCapturedAt?:number;historicalThrough?:number;recoveredAt?:number;sourcePinned?:boolean};
+type Receipt={market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null;availability?:string;prelockCapturedAt?:number;historicalThrough?:number;recoveredAt?:number;sourcePinned?:boolean;recordedContract?:boolean};
 const cache = new Map<string, { at:number; value:Receipt; pending?:Promise<Receipt> }>();
 const sourcePins=new PredictionMarketSourcePins(()=>typeof window==="undefined"?undefined:window.sessionStorage);
 function load(key: string): Promise<Receipt> {
@@ -116,7 +116,8 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   if(!outcome||(!current.prelockCapturedAt&&!historicalCfb&&current.checkedAt-Date.parse(market.asOf)>24*60*60_000))return <PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status="feed_unavailable" book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null}/>;
   const retained=current.checkedAt-Date.parse(market.asOf)>10*60_000;
   const archivedBook=book?.historyScope==="prelock_archive";
-  const context=market.context;
+  const context=current.recordedContract&&market.context?{...market.context,method:"nearby" as const,requestedLabel:selection?.label??market.context.requestedLabel,
+    note:`Recorded pre-lock ${market.context.method==="push_adjusted"?"push-adjusted ":""}contract · ${outcome.label}. Locked sportsbook selection: ${selection?.label??selectedMarket.pick}.`}:market.context;
   const differentBookLine=!!book&&book.line!==undefined&&book.line!==(selection?.line??null);
   const bookLabel=differentBookLine?(kind==="total"?`${selection?.side==="under"?"Under":"Over"} ${book!.line}`:`${selection?.side==="away"?game.awayTeam:game.homeTeam} ${formatContractLine(book!.line!)}`):context?.requestedLabel??"moneyline";
   const visible=predictionMarketVisibleComparison(outcome,book,lockedAt,predictionMarketAllowsStandaloneHistory(game.sport,frozen,!!current.prelockCapturedAt,historicalCfb));
