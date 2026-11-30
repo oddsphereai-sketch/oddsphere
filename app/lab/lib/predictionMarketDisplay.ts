@@ -1,6 +1,9 @@
 import type { DailyEdgeGameDto, MarketEdgeDto } from "./labTypes";
 import type { PredictionMarketPoint, PredictionMarketRow } from "@/lib/providers/owls/owlsPredictionMarkets";
 
+/** Presentation only: real source histories may cover different windows. */
+export const PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE="prediction_market_history_display_2026_11_30_r2_all_unlocked_sports";
+
 /** Actual receipt timestamp, odds-implied percentage, original American price. */
 export type PredictionMarketBookTrail = {sportsbook:string;points:Array<[number,number,number]>;locked:boolean;line?:number|null;label?:string;historyScope?:"provider_history"|"prelock_archive"|"observed_quotes";opening?:{point:[number,number,number];line:number|null};marketHistory?:Array<[number,number,number|null]>;ambiguousLineTimes?:number[];ambiguousLineHistory?:true;sourceChange?:{from:string;at:number}};
 
@@ -239,10 +242,12 @@ export function predictionMarketComparison(row:Pick<PredictionMarketRow,"history
 export function predictionMarketHasSharedHistory(comparison:ReturnType<typeof predictionMarketComparison>):boolean{
   return !comparison.pending&&comparison.points.length>=2&&comparison.cutoff!==null&&comparison.start<comparison.cutoff;
 }
-/** An actual frozen auxiliary receipt may expose its own recorded history;
+/** All supported unlocked readers may show each source's real history.
+ * An actual frozen auxiliary receipt may expose its own recorded history;
  * an unsupported legacy lock cannot acquire a new interpretation here. */
 export function predictionMarketAllowsStandaloneHistory(sport:string,frozen:boolean,hasPrelockReceipt:boolean,historicalCfb=false):boolean{
- return sport==="cbb"&&!frozen||sport==="cfb"&&(!frozen||hasPrelockReceipt||historicalCfb)||sport==="nfl"&&(!frozen||hasPrelockReceipt);
+ if(!frozen)return ["nba","nhl","nfl","cfb","cbb","mlb","wnba","soccer","ucl"].includes(sport);
+ return sport==="cfb"&&(hasPrelockReceipt||historicalCfb)||sport==="nfl"&&hasPrelockReceipt;
 }
 /** Do not let a one-instant intersection erase a genuine standalone curve.
  * Callers opt in only for the supported auxiliary display scope. */
