@@ -40,6 +40,10 @@ for (const f of fixtures) {
   assert.throws(() => openCbbConditionalMarginDescription({ ...args, description: tampered }), /checksum/);
   const unknown = JSON.parse(serialized); unknown.body.release = "future";
   assert.throws(() => openCbbConditionalMarginDescription({ ...args, description: unknown }), /version/);
+  const malformed = JSON.parse(serialized); malformed.body.head.coefficients = [[[1]], 0, 0];
+  assert.throws(() => openCbbConditionalMarginDescription({ ...args, description: malformed }), /numerical shape/);
+  const nonfinite = JSON.parse(serialized); nonfinite.body.baseLatent.marginSd = NaN;
+  assert.throws(() => openCbbConditionalMarginDescription({ ...args, description: nonfinite }), /numerical shape/);
   assert.throws(() => openCbbConditionalMarginDescription({ ...args, description: { latent: f.latent } }), /shape/);
   assert.throws(() => describeCbbConditionalMarginLaw({ fixture, sourceModel: "composed_ai_r8", sourceContextualSha256: "1".repeat(64), artifact, originalKernel: original, temporalUse: "retrospective" }), /plain R8/);
   assert.throws(() => describeCbbConditionalMarginLaw({ fixture, sourceModel: "cbb_contextual_outcome_2026_11_18_r8_grouped_native_residual", sourceContextualSha256: "1".repeat(64), artifact, originalKernel: candidate, temporalUse: "retrospective" }), /plain R8/);

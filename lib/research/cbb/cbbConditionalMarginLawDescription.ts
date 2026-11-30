@@ -44,6 +44,13 @@ function validate(value: unknown): asserts value is CbbConditionalMarginDescript
   object(value, ["body", "sha256"]); object(value.body, BODY);
   const b = value.body;
   object(b.fixture, FIXTURE); object(b.head, HEAD); object(b.baseLatent, LATENT); object(b.numerics, NUMERICS);
+  const number = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  if (!Object.values(b.baseLatent).every(number) || !Object.values(b.numerics).every(number) ||
+      b.head.release !== "cbb_conditional_winning_margin_2026_11_30_r1_native_strata" || !hex(b.head.fitHeadSha256) ||
+      b.head.trainingGames !== 190 || !Array.isArray(b.head.coefficients) || b.head.coefficients.length !== 3 || !b.head.coefficients.every(number) ||
+      !Array.isArray(b.head.covariance) || b.head.covariance.length !== 3 || b.head.covariance.some(r => !Array.isArray(r) || r.length !== 3 || !r.every(number))) {
+    throw Error("C18 description numerical shape refused");
+  }
   if (b.release !== CBB_CONDITIONAL_MARGIN_DESCRIPTION_RELEASE || b.family !== CBB_CONDITIONAL_MARGIN_LAW_RELEASE ||
       b.role !== "research_law_description_not_issued_capture" || b.sourceModel !== BASE_MODEL ||
       !["retrospective", "new_pregame"].includes(String(b.temporalUse)) || !hex(b.sourceContextualSha256) ||
