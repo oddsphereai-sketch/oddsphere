@@ -70,6 +70,9 @@ function marketEdge(game:CbbGame,row:BoardRow,projectedTotal:number,homeWinProba
     price_advantage_too_thin_for_adverse_case_stress:"The estimated value is too slight to recommend at this price.",
     price_return_cannot_support_declared_model_risk_even_at_certain_win:"The payout is too small for an actionable recommendation.",
     positive_value_with_moderate_risk_support_below_best_stability:"Value supports a cautious Lean; uncertainty keeps it below Best Angle.",
+    native_conditional_margin_parameter_or_location_risk_unresolved:"Small forecast changes could erase the value at this price.",
+    outcome_confidence_with_native_conditional_parameter_risk:"The final forecast supports a Lean on this outcome; the offered price keeps it below Best Angle.",
+    native_conditional_best_stability_supports_lean:"Value supports a cautious Lean; uncertainty keeps it below Best Angle.",
   };
   const riskReason=row.reason?riskExplanation[row.reason]:undefined;
   return {pick:label,confidence:probability,grade:code,signalType:(currentBehavior?action:row.referenceState==="agrees")?"balanced":"model_only",

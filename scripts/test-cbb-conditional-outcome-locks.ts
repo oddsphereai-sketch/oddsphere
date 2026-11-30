@@ -62,6 +62,7 @@ async function main(){try{
  tb.marketContext.contextualOutcomeEvidence=encodeCbbContextualEvidence(body);assert.throws(()=>assertCbbContextualLockedRecord(tampered),/complete native family receipt/);
  const wrongLaw=structuredClone(decision);wrongLaw.numericalTrace.law.marginMean+=1;assert.throws(()=>assertCbbConditionalStoredLaw(wrongLaw),/native moments/);
  const wrongP=structuredClone(decision);wrongP.marketDecisions[1].probabilityNumerics={...wrongP.marketDecisions[1].probabilityNumerics!,first:wrongP.marketDecisions[1].probabilityNumerics!.first+.01};assert.throws(()=>assertCbbConditionalStoredLaw(wrongP),/stored contract/);
+ const own={...original,gameId:10883370};assert.throws(()=>applyCbbConditionalMarginOutcome({original:own,input:{...input,independent:{...input.independent,gameId:own.gameId}},calibrationGames:110}),/own-game exclusion/);
  const early={...original,asOf:"2026-11-30T10:00:00Z"};assert.throws(()=>applyCbbConditionalMarginOutcome({original:early,input:{...input,asOf:early.asOf},calibrationGames:110}),/available frozen head/);
 console.log("PASS R9 complete native family, ML/Total invariants, card/lock/tracking round-trip, writer+reader precedence, malformed head/moments/probability/clock refusals; zero real IO");
 }finally{globalThis.fetch=priorFetch;}

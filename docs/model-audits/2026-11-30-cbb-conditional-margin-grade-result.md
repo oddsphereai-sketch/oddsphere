@@ -1,3 +1,8 @@
+> Subsequent owner amendment: the40-game/three-slate forward wait in this
+> historical preparation record was explicitly rejected by the owner on Nov30.
+> It is superseded, not passed. See the R9 production release result. The original
+> numerical evidence, head, forecasts and failed candidates remain unchanged.
+
 # C18 native recommendation replay: advances, still inactive
 
 Headbbe6c3c4… is unchanged. The full197/177 recommendation replay used the

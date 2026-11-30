@@ -1,3 +1,8 @@
+> Subsequent owner amendment: the40-game/three-slate forward wait in this
+> historical preparation record was explicitly rejected by the owner on Nov30.
+> It is superseded, not passed. See the R9 production release result. The original
+> numerical evidence, head, forecasts and failed candidates remain unchanged.
+
 # C18 stage2: native family, recommendation and forward qualification
 
 C18 passed the declared FIRST-stage gates, not production qualification. Same
