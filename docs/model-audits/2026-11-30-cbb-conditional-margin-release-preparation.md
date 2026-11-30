@@ -1,3 +1,11 @@
+> Owner amendment, November 30: the owner explicitly rejected the agent-created
+> 40-game/three-slate forward wait and directed immediate production integration
+> on the completed historical evidence. The wait below is superseded, not passed.
+> Original frozen forecasts and prior qualification records remain unchanged.
+> Required versioning, native-law, lock, lease, engineering, protected-PR and
+> ordinary production verification still apply. This amendment is not an NBA
+> qualification or permission to deploy a failed candidate.
+
 # Inactive C18 native family and compact replay preparation
 
 Production base1732d3b6792caa7c1686cc194391110bebda5365 was resolved from remote

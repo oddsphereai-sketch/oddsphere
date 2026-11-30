@@ -1,3 +1,30 @@
+## November30 CBB R9 native conditional Margin
+
+The owner explicitly superseded the agent-created40-game/three-slate forward
+wait and requested immediate release work on the completed374-game historical
+comparison. Preserve that original predeclaration and all ten frozen Nov30
+forecasts; do not claim the wait passed. This does not waive engineering safety
+or qualify failed candidates in other sports/markets.
+
+R9 model/calibration, decision17/grade16/evidenceR9, publisher61/adapter42/
+tracking44 apply only to future/unlocked evaluations. The authoritative combined
+method manifest binds the unchanged private R8 base artifact and frozen C18
+conditional head/training membership. Exact(Total,winner) stratum mass and all
+Moneyline/Total rows stay original. Native Margin risk includes the new parameter
+covariance. Same-contract prices and opposing evidence must follow the new
+selected side; no Gaussian approximation of its new moments, threshold change,
+price invention, forced plays or new writer/provider call is allowed.
+
+Retrospective board137→149 actionables includes33tested promotions and21
+demotions; Best count1→1. The development unit-return regression is explicit.
+All older locks retain their original readers and payload precedence. New R9
+locks retain compact base+head family receipts, not expanded grids. Test complete
+native law/moments/p/push/EV, exact unchanged markets, source/price/risk/resistance,
+corrupt head/clock/membership controls, both writer immutability and reader
+precedence, card/tracking round-trip, bounded CPU/memory, full model/type/lint/
+build, current-main/no-overlap/protected PR and production readiness/normal
+writer/source/lock/reader proof. No extra paid/manual refresh or historical repair.
+
 ## November30 NFL market collector metadata-first slate read
 
 Source-reader release is

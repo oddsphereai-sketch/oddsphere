@@ -11,7 +11,7 @@ const at="2026-11-05T18:00:00Z",native="2026-11-05T17:58:00Z",fetched="2026-11-0
 const independent:CbbForecast={release:"synthetic_original_independent",gameId:7,asOf:at,homeId:71,awayId:72,homeScore:74,awayScore:72,margin:2,total:146,possessions:70,homeWinProbability:.55,inputStatus:"complete",issues:[],uncertainty:{marginSd:11,totalSd:15,marginTotalCorrelation:.1,marginCorrection:0,totalCorrection:0,fitThroughSeason:2025,games:100}};
 const q=(market:CbbMarket,prices:[number,number]=[-110,-110],book="draftkings"):CbbContextualQuote=>({provider:"owls",gameId:7,sportsbook:book,market,line:market==="moneyline"?null:market==="spread"?-3:146,firstPrice:prices[0],secondPrice:prices[1],providerObservedAt:native,fetchedAt:fetched,phase:"current",orientationVerified:true,sourceEventId:"event7"});
 const targets=[q("moneyline",[100,-110]),q("spread"),q("total")],latent={marginMean:8,totalMean:150,marginSd:11,totalSd:15,correlation:.1};
-function make(ts=targets,all=ts,l=latent):CbbOutcomeDecision{
+function make(ts=targets,all=ts,l=latent):Exclude<CbbOutcomeDecision,{release:"cbb_outcome_decision_2026_11_30_r17_conditional_margin"}>{
  const input:CbbContextualFeatureInput={independent,asOf:at,startsAt:"2026-11-05T23:00:00Z",currentQuotes:all},d=buildCbbInterpretedDecision({input,interpretation:buildCbbContextualMarketInterpretation(input),targets:ts,latent:l,
   recommendationRisk:{marginLocationSd:0,totalLocationSd:0,calibrationGames:137}});
  // The numbers and receipt below come from the actual pure joint-law decision.
@@ -21,7 +21,7 @@ function make(ts=targets,all=ts,l=latent):CbbOutcomeDecision{
   interpretation:d.interpretation,finalScore:d.finalScore,finalUncertainty:d.finalUncertainty,marketDecisions:d.marketDecisions,gradePolicy:d.policy,
   gameOutcome:{selection:d.finalScore.homeWinProbability>=.5?"first":"second",probability:Math.max(d.finalScore.homeWinProbability,1-d.finalScore.homeWinProbability)},
   numericalTrace:{workingLatentLocations:l,finalLatentDistribution:l,law:d.lawNumerics,reference:d.sourceReferenceNumerics},
-  interpretationMeaning:"Synthetic mapping test; no trained-artifact claim",limits:"Pure mapper fixture",workingForecast:{},calibration:{}} as unknown as CbbOutcomeDecision;
+  interpretationMeaning:"Synthetic mapping test; no trained-artifact claim",limits:"Pure mapper fixture",workingForecast:{},calibration:{}} as unknown as Exclude<CbbOutcomeDecision,{release:"cbb_outcome_decision_2026_11_30_r17_conditional_margin"}>;
 }
 const decision=make(),before=JSON.stringify({decision,independent}),board=buildCbbContextualOutcomeBoard({decision,independent});
 const missingRisk=structuredClone(decision);

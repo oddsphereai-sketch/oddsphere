@@ -7,7 +7,7 @@ import {CBB_GROUPED_OUTCOME_RELEASE,cbbGroupedOutcomeMethodSha256,predictCbbGrou
 import {cbbContextualForecastObjectSha256,type CbbContextualForecastCalibrationBinding} from "../lib/cbb/contextualForecastCalibrationBinding";
 import {cbbScoreCalibrationMethodSha256} from "../lib/cbb/contextualScoreCalibrationResearch";
 import {packageCbbPrivateOutcomeArtifact,decodeCbbPrivateOutcomeArtifact} from "../lib/services/cbb/cbbOutcomeArtifactEnvelope";
-import {createCbbContextualOutcomeRuntime,CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,readCbbContextualOutcomeEvidence} from "../lib/services/cbb/cbbContextualOutcomeRuntime";
+import {createCbbContextualOutcomeRuntime,CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE as CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,readCbbContextualOutcomeEvidence} from "../lib/services/cbb/cbbContextualOutcomeRuntime";
 import {CBB_CONTEXTUAL_READER_INPUT_RELEASE,type CbbContextualAssembledInput} from "../lib/services/cbb/cbbContextualReaderInput";
 import type {CbbForecast} from "../lib/cbb/types";
 const sha=(v:unknown)=>createHash("sha256").update(JSON.stringify(v)).digest("hex");
@@ -40,7 +40,7 @@ const modelJSON=JSON.stringify(model),calibrationJSON=JSON.stringify({schema:"cb
   fullModel:{fileSha256:createHash("sha256").update(modelJSON).digest("hex"),objectSha256:cbbContextualForecastObjectSha256(model)},
   calibration:{status:"converged",parameters:binding.parameters},binding});
 const packed=packageCbbPrivateOutcomeArtifact({runtimeModelRelease:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,modelJSON,calibrationJSON});
-const loaded=decodeCbbPrivateOutcomeArtifact(packed.compressed,packed.manifest),runtime=createCbbContextualOutcomeRuntime({manifest:packed.manifest,loaded});
+const loaded=decodeCbbPrivateOutcomeArtifact(packed.compressed,packed.manifest),runtime=createCbbContextualOutcomeRuntime({manifest:packed.manifest,loaded,family:"r8"});
 const board=runtime.evaluate({input,independent,targets:[]});
 assert.equal(board.modelRelease,CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE);assert.equal(board.rows.length,3);
 assert.equal(board.score.home+board.score.away,board.score.total);

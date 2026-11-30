@@ -1,3 +1,4 @@
+import {CBB_CONDITIONAL_OUTCOME_GRADE_RELEASE} from "../../cbb/conditionalMarginOutcome";
 import {cbbProviderFixtureIdentity} from "@/lib/cbb/providerInstitutionIdentity";
 import {cbbObservedMarketQuote} from "./cbbObservedMarketQuote";
 import {resolveCbbContextualOutcomeRelease,readCbbContextualOutcomeEvidence,type CbbReleasedOutcomeBoard} from "./cbbContextualOutcomeRuntime";
@@ -18,7 +19,7 @@ import { buildDailyEdgeMemberPresentation } from "@/app/lab/lib/dailyEdgeRespons
 import { CBB_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_INFORMATIONAL_WATCHLIST_GRADE_RELEASE,CBB_EPISODE_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_INTERMEDIATE_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_PRIOR_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_PREVIOUS_MARKET_BEHAVIOR_GRADE_RELEASE } from "@/lib/cbb/marketBehaviorCandidate";
 import {CBB_CONTINUITY_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_SOURCE_ALIAS_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_JOINT_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_ALIGNED_MARKET_BEHAVIOR_GRADE_RELEASE,CBB_RETAIL_MARKET_BEHAVIOR_GRADE_RELEASE} from "@/lib/cbb/marketBehaviorCandidate";
 
-export const CBB_MEMBER_ADAPTER_RELEASE="cbb_member_adapter_2026_11_18_r41_grouped_native_outcome" as const;
+export const CBB_MEMBER_ADAPTER_RELEASE="cbb_member_adapter_2026_11_30_r42_conditional_margin" as const;
 type GradeLabel="Best Angle"|"Lean"|"Watchlist"|"No Play"|"Held";
 type BoardRow=CbbProvisionalSnapshot["board"]["rows"][number];
 type SplitEvidence=ReturnType<typeof cbbCurrentSplitEvidence>;
@@ -134,7 +135,7 @@ export function adaptCbbProvisionalGame(args:{game:CbbGame;snapshot:CbbProvision
   if(rows.size!==3||!rows.has("moneyline")||!rows.has("spread")||!rows.has("total"))throw new Error("CBB member three-market board incomplete");
   // Legacy locked payloads retain their original reader semantics. The new
   // reason contract distinguishes path uncertainty from actual opposition.
-  const preciseReason=snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_BOARD_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_OWNED_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_EXECUTION_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PRICE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_RESISTANCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PREVIOUS_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_MARKET_BEHAVIOR_GRADE_RELEASE||
+  const preciseReason=snapshot.board.gradeRelease===CBB_CONDITIONAL_OUTCOME_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_BOARD_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_OWNED_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_EXECUTION_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PRICE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_RESISTANCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PREVIOUS_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_MARKET_BEHAVIOR_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_NATIVE_COUNTERPRESSURE_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_MONEYLINE_VALUE_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_INFORMATIONAL_WATCHLIST_GRADE_RELEASE||
@@ -147,7 +148,7 @@ export function adaptCbbProvisionalGame(args:{game:CbbGame;snapshot:CbbProvision
     snapshot.board.gradeRelease===CBB_INTERMEDIATE_MARKET_BEHAVIOR_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_PRIOR_MARKET_BEHAVIOR_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_PREVIOUS_MARKET_BEHAVIOR_GRADE_RELEASE;
-  const informationalWatchlist=snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_BOARD_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_OWNED_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_EXECUTION_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PRICE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_RESISTANCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PREVIOUS_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_MARKET_BEHAVIOR_GRADE_RELEASE||
+  const informationalWatchlist=snapshot.board.gradeRelease===CBB_CONDITIONAL_OUTCOME_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_BOARD_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_OWNED_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_EXECUTION_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PRICE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_RESISTANCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PREVIOUS_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_GRADE_RELEASE||snapshot.board.gradeRelease===CBB_MARKET_BEHAVIOR_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_NATIVE_COUNTERPRESSURE_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_MONEYLINE_VALUE_GRADE_RELEASE||
     snapshot.board.gradeRelease===CBB_INFORMATIONAL_WATCHLIST_GRADE_RELEASE;

@@ -5,9 +5,9 @@ import {buildCbbContextualMarketInterpretation} from "../../lib/cbb/contextualMa
 import {buildCbbContextualOutcomeBoard,CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_DECISION_RELEASE,type CbbOutcomeDecision} from "../../lib/cbb/contextualOutcomeBoard";
 import {CBB_OUTCOME_DECISION_RELEASE,cbbOutcomeIndependentInputSha256} from "../../lib/cbb/contextualOutcomeDecision";
 import {encodeCbbContextualEvidence} from "../../lib/services/cbb/cbbContextualEvidenceCodec";
-import {CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE,resolveCbbContextualOutcomeRelease,type CbbContextualOutcomeRuntime} from "../../lib/services/cbb/cbbContextualOutcomeRuntime";
-/** Pending direct builds exercise the actual immutable R1 contract; once a
- * genuine candidate descriptor exists this same fixture exercises that release. */
+import {CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE as CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE,resolveCbbContextualOutcomeRelease,type CbbContextualOutcomeRuntime} from "../../lib/services/cbb/cbbContextualOutcomeRuntime";
+/** Frozen R8 synthetic upstream exercises the existing publisher contract.
+ * R9 native-family lifecycle is covered separately; never relabel this old law. */
 const fixtureRelease=resolveCbbContextualOutcomeRelease(CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE)??resolveCbbContextualOutcomeRelease(CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE)!;
 export const CBB_PIPELINE_FIXTURE_MODEL_RELEASE=fixtureRelease.modelRelease;
 const manifest=fixtureRelease.manifest;
