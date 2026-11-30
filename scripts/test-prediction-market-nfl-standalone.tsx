@@ -34,12 +34,13 @@ assert.equal(frozen.standalone,true);
 assert.deepEqual(frozen.comparison.points,row.history.slice(0,2));
 const frozenHtml=renderToStaticMarkup(<PredictionMarketChart row={row} book={null} context={undefined} bookLabel="CIN −13.5" lockedAt={boundary}/>);
 assert.doesNotMatch(frozenHtml,new RegExp(`data-observed-at="${at(55)}"`));
-assert.equal(predictionMarketAllowsStandaloneHistory("nba",false,false),false,"other sport semantics are unchanged");
+assert.equal(predictionMarketAllowsStandaloneHistory("nba",false,false),true,"NBA must retain its genuine Kalshi curve when a line moves");
 assert.equal(predictionMarketAllowsStandaloneHistory("cbb",true,true),false,"legacy CBB lock precedence is unchanged");
-for(const sport of ["cbb","cfb","nba","nhl","mlb","wnba","soccer"])
+for(const sport of ["nfl","cbb","cfb","nba","nhl","mlb","wnba","soccer","ucl"])
  for(const frozen of [false,true])for(const receipt of [false,true])for(const historicalCfb of [false,true])
   assert.equal(predictionMarketAllowsStandaloneHistory(sport,frozen,receipt,historicalCfb),
-   sport==="cbb"&&!frozen||sport==="cfb"&&(!frozen||receipt||historicalCfb),"all pre-existing sport/lock policies retain exact precedence");
+   !frozen||sport==="cfb"&&(receipt||historicalCfb)||sport==="nfl"&&receipt,"all supported live sports retain history; every frozen policy retains exact precedence");
+assert.equal(predictionMarketAllowsStandaloneHistory("unknown",false,false),false);
 assert.equal(JSON.stringify({row,book}),before,"no stored source, grade, prediction or lock payload is mutated");
 const panel=readFileSync("app/lab/components/daily-edge/PredictionMarketPanel.tsx","utf8");
 assert.match(panel,/predictionMarketAllowsStandaloneHistory\(game.sport,frozen,!!current.prelockCapturedAt,historicalCfb\)/,"production panel uses the tested NFL policy");
