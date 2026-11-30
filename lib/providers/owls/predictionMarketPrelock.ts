@@ -8,7 +8,7 @@ import {publicMarketDisplayBook,publicMarketDisplayHistory} from "@/app/lab/lib/
 import {marketDisplayGameIdentity} from "@/lib/cbb/marketDisplayIdentity";
 
 export const PREDICTION_MARKET_PRELOCK_RELEASE="prediction_market_prelock_display_2026_10_29_r1";
-export const PREDICTION_MARKET_RETENTION_RELEASE="prediction_market_retention_2026_10_31_r2_current_tuple_priority";
+export const PREDICTION_MARKET_RETENTION_RELEASE="prediction_market_retention_2026_11_30_r3_all_sport_current_tuples";
 type PrelockFrame={event:number;start:string;away:string;home:string;key:"moneyline"|"total"|"first_inning";pick:string;kind:string;side:string;line:number|null;capturedAt:number;market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null};
 export type PrelockReceipt=PrelockFrame&{checkpoints?:PrelockFrame[]};
 export type PrelockFeed={release:typeof PREDICTION_MARKET_PRELOCK_RELEASE;retentionRelease?:string;sport:PredictionMarketSport;rows:PrelockReceipt[]};
@@ -52,16 +52,16 @@ export function capturePredictionMarketPrelock(previous:PrelockFeed|null,games:D
    rows.set(identity(next),{...next,market:market??prior?.market??null,book:book??prior?.book??null,...(retained.length?{checkpoints:retained}:{})});
   }
  }
- return {release:PREDICTION_MARKET_PRELOCK_RELEASE,...(sport==="cfb"?{retentionRelease:PREDICTION_MARKET_RETENTION_RELEASE}:{}),sport,rows:retainPrelockRows([...rows.values()],games,sport,now)};
+ return {release:PREDICTION_MARKET_PRELOCK_RELEASE,retentionRelease:PREDICTION_MARKET_RETENTION_RELEASE,sport,rows:retainPrelockRows([...rows.values()],games,sport,now)};
 }
 
-/** A large CFB slate changes thresholds throughout the week. Sorting by
+/** A large slate changes thresholds throughout the week. Sorting by
  * latest kickoff before truncation evicted the imminent/locked game's only
  * receipt. Protect every currently published tuple first, then nearby older
  * variants. Bound both rows and decoded bytes; never silently drop a
  * protected tuple merely to make room for an obsolete alternate. */
 export function retainPrelockRows(rows:PrelockReceipt[],games:DailyEdgeGameDto[],sport:PredictionMarketSport,now:number):PrelockReceipt[]{
- if(sport!=="cfb")return rows.sort((a,b)=>Date.parse(b.start)-Date.parse(a.start)).slice(0,sport==="cbb"?3000:450);
+ const limit=sport==="cbb"||sport==="cfb"?3000:450;
  const protectedRows=new Set<PrelockReceipt>();
  for(const game of games)for(const key of ["moneyline","total","first_inning"]as const){
   const selection=readerHistoryContractSelection(game,key),pick=game.markets[key].pick??"";
@@ -74,8 +74,8 @@ export function retainPrelockRows(rows:PrelockReceipt[],games:DailyEdgeGameDto[]
  const retained:PrelockReceipt[]=[];let bytes=1024;
  for(const row of ordered){
   const size=new TextEncoder().encode(JSON.stringify(row)).byteLength+1;
-  if(retained.length>=3000||bytes+size>48_000_000){
-   if(protectedRows.has(row))throw new Error("CFB pre-lock archive capacity: protected published tuple cannot be evicted");
+  if(retained.length>=limit||bytes+size>48_000_000){
+   if(protectedRows.has(row))throw new Error(`${sport.toUpperCase()} pre-lock archive capacity: protected published tuple cannot be evicted`);
    continue;
   }
   retained.push(row);bytes+=size;

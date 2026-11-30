@@ -50,12 +50,18 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   const [receipt,setReceipt]=useState<Receipt&{key:string;checkedAt:number}|null>(null);
   const [range,setRange]=useState<"all"|"24h">("all");
   const [view,setView]=useState<"movement"|"comparison">("comparison");
+  const [observedAt,setObservedAt]=useState(()=>Date.now());
+  const authoritativeLock=game.lockState==="locked"?Date.parse(game.lockedAt??""):0;
+  const lockedAt=predictionMarketLockBoundary(game,Math.max(observedAt,Number.isFinite(authoritativeLock)?authoritativeLock:0)),frozen=lockedAt!==undefined;
   const sport=game.sport==="soccer"&&(game.id.startsWith("soccer-ucl-")||game.soccerCompetitionContext?.competition==="uefa_champions_league")?"ucl":game.sport;
   const legacySelection=readerContractSelection(game,marketKey),selection=readerHistoryContractSelection(game,marketKey),kind=marketKey==="moneyline"?"moneyline":selection?.kind??null;
   const selectedMarket=game.markets[marketKey],trackerBook=publicMarketDisplayBook(selectedMarket);
   const recordedReference=game.sport==="cbb"&&game.lockState!=="locked"&&game.lockedAt===null?
     publicMarketRecordedReferenceBook(selectedMarket):null;
   const query=new URLSearchParams({sport,away:game.awayTeam,home:game.homeTeam,start:game.gameStartAt??"",market:kind??"unsupported",event:String(game.external_id),display:"public-tracker-v1"});
+  // A lock transition must not reuse the unlocked request/cache entry. The
+  // server still verifies its own published identity and authoritative lock.
+  if(frozen)query.set("freeze",Number.isFinite(lockedAt)?String(lockedAt):"unavailable");
   if(trackerBook){const last=trackerBook.points.at(-1)!;query.set("book",trackerBook.sportsbook);query.set("reference",[last[0],trackerBook.line,last[2]].join(":"));}
   if(selection){query.set("side",selection.side);if(selection.line!==null)query.set("line",String(selection.line));}
   else if(kind==="moneyline"){
@@ -74,6 +80,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
     let active=true;
     const update=()=>{
       if(document.hidden)return;
+      setObservedAt(Date.now());
       void load(key).then(value=>{if(active)setReceipt(previous=>!value.market&&previous?.key===key&&previous.market?{...previous,availability:"refresh_failed",checkedAt:Date.now()}:{...value,key,checkedAt:Date.now()});}).catch(()=>{
         if(active)setReceipt(previous=>previous?.key===key?{...previous,availability:"refresh_failed",checkedAt:Date.now()}:{market:null,book:null,key,availability:"refresh_failed",checkedAt:Date.now()});
       });
@@ -86,7 +93,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   if(!enabled)return null;
   const current=receipt?.key===key?receipt:null;
   const marketLabel=kind==="total"?"Total":kind==="spread"?(game.sport==="nhl"?"Puck line":"Spread"):kind==="btts"?"Both teams to score":marketKey==="first_inning"?"First inning":"Game winner";
-  const checkedAt=current?.checkedAt??0,lockedAt=predictionMarketLockBoundary(game,checkedAt),frozen=lockedAt!==undefined;
+  const checkedAt=current?.checkedAt??0;
   const historicalCfb=game.sport==="cfb"&&frozen&&Number.isFinite(lockedAt)&&current?.historicalThrough===lockedAt;
   const heldArchive=frozen&&!legacySelection&&!!selection&&(historicalCfb||current?.prelockCapturedAt!==undefined&&Number.isFinite(lockedAt)&&current.prelockCapturedAt<=lockedAt!);
   // Locked picks are never manufactured. The separate owner-approved CFB
@@ -141,7 +148,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
     <span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#7de3c1]"/>Kalshi{movementView?" quote":""}{context?.method==="push_adjusted"?" · push-adjusted":context?.method==="nearby"?" · nearby line":""}</span>
     {plottedBook||separateBookHistory?<span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#b7a0f4]"/>{bookName} {bookLabel}{separateBookHistory?" · history below":""}</span>:<span>{book?"Sportsbook history awaiting overlap":"Sportsbook quote unavailable"}</span>}
   </div>;
-  return <section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE}
+  return <section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE} data-chart-locked-at={frozen&&Number.isFinite(lockedAt)?lockedAt:undefined} data-prelock-captured-at={current.prelockCapturedAt}
     className={variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:grid grid-cols-[minmax(170px,.9fr)_minmax(0,1.7fr)_minmax(150px,.85fr)] items-center gap-x-5 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -176,7 +183,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
       </p>:null}
       {(!frozen||archivedBook)&&book?<BookLineHistory book={book} kind={kind} start={chartStart} end={comparison.cutoff??undefined} frozen={frozen}/>:null}
       {!frozen&&outcome.volume24h!==null?<p className="col-span-2"><span className="font-semibold text-[#d9d1e4]">{compact(outcome.volume24h)}</span> {context?.method==="push_adjusted"?"source contracts":"contracts"} · 24h</p>:null}
-      <p className="col-span-2 text-[#9d92ae]">{current.availability==="refresh_failed"?"Refresh unavailable · retained quotes · ":""}{frozen?(historicalCfb?"Historical quotes · through ":"Pre-lock history · through ")+time(comparison.cutoff??comparison.points.at(-1)![0]):movementView?"Sportsbook through "+time(plotted.cutoff!):comparison.cutoff!==null?"Compared through "+time(comparison.cutoff)+(book?.locked?" · frozen reference":""):comparison.pending?"Waiting for overlapping quotes":retained?"Last available Kalshi · "+time(Date.parse(market.asOf)):"Kalshi · "+time(Date.parse(market.asOf))}</p>
+      <p className="col-span-2 text-[#9d92ae]">{current.availability==="refresh_failed"?"Refresh unavailable · retained quotes · ":""}{frozen?"Locked "+time(lockedAt!)+" · "+(historicalCfb?"historical quotes through ":"quotes through ")+time(comparison.cutoff??comparison.points.at(-1)![0]):movementView?"Sportsbook through "+time(plotted.cutoff!):comparison.cutoff!==null?"Compared through "+time(comparison.cutoff)+(book?.locked?" · frozen reference":""):comparison.pending?"Waiting for overlapping quotes":retained?"Last available Kalshi · "+time(Date.parse(market.asOf)):"Kalshi · "+time(Date.parse(market.asOf))}</p>
     </div>
   </section>;
 }

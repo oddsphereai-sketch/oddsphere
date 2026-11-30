@@ -42,14 +42,14 @@ assert.equal(predictionMarketVisibleComparison({...row,history:[],historicalCand
 assert.equal(predictionMarketVisibleComparison({...row,history:row.history.slice(-1),historicalCandles:[]},book,undefined,true).standalone,false);
 assert.equal(predictionMarketVisibleComparison(row,null,undefined,true).book,null);
 
-// Preserve every existing frozen sport policy, even when an auxiliary receipt
-// exists. No NBA/other legacy lock is reinterpreted by this presentation fix.
+// An actual eligible archived receipt can keep the frozen curve visible.
+// Without one, preserve the legacy lock and never create historical evidence.
 for(const sport of ["nba","nhl","mlb","wnba","soccer","ucl","cbb"])
  for(const receipt of [false,true])for(const historical of [false,true]){
-  assert.equal(predictionMarketAllowsStandaloneHistory(sport,true,receipt,historical),false);
+  assert.equal(predictionMarketAllowsStandaloneHistory(sport,true,receipt,historical),receipt);
   const boundary=1796070602864;
   const frozen=predictionMarketVisibleComparison(row,{...book,locked:true},boundary,predictionMarketAllowsStandaloneHistory(sport,true,receipt,historical));
-  assert.deepEqual(frozen,predictionMarketVisibleComparison(row,{...book,locked:true},boundary,false));
+  assert.deepEqual(frozen,predictionMarketVisibleComparison(row,{...book,locked:true},boundary,receipt));
  }
 assert.equal(predictionMarketVisibleComparison(row,book,NaN,true).comparison.points.length,0,"unprovable lock cannot expose later quotes");
 assert.equal(JSON.stringify({row,book}),original,"original source timestamps, probabilities, prices and lines stay exact");
