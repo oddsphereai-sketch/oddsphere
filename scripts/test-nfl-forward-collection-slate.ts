@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { testNflForwardSlateMetadataRead } from "./test-nfl-forward-slate-metadata-read";
 import { readFileSync } from "node:fs";
 import { NFL_FORWARD_EVIDENCE_SCHEMA_RELEASE } from "@/lib/services/football/nflForwardEvidence";
 import {
@@ -99,9 +100,10 @@ const builder: object = new Proxy({}, { get(_target, property) {
 } });
 const client = { from(table: string) { assert.equal(table, "nfl_forward_evidence_snapshots"); queries++; return builder; } };
 void (async () => {
+await testNflForwardSlateMetadataRead();
 const read = await readNflForwardCollectionSlate({ ...args, client: client as never });
 assert.equal(read.length, 1);
-assert.equal(queries, 2, "one seed read plus one exact latest-state read for the small slate");
+assert.equal(queries, 3, "one scalar discovery, one exact latest metadata read, one exact payload hydration");
 const collector = readFileSync("lib/services/marketIntelligenceV2/shadowSync.ts", "utf8");
 assert.match(collector, /sport === "nfl" \? readNflForwardCollectionSlate/);
 assert.match(collector, /canonicalGames = opts\.games\.filter\(\(game\) => game\.id !== null\)/);

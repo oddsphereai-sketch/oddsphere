@@ -1,3 +1,36 @@
+## November30 NFL market collector metadata-first slate read
+
+Source-reader release is
+`nfl_forward_collection_slate_2026_11_30_r2_metadata_first`, exported once by
+`lib/services/marketIntelligenceV2/nflForwardCollectionSlate.ts` and stamped in
+the existing collector's forward-slate telemetry. ModelR58/calibrationR57/
+decisionR67, market innovationR7, quote/source qualifications and all grades,
+stakes, numerical forecasts and original locked payloads are unchanged for the
+same source facts. This is an input-availability repair, not a new AI reader
+qualification or demonstrated improvement in prediction accuracy.
+
+November29 logs show a12:31–21:45UTC gap between successful price captures,
+with repeated10-second latest-state/window timeouts before provider work.
+All10 locked Total innovations had no qualified market episode. Exact native
+IDs match; do not invent evidence that an unavailable market favored a pick.
+
+Discover IDs and resolve latest state using only existing scalar columns. Keep
+full window pagination,64-event/20k-row bounds, four-way latest lookup, original
+10-second aggregate deadline, no-date-filter latest resolution and same-time
+ambiguity refusal. Hydrate JSON only for the exact newest immutable primary key
+per event; require complete unique row membership and unchanged metadata before
+all existing schema/payload-clock/team/cancel/move/namespace checks. A missing,
+changed or malformed latest source remains a failure, never an older fallback.
+No source identity, price, timestamp or prior locked value is reconstructed.
+
+Existing collector/writer/lease, provider request count/cadence and source-age
+rules stay exact. Same-input actionable promotions/demotions and market-count
+changes are zero; fresh future input can affect decisions only through the
+already released model. No manual refresh/provider/model/paid replay. Require
+source parity/cancel/move/tamper/immutability and full model/type/lint/build,
+fresh-base/no-overlap/protected PR checks plus deployed ordinary collector and
+NFL source/reader proof. Keep source health open until that normal cycle works.
+
 ## November 29 CBB owner-approved result-only correction copies
 
 Result correction is `cbb_result_correction_2026_11_29_r1_owner_approved_final`,
