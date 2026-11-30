@@ -1,3 +1,50 @@
+## November 30 CBB conditional native Margin R9
+
+Production target is `cbb_contextual_outcome_2026_11_30_r9_conditional_margin`,
+calibration `cbb_contextual_covariance_2026_11_30_r9_conditional_margin`,
+decision `cbb_outcome_decision_2026_11_30_r17_conditional_margin`, grade
+`cbb_contextual_outcome_grade_2026_11_30_r16_conditional_margin`, evidence
+`cbb_contextual_outcome_evidence_2026_11_30_r9_conditional_margin`, publisher61,
+member adapter42 and tracking44. Authoritative constants/combined manifest live
+in `lib/cbb/conditionalMarginOutcome.ts`; normal runtime remains
+`lib/services/cbb/cbbContextualOutcomeRuntime.ts`. R8's unchanged private artifact
+is explicitly the BASE artifact, not the complete R9 score family. The combined
+method binds its full manifest and the checked-in conditional head, including
+training membership. Do not describe the new moments as a Gaussian law.
+
+The owner explicitly rejected the agent-created40-game/three-slate wait and
+requested immediate integration on the completed historical evidence. The old
+wait is superseded, NOT passed. All original private forecast/head/evidence
+files remain immutable. Engineering/version/lease/lock/protected publication
+and ordinary production proof still apply. No failed NBA/NFL/CFB/Total candidate
+is qualified by this amendment; no AI-composed R8 evidence is borrowed.
+
+Frozen C18 headbbe6c3c4… reweights integer score cells within each exact
+(Total,winner) stratum. It retains the original outside-grid kernel and the
+entire Total/winner joint mass. Full Moneyline/Total market decisions copy the
+original inference exactly. Spread selects its new native probability side at
+the original contract, reranks only genuine eligible same-contract quotes,
+recomputes native professional references/resistance and includes new shape
+parameter covariance plus original source/location uncertainty. Product grade
+thresholds, steep Moneyline limits and zero stakes remain unchanged.
+
+Complete374 retrospective comparisons:181→194 correct Spread sides,
+137→149 actionables,67–70→81–68, actual one-unit returns−8.1392→+6.6412.
+33promotions(20–13),21demotions(original6–15); Best Angle count remains1.
+Development unit return worsens4.0647→3.6284; replication improves−12.2039→3.0128.
+These are retrospective same-source comparisons, not future guarantees. Ten
+Nov30 frozen forecasts retain4Leans/5Watch/1NoPlay vs3Leans/7Watch; no forced
+Best Angle. See the release result and existing numerical/grade reports.
+
+All R8/R7/R1 and older locked DTOs/readers retain exact release-specific
+precedence. R9 stores the full compact conditional head and unchanged Gaussian
+BASE coordinates alongside native summary/probabilities/risk, in the existing
+checksummed compressed evidence. It persists no expanded grid. Only new R9 lock
+validation reopens that declared native family; it never infers or regrades.
+The one existing sport-scoped prediction_pipeline lease/writer/cadence remains.
+Publication failures preserve prior coherent snapshots. Rollback is the exact
+R8 runtime family; R9 locks remain R9 forever.
+
 ## November30 NFL market collector metadata-first slate read
 
 Source-reader release is

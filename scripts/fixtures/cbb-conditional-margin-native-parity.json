@@ -1,0 +1,182 @@
+{
+  "selection": "first/middle/last sorted native game ID; not selected by outcome",
+  "fixtures": [
+    {
+      "gameId": 10883591,
+      "latent": {
+        "marginMean": 0.7600781676573283,
+        "totalMean": 143.00434099668027,
+        "marginSd": 11.548935719312551,
+        "totalSd": 15.914231296456464,
+        "correlation": 0.004043309436843833
+      },
+      "expected": {
+        "gameId": 10883591,
+        "home": 71.74370734638325,
+        "away": 71.26078454640805,
+        "margin": 0.48292279997519927,
+        "total": 143.0044918927913,
+        "contracts": [
+          {
+            "market": "moneyline",
+            "first": 0.5271390972003482,
+            "second": 0.4728609027996517,
+            "push": 0.0,
+            "selection": "first"
+          },
+          {
+            "market": "spread",
+            "first": 0.4457191463477802,
+            "second": 0.5542808536522198,
+            "push": 0.0,
+            "selection": "second"
+          },
+          {
+            "market": "total",
+            "first": 0.5130895691599332,
+            "second": 0.4869104308400668,
+            "push": 0.0,
+            "selection": "first"
+          }
+        ],
+        "nativeCellNll": 9.565854114419952,
+        "baseReconstructedCellNll": 9.56772179443782,
+        "numericalQualification": false,
+        "gradeQualification": false
+      },
+      "sourceNumericalBound": 1.5877092086642524e-10,
+      "targets": [
+        {
+          "market": "moneyline",
+          "line": null
+        },
+        {
+          "market": "spread",
+          "line": -2.5
+        },
+        {
+          "market": "total",
+          "line": 142.5
+        }
+      ]
+    },
+    {
+      "gameId": 10883817,
+      "latent": {
+        "marginMean": -3.163888229982639,
+        "totalMean": 168.00000002741888,
+        "marginSd": 11.555908344183624,
+        "totalSd": 15.914231296455874,
+        "correlation": -0.016818960114070382
+      },
+      "expected": {
+        "gameId": 10883817,
+        "home": 82.19853756826909,
+        "away": 85.80397849183188,
+        "margin": -3.6054409235627958,
+        "total": 168.00251606010096,
+        "contracts": [
+          {
+            "market": "moneyline",
+            "first": 0.3885504241059592,
+            "second": 0.6114495758940409,
+            "push": 0.0,
+            "selection": "second"
+          },
+          {
+            "market": "spread",
+            "first": 0.4586588404985994,
+            "second": 0.5413411595014006,
+            "push": 0.0,
+            "selection": "second"
+          },
+          {
+            "market": "total",
+            "first": 0.5121621464737613,
+            "second": 0.48783785352623865,
+            "push": 0.0,
+            "selection": "first"
+          }
+        ],
+        "nativeCellNll": 7.841995680765892,
+        "baseReconstructedCellNll": 7.958140713287352,
+        "numericalQualification": false,
+        "gradeQualification": false
+      },
+      "sourceNumericalBound": 1.712894643898516e-10,
+      "targets": [
+        {
+          "market": "moneyline",
+          "line": null
+        },
+        {
+          "market": "spread",
+          "line": 2.5
+        },
+        {
+          "market": "total",
+          "line": 167.5
+        }
+      ]
+    },
+    {
+      "gameId": 17559850,
+      "latent": {
+        "marginMean": -2.1530239585955053,
+        "totalMean": 145.00000002744437,
+        "marginSd": 11.578445965605287,
+        "totalSd": 15.9142312964575,
+        "correlation": -0.01142359371465065
+      },
+      "expected": {
+        "gameId": 17559850,
+        "home": 71.22427056001683,
+        "away": 73.77691221234238,
+        "margin": -2.5526416523255477,
+        "total": 145.00118277235921,
+        "contracts": [
+          {
+            "market": "moneyline",
+            "first": 0.4237515197768421,
+            "second": 0.5762484802231578,
+            "push": 0.0,
+            "selection": "second"
+          },
+          {
+            "market": "spread",
+            "first": 0.49430631568390954,
+            "second": 0.5056936843160903,
+            "push": 0.0,
+            "selection": "second"
+          },
+          {
+            "market": "total",
+            "first": 0.4870607181274661,
+            "second": 0.5129392818725339,
+            "push": 0.0,
+            "selection": "second"
+          }
+        ],
+        "nativeCellNll": 7.007106083343297,
+        "baseReconstructedCellNll": 7.032369481260178,
+        "numericalQualification": false,
+        "gradeQualification": false
+      },
+      "sourceNumericalBound": 1.608910576580089e-10,
+      "targets": [
+        {
+          "market": "moneyline",
+          "line": null
+        },
+        {
+          "market": "spread",
+          "line": 2.5
+        },
+        {
+          "market": "total",
+          "line": 145.5
+        }
+      ]
+    }
+  ]
+}
