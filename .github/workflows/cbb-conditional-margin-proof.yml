@@ -1,0 +1,34 @@
+name: CBB inactive conditional-margin proof
+
+on:
+  pull_request:
+    paths:
+      - 'lib/research/cbb/cbbConditionalMargin*.ts'
+      - 'lib/cbb/**'
+      - 'lib/services/cbb/**'
+      - 'scripts/test-cbb-conditional-margin*.ts'
+      - 'scripts/fixtures/cbb-conditional-margin-native-parity.json'
+      - 'docs/model-audits/evidence/2026-11-30-cbb-conditional-margin-frozen-head.json'
+      - '.github/workflows/cbb-conditional-margin-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inactive-native-family:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+      SUPABASE_SERVICE_ROLE_KEY: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --import tsx scripts/test-cbb-conditional-margin-law.ts
+      - run: node --import tsx scripts/test-cbb-conditional-margin-risk-reference.ts
+      - run: node --import tsx scripts/test-cbb-conditional-margin-decision.ts
+      - run: node --import tsx scripts/test-cbb-conditional-margin-description.ts
+      - name: Prove exact active and legacy lock precedence without live IO
+        run: node --import tsx scripts/test-cbb-contextual-outcome-locks.ts
