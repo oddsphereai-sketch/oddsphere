@@ -34,8 +34,15 @@ export type NflCollectionSlateRow = {
   game: NflPreviewGame;
 };
 
+export const NFL_FORWARD_COLLECTION_SLATE_RELEASE =
+  "nfl_forward_collection_slate_2026_11_30_r2_metadata_first" as const;
+
+const METADATA_FIELDS = "id,provider_game_id,captured_at,game_start_at,stage";
+const PAYLOAD_FIELDS = `${METADATA_FIELDS},payload_schema:payload->>schemaRelease,payload_captured_at:payload->>capturedAt,payload_stage:payload->>stage,game:payload->game`;
+type SlateMetadata = Pick<NflCollectionSlateRow, "id" | "provider_game_id" | "captured_at" | "game_start_at" | "stage">;
 const PAGE_ROWS = 1_000;
-export type NflForwardSlateReadTelemetry = { dbQueries: number; dbRows: number; dbBytes: number };
+export type NflForwardSlateReadTelemetry = { dbQueries: number; dbRows: number; dbBytes: number;
+  readerRelease?: typeof NFL_FORWARD_COLLECTION_SLATE_RELEASE; hydratedRows?: number };
 const MAX_ROWS = 20_000;
 
 /** Observation-only substrate: reads existing slate identities, never model outputs or prices. */
@@ -44,7 +51,8 @@ export async function readNflForwardCollectionSlate(args: {
   canonical?: readonly MarketIntelligenceCollectionGame[];
   telemetry?: NflForwardSlateReadTelemetry;
 }): Promise<MarketIntelligenceCollectionGame[]> {
-  const rows: NflCollectionSlateRow[] = [];
+  const rows: SlateMetadata[] = [];
+  if (args.telemetry) args.telemetry.readerRelease = NFL_FORWARD_COLLECTION_SLATE_RELEASE;
   const deadline = Date.now() + 10_000;
   const measured = <T>(data: T): T => {
     if (args.telemetry) {
@@ -58,7 +66,7 @@ export async function readNflForwardCollectionSlate(args: {
     if (remaining <= 0) throw new Error("NFL collection slate exceeded its ten-second read budget.");
     if (args.telemetry) args.telemetry.dbQueries++;
     const { data, error } = await args.client.from("nfl_forward_evidence_snapshots")
-      .select("id,provider_game_id,captured_at,game_start_at,stage,payload_schema:payload->>schemaRelease,payload_captured_at:payload->>capturedAt,payload_stage:payload->>stage,game:payload->game")
+      .select(METADATA_FIELDS)
       .eq("evidence_release", NFL_FORWARD_EVIDENCE_SCHEMA_RELEASE)
       .gte("game_start_at", `${args.from}T00:00:00Z`)
       .lt("game_start_at", `${addDaysToSlate(args.through, 2)}T00:00:00Z`)
@@ -66,26 +74,26 @@ export async function readNflForwardCollectionSlate(args: {
       .order("captured_at", { ascending: false }).order("id", { ascending: false })
       .range(offset, offset + PAGE_ROWS - 1).abortSignal(AbortSignal.timeout(remaining));
     if (error) throw new Error(`NFL canonical collection slate read failed: ${error.message}`);
-    const page = measured(data ?? []) as unknown as NflCollectionSlateRow[];
+    const page = measured(data ?? []) as unknown as SlateMetadata[];
     rows.push(...page);
     if (page.length < PAGE_ROWS) {
       // Window rows discover IDs only. Resolve their latest state without a
       // start-date filter, or a cancellation/reschedule can resurrect an old row.
       const ids = [...new Set(rows.map((row) => row.provider_game_id))];
       if (ids.length > 64) throw new Error("NFL collection slate exceeded its 64-event identity bound.");
-      const latest: NflCollectionSlateRow[] = [];
+      const latest: SlateMetadata[] = [];
       for (let index = 0; index < ids.length; index += 4) {
         const batch = await Promise.all(ids.slice(index, index + 4).map(async (id) => {
           const timeLeft = deadline - Date.now();
           if (timeLeft <= 0) throw new Error("NFL collection latest-state read exceeded its budget.");
           if (args.telemetry) args.telemetry.dbQueries++;
           const read = await args.client.from("nfl_forward_evidence_snapshots")
-            .select("id,provider_game_id,captured_at,game_start_at,stage,payload_schema:payload->>schemaRelease,payload_captured_at:payload->>capturedAt,payload_stage:payload->>stage,game:payload->game")
+            .select(METADATA_FIELDS)
             .eq("evidence_release", NFL_FORWARD_EVIDENCE_SCHEMA_RELEASE).eq("provider_game_id", id)
             .lte("captured_at", args.availableAt).order("captured_at", { ascending: false })
             .order("id", { ascending: false }).limit(2).abortSignal(AbortSignal.timeout(timeLeft));
           if (read.error) throw new Error(`NFL collection latest-state read failed: ${read.error.message}`);
-          const found = measured(read.data ?? []) as unknown as NflCollectionSlateRow[];
+          const found = measured(read.data ?? []) as unknown as SlateMetadata[];
           if (found.length === 0 || found.some((row) => row.provider_game_id !== id)) {
             throw new Error(`NFL collection latest-state identity missing: ${id}.`);
           }
@@ -96,7 +104,28 @@ export async function readNflForwardCollectionSlate(args: {
         }));
         latest.push(...batch);
       }
-      return mergeNflForwardCollectionSlate({ ...args, rows: latest, canonical: args.canonical ?? [] });
+      if (latest.length === 0) return mergeNflForwardCollectionSlate({ ...args, rows: [], canonical: args.canonical ?? [] });
+      // JSONB projection still decompresses its entire source TOAST value.
+      // Discover/resolve immutable row IDs with scalar columns first, then
+      // decode only the newest exact row per event. Older canceled/moved
+      // state remains resolved without a date filter before hydration.
+      const timeLeft = deadline - Date.now();
+      if (timeLeft <= 0) throw new Error("NFL collection payload read exceeded its budget.");
+      if (args.telemetry) args.telemetry.dbQueries++;
+      const hydrated = await args.client.from("nfl_forward_evidence_snapshots")
+        .select(PAYLOAD_FIELDS).in("id", latest.map(row => row.id))
+        .eq("evidence_release", NFL_FORWARD_EVIDENCE_SCHEMA_RELEASE)
+        .abortSignal(AbortSignal.timeout(timeLeft));
+      if (hydrated.error) throw new Error(`NFL collection exact payload read failed: ${hydrated.error.message}`);
+      const payloadRows = measured(hydrated.data ?? []) as unknown as NflCollectionSlateRow[];
+      if (payloadRows.length !== latest.length || new Set(payloadRows.map(row => row.id)).size !== latest.length ||
+          payloadRows.some(row => {
+            const expected = latest.find(item => item.id === row.id);
+            return !expected || (["provider_game_id", "captured_at", "game_start_at", "stage"] as const)
+              .some(key => row[key] !== expected[key]);
+          })) throw new Error("NFL collection exact payload identity is incomplete or changed.");
+      if (args.telemetry) args.telemetry.hydratedRows = payloadRows.length;
+      return mergeNflForwardCollectionSlate({ ...args, rows: payloadRows, canonical: args.canonical ?? [] });
     }
   }
   throw new Error(`NFL canonical collection slate exceeded its ${MAX_ROWS}-row bound.`);
