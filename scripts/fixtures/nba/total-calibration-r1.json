@@ -1,0 +1,636 @@
+{
+  "headHash": "b5b510e980cbb43f6f54eba2f00e74f3e6eafe282c0757306651fba55b0511f1",
+  "meaning": "Frozen offline reproduction coordinates; not replacement locked member records.",
+  "rows": [
+    {
+      "evaluatedAt": "2026-11-24T23:00:23.113Z",
+      "baseTotal": 219.8194941804172,
+      "referenceMean": 211.8702903190087,
+      "state": {
+        "at": 1795506177.999,
+        "mean": 0.9129086274278898,
+        "variance": 2.569896894951391,
+        "observations": 151,
+        "lastId": null
+      },
+      "expectedMean": 210.93136996984572,
+      "expectedSigma": 20.560798092843186
+    },
+    {
+      "evaluatedAt": "2026-11-25T00:01:04.755Z",
+      "baseTotal": 221.39686826279757,
+      "referenceMean": 218.81441820291914,
+      "state": {
+        "at": 1795506177.999,
+        "mean": 0.9129086274278898,
+        "variance": 2.5698968949514103,
+        "observations": 151,
+        "lastId": null
+      },
+      "expectedMean": 217.3034008500335,
+      "expectedSigma": 20.199221229483378
+    },
+    {
+      "evaluatedAt": "2026-11-25T02:01:00.275Z",
+      "baseTotal": 234.60476296551334,
+      "referenceMean": 234.60476296551334,
+      "state": {
+        "at": 1795506177.999,
+        "mean": 0.9129086274278898,
+        "variance": 2.5698968949513734,
+        "observations": 151,
+        "lastId": null
+      },
+      "expectedMean": 232.81845593172253,
+      "expectedSigma": 20.196047683030997
+    },
+    {
+      "evaluatedAt": "2026-11-25T21:00:32.897Z",
+      "baseTotal": 240.8552790623343,
+      "referenceMean": 237.89523703448663,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.628909272642015,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 236.3181105419411,
+      "expectedSigma": 20.210622152213467
+    },
+    {
+      "evaluatedAt": "2026-11-25T23:00:34.886Z",
+      "baseTotal": 220.9128593212769,
+      "referenceMean": 218.5,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.6289092726420864,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 216.8645437240333,
+      "expectedSigma": 20.197479812035645
+    },
+    {
+      "evaluatedAt": "2026-11-25T23:30:33.804Z",
+      "baseTotal": 223.13687491687605,
+      "referenceMean": 219.31441820291914,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.6289092726420913,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 217.82922528439912,
+      "expectedSigma": 20.24265030149595
+    },
+    {
+      "evaluatedAt": "2026-11-25T23:30:33.804Z",
+      "baseTotal": 222.9685434329766,
+      "referenceMean": 222.9685434329766,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.6289092726420087,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 221.07587588197185,
+      "expectedSigma": 20.197663077806123
+    },
+    {
+      "evaluatedAt": "2026-11-26T00:01:16.752Z",
+      "baseTotal": 232.9230195036394,
+      "referenceMean": 228.31441820291914,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.628909272642171,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 226.91302845093375,
+      "expectedSigma": 20.282260381944145
+    },
+    {
+      "evaluatedAt": "2026-11-26T00:01:16.752Z",
+      "baseTotal": 234.209558282079,
+      "referenceMean": 234.209558282079,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.6289092726420655,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 232.31689073107427,
+      "expectedSigma": 20.19776847683555
+    },
+    {
+      "evaluatedAt": "2026-11-26T00:32:56.688Z",
+      "baseTotal": 225.9883238577415,
+      "referenceMean": 222.42704368644826,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.6289092726421424,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 220.91400929745535,
+      "expectedSigma": 20.232011461646675
+    },
+    {
+      "evaluatedAt": "2026-11-26T02:01:05.150Z",
+      "baseTotal": 220.8733614418962,
+      "referenceMean": 216.38506907965558,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.628909272642163,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 214.97085437132404,
+      "expectedSigma": 20.275960316638265
+    },
+    {
+      "evaluatedAt": "2026-11-26T02:01:05.150Z",
+      "baseTotal": 222.81339032543727,
+      "referenceMean": 226.5804047471816,
+      "state": {
+        "at": 1795592863.999,
+        "mean": 0.8065481102139884,
+        "variance": 2.6289092726421295,
+        "observations": 154,
+        "lastId": null
+      },
+      "expectedMean": 224.28617272287354,
+      "expectedSigma": 20.39250161307203
+    },
+    {
+      "evaluatedAt": "2026-11-27T23:00:37.464Z",
+      "baseTotal": 226.1255737908923,
+      "referenceMean": 222.3099727402957,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168101757,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 220.202781933042,
+      "expectedSigma": 20.243831832424952
+    },
+    {
+      "evaluatedAt": "2026-11-27T23:30:39.854Z",
+      "baseTotal": 228.7770565499793,
+      "referenceMean": 228.20659623100275,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168100686,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 225.75347278776917,
+      "expectedSigma": 20.19042020784445
+    },
+    {
+      "evaluatedAt": "2026-11-27T23:30:39.854Z",
+      "baseTotal": 220.68072395043674,
+      "referenceMean": 218.290441717921,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168101455,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 216.03131164620146,
+      "expectedSigma": 20.198718384375802
+    },
+    {
+      "evaluatedAt": "2026-11-27T23:30:39.854Z",
+      "baseTotal": 218.92331693944425,
+      "referenceMean": 219.52446136775546,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168101295,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 216.94644462956964,
+      "expectedSigma": 20.214450859784588
+    },
+    {
+      "evaluatedAt": "2026-11-28T00:03:01.454Z",
+      "baseTotal": 223.58889041084933,
+      "referenceMean": 224.709558282079,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.536989816810169,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 222.07616024338103,
+      "expectedSigma": 20.232561625158507
+    },
+    {
+      "evaluatedAt": "2026-11-28T00:32:58.871Z",
+      "baseTotal": 225.0162203663691,
+      "referenceMean": 220.60476296551334,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168100917,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 218.56109056160713,
+      "expectedSigma": 20.273080596349523
+    },
+    {
+      "evaluatedAt": "2026-11-28T01:02:59.734Z",
+      "baseTotal": 225.5806249220677,
+      "referenceMean": 225.5806249220677,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.536989816810067,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 223.06669029738285,
+      "expectedSigma": 20.199567136701578
+    },
+    {
+      "evaluatedAt": "2026-11-28T01:33:02.160Z",
+      "baseTotal": 226.20659623100275,
+      "referenceMean": 226.20659623100275,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168101237,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 223.6926616063179,
+      "expectedSigma": 20.19967020854875
+    },
+    {
+      "evaluatedAt": "2026-11-28T01:33:02.160Z",
+      "baseTotal": 236.41976796170692,
+      "referenceMean": 232.39523703448663,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168101304,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 230.31031819289873,
+      "expectedSigma": 20.25382734925673
+    },
+    {
+      "evaluatedAt": "2026-11-28T01:33:02.160Z",
+      "baseTotal": 227.62976296662134,
+      "referenceMean": 229.8224550790923,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.536989816810143,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 227.07477904684123,
+      "expectedSigma": 20.284206676964015
+    },
+    {
+      "evaluatedAt": "2026-11-28T01:33:02.160Z",
+      "baseTotal": 216.60328241733689,
+      "referenceMean": 216.60328241733689,
+      "state": {
+        "at": 1795679414.999,
+        "mean": 0.18528103653385428,
+        "variance": 2.5369898168101237,
+        "observations": 163,
+        "lastId": null
+      },
+      "expectedMean": 214.08934779265203,
+      "expectedSigma": 20.19967020854875
+    },
+    {
+      "evaluatedAt": "2026-11-28T21:00:33.294Z",
+      "baseTotal": 222.66889716475978,
+      "referenceMean": 217,
+      "state": {
+        "at": 1795856409.999,
+        "mean": -1.3103326986904227,
+        "variance": 2.530569263343483,
+        "observations": 174,
+        "lastId": null
+      },
+      "expectedMean": 213.59475718536225,
+      "expectedSigma": 20.34729825749773
+    },
+    {
+      "evaluatedAt": "2026-11-28T22:00:26.868Z",
+      "baseTotal": 214.40944465755797,
+      "referenceMean": 212.209558282079,
+      "state": {
+        "at": 1795856409.999,
+        "mean": -1.3103326986904227,
+        "variance": 2.5305692633433985,
+        "observations": 174,
+        "lastId": null
+      },
+      "expectedMean": 208.43451823957824,
+      "expectedSigma": 20.189523795185714
+    },
+    {
+      "evaluatedAt": "2026-11-29T00:00:55.768Z",
+      "baseTotal": 230.8852371106147,
+      "referenceMean": 229.9755386322445,
+      "state": {
+        "at": 1795856409.999,
+        "mean": -1.3103326986904227,
+        "variance": 2.5305692633435477,
+        "observations": 174,
+        "lastId": null
+      },
+      "expectedMean": 226.06296430785352,
+      "expectedSigma": 20.182441235033203
+    },
+    {
+      "evaluatedAt": "2026-11-29T00:00:55.768Z",
+      "baseTotal": 222.5,
+      "referenceMean": 222.68558179708086,
+      "state": {
+        "at": 1795856409.999,
+        "mean": -1.3103326986904227,
+        "variance": 2.530569263343466,
+        "observations": 174,
+        "lastId": null
+      },
+      "expectedMean": 218.65625038134658,
+      "expectedSigma": 20.197987676603884
+    },
+    {
+      "evaluatedAt": "2026-11-29T00:31:12.216Z",
+      "baseTotal": 225.35015600438416,
+      "referenceMean": 220.709558282079,
+      "state": {
+        "at": 1795856409.999,
+        "mean": -1.3103326986904227,
+        "variance": 2.530569263343439,
+        "observations": 174,
+        "lastId": null
+      },
+      "expectedMean": 217.19469854598117,
+      "expectedSigma": 20.280375426680113
+    },
+    {
+      "evaluatedAt": "2026-11-29T19:30:29.447Z",
+      "baseTotal": 240.71823295829108,
+      "referenceMean": 240.71823295829108,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.538464306029173,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 236.82455360986958,
+      "expectedSigma": 20.193498595209984
+    },
+    {
+      "evaluatedAt": "2026-11-29T20:00:37.670Z",
+      "baseTotal": 231.14753072361643,
+      "referenceMean": 229.790441717921,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.5384643060290673,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 226.04142832263526,
+      "expectedSigma": 20.181540904657776
+    },
+    {
+      "evaluatedAt": "2026-11-29T20:00:37.670Z",
+      "baseTotal": 214.081383970732,
+      "referenceMean": 215.89523703448663,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.538464306029058,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 211.80820059510424,
+      "expectedSigma": 20.25783696481319
+    },
+    {
+      "evaluatedAt": "2026-11-29T21:00:44.696Z",
+      "baseTotal": 224.74321785669463,
+      "referenceMean": 221.89523703448663,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.5384643060291365,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 218.30515299811023,
+      "expectedSigma": 20.204100266209554
+    },
+    {
+      "evaluatedAt": "2026-11-29T22:00:40.561Z",
+      "baseTotal": 227.08244683951241,
+      "referenceMean": 224.209558282079,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.538464306029077,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 220.62212941514375,
+      "expectedSigma": 20.204995437658983
+    },
+    {
+      "evaluatedAt": "2026-11-29T22:00:40.561Z",
+      "baseTotal": 217.790441717921,
+      "referenceMean": 217.790441717921,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.5384643060290593,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 213.8967623694995,
+      "expectedSigma": 20.19401404594036
+    },
+    {
+      "evaluatedAt": "2026-11-29T22:00:40.561Z",
+      "baseTotal": 225.99372692116768,
+      "referenceMean": 229.3742628647395,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.5384643060291374,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 225.1202177242925,
+      "expectedSigma": 20.357658040945985
+    },
+    {
+      "evaluatedAt": "2026-11-29T22:00:40.561Z",
+      "baseTotal": 209.41904997971432,
+      "referenceMean": 205.10476296551334,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.5384643060291525,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 201.67098745566932,
+      "expectedSigma": 20.262528726820385
+    },
+    {
+      "evaluatedAt": "2026-11-30T00:31:08.632Z",
+      "baseTotal": 222.31079672415942,
+      "referenceMean": 216.18558179708086,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.5384643060291934,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 212.94485155654277,
+      "expectedSigma": 20.38407047091366
+    },
+    {
+      "evaluatedAt": "2026-11-30T01:01:16.095Z",
+      "baseTotal": 223.61317386467377,
+      "referenceMean": 218.93512262667454,
+      "state": {
+        "at": 1795939307.999,
+        "mean": -1.1944636872027905,
+        "variance": 2.5384643060291507,
+        "observations": 179,
+        "lastId": null
+      },
+      "expectedMean": 215.54012445415447,
+      "expectedSigma": 20.28312159330817
+    },
+    {
+      "evaluatedAt": "2026-11-30T23:00:27.789Z",
+      "baseTotal": 215.960466184538,
+      "referenceMean": 213.3702903190087,
+      "state": {
+        "at": 1796021411.999,
+        "mean": -1.2453618101441863,
+        "variance": 2.434272757348664,
+        "observations": 189,
+        "lastId": null
+      },
+      "expectedMean": 209.70182610094272,
+      "expectedSigma": 20.194436151930642
+    },
+    {
+      "evaluatedAt": "2026-11-30T23:00:27.789Z",
+      "baseTotal": 219.99776238858647,
+      "referenceMean": 218.3967175826631,
+      "state": {
+        "at": 1796021411.999,
+        "mean": -1.2453618101441863,
+        "variance": 2.4342727573486367,
+        "observations": 189,
+        "lastId": null
+      },
+      "expectedMean": 214.62281180040085,
+      "expectedSigma": 20.179716720697858
+    },
+    {
+      "evaluatedAt": "2026-11-30T23:30:25.585Z",
+      "baseTotal": 227.80104372628531,
+      "referenceMean": 225.39523703448663,
+      "state": {
+        "at": 1796021411.999,
+        "mean": -1.2453618101441863,
+        "variance": 2.434272757348641,
+        "observations": 189,
+        "lastId": null
+      },
+      "expectedMean": 221.70711902648156,
+      "expectedSigma": 20.190552079759303
+    },
+    {
+      "evaluatedAt": "2026-11-30T23:30:25.585Z",
+      "baseTotal": 221.58161195819892,
+      "referenceMean": 220.790441717921,
+      "state": {
+        "at": 1796021411.999,
+        "mean": -1.2453618101441863,
+        "variance": 2.4342727573486336,
+        "observations": 189,
+        "lastId": null
+      },
+      "expectedMean": 216.93020314873925,
+      "expectedSigma": 20.179986902045357
+    },
+    {
+      "evaluatedAt": "2026-12-01T00:00:57.731Z",
+      "baseTotal": 219.790441717921,
+      "referenceMean": 219.790441717921,
+      "state": {
+        "at": 1796021411.999,
+        "mean": -1.2453618101441863,
+        "variance": 2.4342727573485696,
+        "observations": 189,
+        "lastId": null
+      },
+      "expectedMean": 215.8458642465581,
+      "expectedSigma": 20.1908793466652
+    },
+    {
+      "evaluatedAt": "2026-12-01T00:00:57.731Z",
+      "baseTotal": 226.9579378623546,
+      "referenceMean": 227.9415313245257,
+      "state": {
+        "at": 1796021411.999,
+        "mean": -1.2453618101441863,
+        "variance": 2.434272757348568,
+        "observations": 189,
+        "lastId": null
+      },
+      "expectedMean": 223.89210259793495,
+      "expectedSigma": 20.218904943507646
+    },
+    {
+      "evaluatedAt": "2026-12-01T02:01:12.759Z",
+      "baseTotal": 232.12130365115598,
+      "referenceMean": 232.290441717921,
+      "state": {
+        "at": 1796021411.999,
+        "mean": -1.2453618101441863,
+        "variance": 2.4342727573487712,
+        "observations": 189,
+        "lastId": null
+      },
+      "expectedMean": 228.32783409559718,
+      "expectedSigma": 20.194959222490578
+    }
+  ]
+}

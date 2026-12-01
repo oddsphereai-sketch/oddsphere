@@ -63,6 +63,7 @@ import {
   refreshNbaTeamRatings,
 } from "@/lib/services/nba/refreshNbaTeamRatingsService";
 import { refreshNbaLines, refreshNbaLineDates } from "@/lib/services/nba/refreshNbaLinesService";
+import { loadNbaTotalCalibrationContext, persistNbaTotalCalibrationContext } from "@/lib/services/nba/nbaTotalResidualFeedback";
 import { fetchNbaTheOddsApiCurrentBoard, nbaTheOddsApiSafeDiagnosticError } from "@/lib/services/nba/nbaTheOddsApiCurrentOdds";
 import { refreshDailyEdgeResponseSnapshot } from "@/lib/services/labResponseSnapshotWriter";
 import { upsertLabResponseSnapshot } from "@/lib/services/labResponseSnapshots";
@@ -536,6 +537,13 @@ export async function GET(request: Request): Promise<Response> {
       };
 
       if (!priorityProps) await refreshPrivateProps();
+
+      // One compact checkpoint, under this existing sport-scoped lease.
+      // Read/member/lock builders only read and project this same context.
+      const totalFeedback = await loadNbaTotalCalibrationContext({ client: supabase, evaluatedAt: new Date().toISOString() });
+      await persistNbaTotalCalibrationContext({ client: supabase, context: totalFeedback, writerRunId: runId });
+      stepDetails.total_calibration = { release: totalFeedback.head.release, headHash: totalFeedback.head.hash,
+        stateAvailableAt: new Date(totalFeedback.state.at * 1000).toISOString(), ...totalFeedback.diagnostics };
 
       // The date-keyed response snapshot is the readiness boundary for the
       // 3 AM ET member rollover. Current-slate defects remain fail-closed.

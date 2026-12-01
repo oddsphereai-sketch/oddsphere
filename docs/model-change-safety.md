@@ -1,3 +1,13 @@
+## December1 NBA market-relative Total calibration R40
+
+Apply C28 only to future/unlocked NBA evaluations, with model/recordR40, marriage42, Total calibration/reference/feedbackR1 and the frozen head recorded in the release registry. Base R15/Margin mixtureR2/rosterR2/readerR7/gradeR31 stay exact. The one existing R7 forecast is an upstream input to the final Total calibration; do not reapply its delta or invent consumption attestations. Preserve factual named-book opposition for grading. Final calibrated Total mean and scale must own team scores, exact-line probabilities and selections. Never relabel the original R7 internal consequence as the final Total.
+
+C24–27 remain failed inactive experiments. C28's103training/48calibration records are not heldout. Report the later38 repeated-candidate retrospective comparison separately from the seven November30 decisions sealed before reading their outcomes. The latter is a completed-slate retrospective seal, not prospective performance. Report price-specific returns, proper scores, paired promotions/demotions, current board counts, all-Under concentration and day-cluster uncertainty. Do not impose a new future-game/day wait. No automatic reversal or forced plays.
+
+Use only exact attested same-source pairs and the qualified named-book order. Missing references retain the base R7 forecast explicitly; there is no retail substitute. Learning reads scalar original-record calibration receipts and genuine auto-score finals under their availability clocks. Only the existing prediction_pipeline:nba leased refresh may persist the bounded compressed state. No new job/provider/model run or historical write. All original locked records and member DTOs keep writer immutability and reader precedence regardless of release.
+
+Require focused arithmetic/source/clock/state/leased-writer tests, exact runtime replay, literal old-lock precedence, full model-change suite, TypeScript/lint/build, fresh-main/no-overlap/protected expected-head/tree merge, then actual production version, ordinary leased writer, source coverage, reader and future-lock proof. A preview is not live. NFL/CFB/CBB Totals and NBA Spreads are not qualified by the NBA Total result.
+
 ## November30 CBB R9 native conditional Margin
 
 The owner explicitly superseded the agent-created40-game/three-slate forward

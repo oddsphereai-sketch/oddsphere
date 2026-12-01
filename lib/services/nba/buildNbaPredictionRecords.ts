@@ -50,6 +50,7 @@ import {
 } from "../../config/officialTrackingStart";
 import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import type { NbaPrelockCaptureReceipt } from "./nbaPrelockMarketCapture";
+import { NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaTotalResidualState";
 
 /** Within this many minutes of tip-off, the lock seals the snapshot. */
 const LOCK_MINUTES_BEFORE_TIP = 60;
@@ -511,6 +512,8 @@ export async function createNbaPredictionRecords(
         odds_decimal: null,
         model_used: "nba_professional_unified",
         model_version: NBA_PREDICTION_RECORD_MODEL_VERSION,
+        calibration_version: market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
+          ? NBA_TOTAL_CALIBRATION_RELEASE : null,
         prediction_source: "nba_daily_edge",
         confidence: intel.effective_confidence,
         model_probability: intel.model_prob_on_pick,

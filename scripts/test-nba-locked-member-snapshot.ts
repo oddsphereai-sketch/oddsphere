@@ -78,6 +78,16 @@ const restored = applyNbaLockedMemberSnapshotPrecedence({
 });
 assert.deepEqual(restored.games, [{ ...locked, locked_at: "2026-10-20T22:00:00.000Z" }]);
 assert.notEqual(restored.games[0], dynamic);
+// R40 Total calibration cannot reinterpret any field of a prior public lock.
+const r40Dynamic = structuredClone(dynamic);
+r40Dynamic.projection = { ...r40Dynamic.projection, total: 211, home_score: 110.5, away_score: 100.5 };
+r40Dynamic.grounding_audit = { release: "nba_market_marriage_2026_12_01_r42_market_relative_total",
+  total_calibration: { release: "nba_market_relative_total_2026_12_01_r1_publication_state", status: "applied", mean: 211, sigma: 20 } };
+const legacyBytesBeforeR40 = JSON.stringify(rows);
+const legacyAfterR40 = applyNbaLockedMemberSnapshotPrecedence({ games: [r40Dynamic], dbIdByExternalId: map, rows });
+assert.deepEqual(legacyAfterR40.games, restored.games, "R40 keeps the complete original projection, grade and evidence");
+assert.equal(JSON.stringify(rows), legacyBytesBeforeR40, "Total feedback never mutates the public locked payload");
+
 const r28Locked=structuredClone(locked);
 r28Locked.intelligence.grade_policy_release="nba_grade_policy_2026_11_04_r28_composed_named_book_opposition";
 r28Locked.intelligence.ml.grade="watch";
