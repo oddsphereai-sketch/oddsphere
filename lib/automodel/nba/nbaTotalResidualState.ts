@@ -1,5 +1,5 @@
 /** Pure publication-clocked learning state. It never writes or regrades a pick. */
-export const NBA_TOTAL_CALIBRATION_RELEASE = "nba_market_relative_total_2026_12_01_r1_publication_state" as const;
+export const NBA_TOTAL_CALIBRATION_RELEASE = "nba_market_relative_total_2026_12_01_r2_calibrated_feedback" as const;
 
 export type NbaTotalResidualState = {
   at: number; mean: number; variance: number; observations: number; lastId: number | null;
@@ -8,6 +8,7 @@ export type NbaTotalCalibrationHead = {
   release: string; hash: string; beta: number; betaVariance: number;
   trainingDeltaMean: number; qPerDay: number; observationVariance: number;
   meanCorrection: number; varianceMultiplier: number;
+  feedbackCalibration: "remove_frozen_mean_correction"; predecessorHeadHash: string;
 };
 export type NbaTotalFeedback = {
   id: number; availableAt: string; baseTotal: number; referenceMean: number; actualTotal: number;
@@ -21,7 +22,8 @@ export type NbaTotalCalibrationProjection = {
 };
 
 export function assertNbaTotalCalibrationHead(head: NbaTotalCalibrationHead): void {
-  if (head.release !== NBA_TOTAL_CALIBRATION_RELEASE || !/^[a-f0-9]{64}$/.test(head.hash) ||
+  if (head.release !== NBA_TOTAL_CALIBRATION_RELEASE || head.feedbackCalibration !== "remove_frozen_mean_correction" ||
+      !/^[a-f0-9]{64}$/.test(head.predecessorHeadHash) || !/^[a-f0-9]{64}$/.test(head.hash) ||
       ![head.beta, head.betaVariance, head.trainingDeltaMean, head.qPerDay,
         head.observationVariance, head.meanCorrection, head.varianceMultiplier].every(Number.isFinite) ||
       head.betaVariance < 0 || head.qPerDay <= 0 || head.observationVariance <= 0 || head.varianceMultiplier <= 0) {
@@ -49,7 +51,10 @@ export function advanceNbaTotalResidualState(args: {
   }
   const priorVariance = state.variance + head.qPerDay * (at - state.at) / 86400;
   const gain = priorVariance / (priorVariance + head.observationVariance);
-  const residual = o.actualTotal - o.referenceMean - head.beta * (o.baseTotal - o.referenceMean);
+  // The final forecast already adds this frozen calibration offset. Future
+  // observations must target that same calibrated law, allowing its initial
+  // correction to decay naturally instead of remaining a permanent bias.
+  const residual = o.actualTotal - o.referenceMean - head.beta * (o.baseTotal - o.referenceMean) - head.meanCorrection;
   const next = { at, mean: state.mean + gain * (residual - state.mean), variance: (1 - gain) * priorVariance,
     observations: state.observations + 1, lastId: o.id };
   assertNbaTotalResidualState(next);

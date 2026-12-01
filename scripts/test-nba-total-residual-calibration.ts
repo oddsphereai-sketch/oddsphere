@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { advanceNbaTotalResidualState, predictNbaCalibratedTotal, NBA_TOTAL_CALIBRATION_RELEASE } from "../lib/automodel/nba/nbaTotalResidualState";
+import { advanceNbaTotalResidualState, predictNbaCalibratedTotal, NBA_TOTAL_CALIBRATION_RELEASE, type NbaTotalResidualState } from "../lib/automodel/nba/nbaTotalResidualState";
 import { loadNbaTotalCalibrationContext, persistNbaTotalCalibrationContext, NBA_TOTAL_CALIBRATION_HEAD as head,
   encodeNbaConsumedPredictionIds, decodeNbaConsumedPredictionIds, decodeNbaTotalFrozenArtifact } from "../lib/services/nba/nbaTotalResidualFeedback";
 import { selectNbaTotalCalibrationReference } from "../lib/services/nba/nbaTotalCalibrationReference";
@@ -8,7 +8,16 @@ import { buildNbaProfessionalCandidate } from "../lib/services/nba/nbaProfession
 import { NBA_PROFESSIONAL_MODEL_ARTIFACT as artifact } from "../lib/automodel/nba/nbaProfessionalRuntimeArtifacts";
 import type { NbaReaderPriceRow } from "../lib/services/nba/nbaProfessionalMarketReader";
 import frozen from "./fixtures/nba/total-calibration-r1.json";
-import encodedHead from "../lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotalR1.json";
+import encodedHead from "../lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotalR2.json";
+import oldBootstrap from "../lib/automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR1.json";
+import newBootstrap from "../lib/automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR2.json";
+
+type Bootstrap = { state: NbaTotalResidualState; consumedPredictionIds: number[]; gradeCursor: number };
+const oldSeed = decodeNbaTotalFrozenArtifact<Bootstrap>({ ...oldBootstrap, encoding: "canonical-json-sha256-v1" });
+const newSeed = decodeNbaTotalFrozenArtifact<Bootstrap>({ ...newBootstrap, encoding: "canonical-json-sha256-v1" });
+assert.deepEqual(newSeed.state, oldSeed.state, "the prospective repair never substitutes the rejected historical-state replay");
+assert.deepEqual(newSeed.consumedPredictionIds, oldSeed.consumedPredictionIds);
+assert.equal(newSeed.gradeCursor, oldSeed.gradeCursor);
 
 const encoded = { ...encodedHead, encoding: "canonical-json-sha256-v1" as const };
 const decoded = decodeNbaTotalFrozenArtifact<Omit<typeof head, "hash">>(encoded);
@@ -17,7 +26,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(decoded)), decoded);
 assert.throws(() => decodeNbaTotalFrozenArtifact({ ...encoded, body: encoded.body.replace("0.23029631473408554", "0.23029631473408552") }), /hash mismatch/);
 assert.throws(() => decodeNbaTotalFrozenArtifact({ ...encoded, sha256: "0".repeat(64) }), /hash mismatch/);
 
-assert.equal(frozen.headHash, head.hash);
+assert.equal(frozen.headHash, head.predecessorHeadHash, "original R1 coordinates stay original evidence, never relabeled R2 results");
 assert.equal(frozen.rows.length, 45);
 for (const row of frozen.rows) {
   const actual = predictNbaCalibratedTotal({ head, ...row });
@@ -30,7 +39,7 @@ const observation = { id: 9000001, availableAt: "2026-12-01T13:30:00Z", baseTota
 const before = structuredClone({ head, state, observation });
 const next = advanceNbaTotalResidualState({ head, state, observation });
 const p = state.variance + head.qPerDay * 5.5 / 24, gain = p / (p + head.observationVariance);
-assert.ok(Math.abs(next.mean - (state.mean + gain * ((215 - 218 - head.beta * 2) - state.mean))) < 1e-12);
+assert.ok(Math.abs(next.mean - (state.mean + gain * ((215 - 218 - head.beta * 2 - head.meanCorrection) - state.mean))) < 1e-12);
 assert.ok(Math.abs(next.variance - (1 - gain) * p) < 1e-12);
 assert.deepEqual({ head, state, observation }, before);
 assert.throws(() => advanceNbaTotalResidualState({ head, state, observation: { ...observation, availableAt: "2026-11-30T00:00:00Z" } }));
@@ -39,6 +48,20 @@ const under = predictNbaCalibratedTotal({ head, state, evaluatedAt: "2026-12-01T
 const over = predictNbaCalibratedTotal({ head, state: { ...state, mean: 15 }, evaluatedAt: "2026-12-01T14:00:00Z", baseTotal: 222, referenceMean: 220 });
 assert.ok(under.mean < 220 && over.mean > 220, "the fitted rule can author either side; no Under quota");
 assert.equal(under.status, "applied"); assert.equal(under.headHash, head.hash);
+// Current-state predictions retain the qualified R1 coordinates exactly. New
+// finalized observations target the final calibrated forecast, so calibration
+// cannot leave a permanent error after the state catches stationary truth.
+let stationary: NbaTotalResidualState = { ...state };
+for (let i = 1; i <= 4000; i++) {
+  stationary = advanceNbaTotalResidualState({ head, state: stationary, observation: {
+    id: 10000000 + i, availableAt: new Date((state.at + i * 86400) * 1000).toISOString(),
+    baseTotal: 220, referenceMean: 220, actualTotal: 220,
+  } });
+}
+const stationaryForecast = predictNbaCalibratedTotal({ head, state: stationary,
+  evaluatedAt: new Date(stationary.at * 1000).toISOString(), baseTotal: 220, referenceMean: 220 });
+assert.ok(Math.abs(stationaryForecast.mean - 220) < 1e-8, "future learning removes the calibration offset instead of retaining directional bias");
+
 
 const eventId = "401910999", at = "2026-12-01T14:00:00Z";
 const pair = (book: string, capturedAt: string, line = 220): NbaReaderPriceRow[] => ["over", "under"].map(side => ({
