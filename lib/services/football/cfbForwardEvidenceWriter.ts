@@ -1333,7 +1333,10 @@ export async function runCfbForwardEvidenceWriter(args: {
           evaluatedSportsbooks: auditEvaluatedSportsbookByMarket,
         });
         const auditForecast = reconcileCfbNearTiePmfWinnerCoherence(auditMarketReader.forecast).forecast;
-        const auditDecisionBundle = buildCfbV1DecisionBundle({
+        const auditDecisionBundle = buildCfbConditionalTotalDecision({
+          independentWeather: auditBaseForecast,
+          rawIndependent: frozenInput.independentForecast,
+          decision: {
           providerGameId: frozenInput.providerGameId,
           awayTeam: frozenInput.awayTeam,
           homeTeam: frozenInput.homeTeam,
@@ -1350,7 +1353,8 @@ export async function runCfbForwardEvidenceWriter(args: {
             totalLine: frozenInput.playbookLine?.total ?? null,
           },
           fixedEvaluatedSportsbookByMarket: auditEvaluatedSportsbookByMarket,
-        });
+          },
+        }).bundle;
         return finalizeGrades(auditDecisionBundle, implementation.applyMarketGrades, auditSharpSplits).fullDecisionBundle;
       };
       const candidateReplay = evaluate({
