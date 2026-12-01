@@ -1,3 +1,7 @@
+import { bindCfbConditionalTotalContract } from "./cfbConditionalTotal";
+import { buildCfbConditionalTotalDecision } from "./cfbConditionalTotalDecision";
+import { CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "./cfbV1Decision";
+import { CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE } from "./cfbMarketSharpAwareShadow";
 import { writeApprovedCfbTrackingCorrections } from "./cfbPublishedTrackingCorrection";
 import { readCfbExistingTrackingRecords } from "./cfbTrackingRecordStore";
 import {qualifyMoneylinePrice} from "../dailyEdge/moneylinePricePolicy";
@@ -1107,25 +1111,27 @@ export async function runCfbForwardEvidenceWriter(args: {
     const coherentMarketReader = args.auditDisableNearTiePmfCoherence
       ? { forecast: marketReader.forecast, applied: false as const, reason: "already_coherent" as const }
       : reconcileCfbNearTiePmfWinnerCoherence(marketReader.forecast);
-    const forecast = coherentMarketReader.forecast;
-    const decisionBundle = buildCfbV1DecisionBundle({
-      providerGameId: plan.game.providerGameId,
-      awayTeam: plan.game.away.abbreviation,
-      homeTeam: plan.game.home.abbreviation,
-      gameStartsAt: plan.game.scheduledStart,
-      comparableCurrentBooks: currentBooks,
-      supplementalGradingBooks: gradeBooks,
-      stage: plan.stage === "t60" && decisionHealthHolds.length === 0 ? "t60_locked" : "unlocked",
-      evaluatedAt: capturedAt,
-      lockedAt: plan.stage === "t60" && decisionHealthHolds.length === 0 ? capturedAt : null,
-      healthHolds: decisionHealthHolds,
-      forecast,
-      contextLines: {
-        homeSpread: playbookLine?.homeSpread ?? null,
-        totalLine: playbookLine?.total ?? null,
+    const conditionalTotal = buildCfbConditionalTotalDecision({
+      independentWeather: baseForecast,
+      rawIndependent: weeklyForecast.forecast,
+      decision: {
+        providerGameId: plan.game.providerGameId,
+        awayTeam: plan.game.away.abbreviation,
+        homeTeam: plan.game.home.abbreviation,
+        gameStartsAt: plan.game.scheduledStart,
+        comparableCurrentBooks: currentBooks,
+        supplementalGradingBooks: gradeBooks,
+        stage: plan.stage === "t60" && decisionHealthHolds.length === 0 ? "t60_locked" : "unlocked",
+        evaluatedAt: capturedAt,
+        lockedAt: plan.stage === "t60" && decisionHealthHolds.length === 0 ? capturedAt : null,
+        healthHolds: decisionHealthHolds,
+        forecast: coherentMarketReader.forecast,
+        contextLines: { homeSpread: playbookLine?.homeSpread ?? null, totalLine: playbookLine?.total ?? null },
+        fixedEvaluatedSportsbookByMarket: readerEvaluatedSportsbookByMarket,
       },
-      fixedEvaluatedSportsbookByMarket: readerEvaluatedSportsbookByMarket,
     });
+    const forecast = conditionalTotal.forecast;
+    const decisionBundle = conditionalTotal.bundle;
     const coordinatorEvaluatedSportsbooks: Partial<Record<CfbV1Market, string>> = Object.fromEntries(
       decisionBundle.evaluatedBets.map((decision) => [decision.market, decision.evaluatedQuote.sportsbook]),
     );
@@ -1428,7 +1434,10 @@ export async function runCfbForwardEvidenceWriter(args: {
       allowPmfVerifiedProbabilityEndpoints: true,
       publicScoreDirectionTolerancePoints: CFB_PUBLIC_SCORE_DIRECTION_TOLERANCE_POINTS,
       allowForecastSideCalibrationFamilies: [],
+      cfbNativeTotalSideAuthority: conditionalTotal.receipt.applied,
     });
+    const finalTotalReceipt = bindCfbConditionalTotalContract(conditionalTotal.receipt, forecast,
+      decisions.evaluatedBets.find(decision => decision.market === "total")?.evaluatedQuote.line ?? decisions.marketOutlooks?.total?.line ?? null);
     const targetExcludedConsensusReady = decisions.evaluatedBets.length === 3 &&
       decisions.evaluatedBets.every((decision) => decision.consensus.source === "target_excluded_same_line_named_books");
     const payload: CfbForwardEvidencePayload = {
@@ -1492,6 +1501,7 @@ export async function runCfbForwardEvidenceWriter(args: {
         marketReaderNamedTotalStatus: marketReader.namedTotalStatus,
         marketReaderTotalEvidenceRoute: marketReader.totalEvidenceRoute,
         marketReaderReceipt: marketReader.receipt,
+        conditionalTotalReceipt: finalTotalReceipt,
         finalWinnerCoordinatorRelease: CFB_FINAL_WINNER_COORDINATOR_RELEASE,
         finalWinnerCoordinatorArtifactRelease: CFB_FINAL_WINNER_COORDINATOR_ARTIFACT_RELEASE,
         finalWinnerCoordinatorBoundaryRelease: CFB_FINAL_WINNER_COORDINATOR_BOUNDARY_RELEASE,
@@ -2095,8 +2105,9 @@ export function publishCfbForwardDecisionBundle(
   espnReferenceLine: CfbForwardEvidencePayload["market"]["espnReferenceLine"] = null,
   namedBookLines: Partial<Record<"spread" | "total", NcaafBookOdds | null>> = {},
 ): CfbForwardPublishedDecisionBundle {
-  const { pmf: _pmf, ...forecast } = bundle.forecast;
+  const { pmf: _pmf, conditionalTotalReceipt: _conditionalTotalReceipt, ...forecast } = bundle.forecast;
   void _pmf;
+  void _conditionalTotalReceipt; // Retained once in authoritativeForecast, never duplicate the source ledger.
   return {
     ...bundle,
     forecast,
@@ -2258,9 +2269,9 @@ function isEligiblePublishedPregameRecoveryPayload(payload: CfbForwardEvidencePa
     (String(payload.schemaRelease) === CFB_FORWARD_RELEASE_WAVE_PREVIOUS_EVIDENCE_SCHEMA_RELEASE && String(payload.memberRelease) === CFB_FORWARD_RELEASE_WAVE_PREVIOUS_MEMBER_RELEASE) ||
     (String(payload.schemaRelease) === CFB_FORWARD_FCS_PRICE_PREVIOUS_EVIDENCE_SCHEMA_RELEASE && String(payload.memberRelease) === CFB_FORWARD_FCS_PRICE_PREVIOUS_MEMBER_RELEASE) ||
     (String(payload.schemaRelease) === CFB_FORWARD_PRICE_PREVIOUS_EVIDENCE_SCHEMA_RELEASE && String(payload.memberRelease) === CFB_FORWARD_PRICE_PREVIOUS_MEMBER_RELEASE)) &&
-    (payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(payload.decisions.decisionRelease)===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PRICE_CONTEXT_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_NORMALIZED_PMF_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_OWLS_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PMF_COHERENCE_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PARLAY_LEAN_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_COORDINATOR_INTEGRATION_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_FINAL_WINNER_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_EXACT_PRICE_ACTIONABILITY_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_COMPLETE_READER_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_GAP_FALLBACK_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_FCS_PRICE_PREVIOUS_DECISION_RELEASE) &&
+    (payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(payload.decisions.decisionRelease) === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE || String(payload.decisions.decisionRelease)===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PRICE_CONTEXT_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_NORMALIZED_PMF_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_OWLS_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PMF_COHERENCE_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_PARLAY_LEAN_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_COORDINATOR_INTEGRATION_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_FINAL_WINNER_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_EXACT_PRICE_ACTIONABILITY_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_COMPLETE_READER_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_GAP_FALLBACK_PREVIOUS_DECISION_RELEASE || payload.decisions.decisionRelease === CFB_V1_FCS_PRICE_PREVIOUS_DECISION_RELEASE) &&
     payload.decisions.publicationEnabled &&
-    (release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE || release===CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PRESSURE_REACTION_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PMF_COHERENCE_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_COORDINATOR_INTEGRATION_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_FINAL_WINNER_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_EXACT_PRICE_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_COMPLETE_READER_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_GAP_FALLBACK_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_FCS_PRICE_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PRICE_QB_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PREVIOUS_PRODUCTION_RELEASE) &&
+    (release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE || release===CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PRESSURE_REACTION_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PMF_COHERENCE_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_COORDINATOR_INTEGRATION_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_FINAL_WINNER_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_EXACT_PRICE_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_COMPLETE_READER_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_GAP_FALLBACK_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_FCS_PRICE_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PRICE_QB_PREVIOUS_PRODUCTION_RELEASE || release === CFB_MARKET_SHARP_AWARE_PREVIOUS_PRODUCTION_RELEASE) &&
     Boolean(payload.decisions.marketOutlooks);
 }
 

@@ -1,0 +1,1 @@
+export const CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE = "cfb_total_contract_calibration_2026_12_01_r4_native_contract" as const;
