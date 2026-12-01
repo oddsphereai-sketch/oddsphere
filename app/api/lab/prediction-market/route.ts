@@ -1,5 +1,5 @@
 import { readPredictionMarketDisplayFeed, readPredictionMarketContractFeed, readPublishedPredictionMarketGame,readPredictionMarketPrelockFeed,readPredictionMarketBookHistory } from "@/lib/services/dailyEdge/predictionMarketDisplayFeed";
-import {readPredictionMarketPrelock} from "@/lib/providers/owls/predictionMarketPrelock";
+import {readFrozenPredictionMarketContract,FROZEN_CHART_CONTRACT_RELEASE} from "@/lib/providers/owls/predictionMarketPrelock";
 import {predictionMarketLockBoundary} from "@/app/lab/lib/predictionMarketDisplay";
 import {readPredictionMarketBook,readPublicTrackerBook} from "@/lib/services/dailyEdge/predictionMarketBookRead";
 import { matchPredictionMarketGame, PREDICTION_MARKET_TARGETS, type PredictionMarketSport } from "@/lib/providers/owls/owlsPredictionMarkets";
@@ -46,11 +46,12 @@ export async function GET(request: Request): Promise<Response> {
   const market=selection?resolveReaderContract(contracts,gameMatch,selection):gameMatch;
   const side=selection?.side??(["away","home","draw"].includes(requestedSide??"")?requestedSide:gameMatch?.outcomes.slice().sort((a,b)=>b.probability-a.probability)[0]?.side);
   if(game&&side&&predictionMarketLockBoundary(game,Date.now())!==undefined){
-    const archive=readPredictionMarketPrelock(await readPredictionMarketPrelockFeed(sport as PredictionMarketSport,kind as PrelockMarketKind).catch(()=>null),game,kind,side,selection?.line??null);
+    const frozenContract=readFrozenPredictionMarketContract(await readPredictionMarketPrelockFeed(sport as PredictionMarketSport,kind as PrelockMarketKind).catch(()=>null),game,kind,side,selection?.line??null);
+    const archive=frozenContract?.receipt;
     const recovered=recoverCfbHistoricalChart(game,kind,side,selection?.line??null,feed,contracts);
     if(archive?.market){
       const market=supplementCfbPrelockMarket(game,archive.market,recovered?.market??null);
-      return Response.json({market,book:archive.book,prelockCapturedAt:archive.capturedAt,...(market!==archive.market?{recoveredAt:Date.now()}:{}),availability:"available"},{headers:{"Cache-Control":"private, max-age=30","X-CFB-Chart-Continuity":CFB_CHART_CONTINUITY_RELEASE}});
+      return Response.json({market,book:archive.book,prelockCapturedAt:archive.capturedAt,...(frozenContract?.recordedContract?{recordedContract:true}:{}),...(market!==archive.market?{recoveredAt:Date.now()}:{}),availability:"available"},{headers:{"Cache-Control":"private, max-age=30","X-CFB-Chart-Continuity":CFB_CHART_CONTINUITY_RELEASE,"X-Frozen-Chart-Contract":FROZEN_CHART_CONTRACT_RELEASE}});
     }
     if(recovered)return Response.json({...recovered,availability:"available"},{headers:{"Cache-Control":"private, max-age=30","X-CFB-Chart-Continuity":CFB_CHART_CONTINUITY_RELEASE}});
     if(archive)return Response.json({market:archive.market,book:archive.book,prelockCapturedAt:archive.capturedAt,availability:"contract_unavailable"},{headers:{"Cache-Control":"private, max-age=30"}});

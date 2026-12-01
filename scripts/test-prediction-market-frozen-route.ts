@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
-import {readPredictionMarketPrelock,PREDICTION_MARKET_PRELOCK_RELEASE,type PrelockFeed} from "../lib/providers/owls/predictionMarketPrelock";
+import {readFrozenPredictionMarketContract,FROZEN_CHART_CONTRACT_RELEASE,PREDICTION_MARKET_PRELOCK_RELEASE,type PrelockFeed} from "../lib/providers/owls/predictionMarketPrelock";
 import {predictionMarketLockBoundary} from "../app/lab/lib/predictionMarketDisplay";
 import {PREDICTION_MARKET_TARGETS,type PredictionMarketSport} from "../lib/providers/owls/owlsPredictionMarkets";
 import type {DailyEdgeGameDto} from "../app/lab/lib/labTypes";
@@ -18,7 +18,7 @@ async function main(){
   const untouched=JSON.stringify({game,archive});
   const dependencies:Record<string,unknown>={
    "@/lib/services/dailyEdge/predictionMarketDisplayFeed":{readPublishedPredictionMarketGame:async()=>game,readPredictionMarketDisplayFeed:async()=>live,readPredictionMarketContractFeed:async()=>null,readPredictionMarketBookHistory:async()=>null,readPredictionMarketPrelockFeed:async()=>archive},
-   "@/lib/providers/owls/predictionMarketPrelock":{readPredictionMarketPrelock},
+   "@/lib/providers/owls/predictionMarketPrelock":{readFrozenPredictionMarketContract,FROZEN_CHART_CONTRACT_RELEASE},
    "@/app/lab/lib/predictionMarketDisplay":{predictionMarketLockBoundary},
    "@/lib/services/dailyEdge/predictionMarketBookRead":{readPublicTrackerBook:()=>{throw Error("locked read must not query live books");},readPredictionMarketBook:()=>{throw Error("locked read must not query live books");}},
    "@/lib/providers/owls/owlsPredictionMarkets":{PREDICTION_MARKET_TARGETS,matchPredictionMarketGame:()=>live},

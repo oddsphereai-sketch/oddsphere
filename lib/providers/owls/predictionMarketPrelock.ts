@@ -93,6 +93,38 @@ export function readPredictionMarketPrelock(feed:PrelockFeed|null,game:DailyEdge
  return row?[row,...(row.checkpoints??[])].filter(r=>r.capturedAt<=boundary).sort((a,b)=>b.capturedAt-a.capturedAt)[0]??null:null;
 }
 
+export const FROZEN_CHART_CONTRACT_RELEASE="frozen_chart_contract_2026_11_30_r1_recorded_selection";
+/** Original exact receipt always wins. If a final selection first appears at
+ * lock, keep an actually captured matching/nearby contract visible instead of
+ * substituting a live feed. Its original label, price and timestamp stay exact.
+ * The reader must explicitly label this separately recorded contract. */
+export function readFrozenPredictionMarketContract(feed:PrelockFeed|null,game:DailyEdgeGameDto,kind:string,side:string,line:number|null,now=Date.now()):{receipt:PrelockReceipt;recordedContract:boolean}|null{
+ const exact=readPredictionMarketPrelock(feed,game,kind,side,line,now);
+ if(exact?.market)return {receipt:exact,recordedContract:false};
+ const boundary=predictionMarketLockBoundary(game,now);
+ if(boundary===undefined||!Number.isFinite(boundary))return exact?{receipt:exact,recordedContract:false}:null;
+ const candidates=(feed?.rows??[]).flatMap(r=>[r,...(r.checkpoints??[])])
+  .filter(r=>r.event===game.external_id&&Date.parse(r.start)===Date.parse(game.gameStartAt??"")&&r.away===game.awayTeam&&r.home===game.homeTeam&&r.kind===kind&&r.key===(kind==="moneyline"?"moneyline":kind==="total"?"total":"first_inning")&&
+   Number.isFinite(r.capturedAt)&&r.capturedAt<=boundary&&r.market&&Number.isFinite(Date.parse(r.market.asOf))&&Date.parse(r.market.asOf)<=r.capturedAt)
+  .sort((a,b)=>b.capturedAt-a.capturedAt);
+ for(const r of candidates){
+  const market=r.market!;
+  if(kind==="moneyline"){
+   // Winner receipts retain all original outcomes, even when the model's
+   // selected side changed. Require the actual requested side to exist.
+   if(market.context||!market.outcomes.some(o=>"side" in o&&o.side===side&&Date.parse(o.asOf)<=r.capturedAt))continue;
+  }else{
+   if(r.side!==side||market.context?.kind!==kind||market.outcomes.length!==1||Date.parse(market.outcomes[0].asOf)>r.capturedAt)continue;
+   if(kind!=="btts"){
+    const label=market.outcomes[0].label.replace(/[−–]/g,"-"),quoted=/([+-]?\d+(?:\.\d+)?)$/.exec(label);
+    if(line===null||!quoted||!Number.isFinite(line)||Math.abs(Number(quoted[1])-line)>2)continue;
+   }
+  }
+  return {receipt:r,recordedContract:true};
+ }
+ return exact?{receipt:exact,recordedContract:false}:null;
+}
+
 /** Existing bounded history budget: an integer line newly selected at lock
  * still needs BOTH exact source brackets warmed. Current live event matching
  * intentionally excludes postponed locked fixtures; the actual captured
