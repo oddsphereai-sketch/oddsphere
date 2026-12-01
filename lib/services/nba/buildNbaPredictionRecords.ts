@@ -51,6 +51,7 @@ import {
 import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import type { NbaPrelockCaptureReceipt } from "./nbaPrelockMarketCapture";
 import { NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaTotalResidualState";
+import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginResidualState";
 
 /** Within this many minutes of tip-off, the lock seals the snapshot. */
 const LOCK_MINUTES_BEFORE_TIP = 60;
@@ -513,7 +514,9 @@ export async function createNbaPredictionRecords(
         model_used: "nba_professional_unified",
         model_version: NBA_PREDICTION_RECORD_MODEL_VERSION,
         calibration_version: market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
-          ? NBA_TOTAL_CALIBRATION_RELEASE : null,
+          ? NBA_TOTAL_CALIBRATION_RELEASE
+          : market !== "total" && (g.grounding_audit?.margin_calibration as { status?: string } | undefined)?.status === "applied"
+            ? NBA_MARGIN_CALIBRATION_RELEASE : null,
         prediction_source: "nba_daily_edge",
         confidence: intel.effective_confidence,
         model_probability: intel.model_prob_on_pick,
@@ -580,6 +583,7 @@ export async function createNbaPredictionRecords(
           ...(existing.model_version === NBA_PREDICTION_RECORD_MODEL_VERSION
             ? {}
             : { model_version: NBA_PREDICTION_RECORD_MODEL_VERSION }),
+          calibration_version: row.calibration_version,
           pick: row.pick,
           side: row.side,
           line_value: row.line_value,
@@ -677,16 +681,21 @@ export async function createNbaPredictionRecords(
   // Apply UPDATEs row-by-row keyed on id. Each row is a different game
   // so per-row failures don't taint the batch.
   for (const u of toUpdate) {
-    const { error: upErr } = await opts.supabase
+    const { data: updated, error: upErr } = await opts.supabase
       .from("prediction_records")
       .update(u.payload)
-      .eq("id", u.id);
+      .eq("id", u.id)
+      .is("locked_at", null)
+      .select("id");
     if (upErr) {
       result.errors.push({
         game_id: null,
         market: "update",
         reason: `pr.id=${u.id}: ${upErr.message}`,
       });
+    } else if (!updated?.length) {
+      // A lock acquired since discovery remains authoritative atomically.
+      result.skippedLocked++;
     } else {
       result.updatedCount++;
     }

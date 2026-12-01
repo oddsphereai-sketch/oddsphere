@@ -1,0 +1,632 @@
+{
+  "scientificHeadHash": "b41e18cb8eb890bde2829c78c8d38875292575955b9ab0afcf72ca165ef026f9",
+  "runtimeLineage": {
+    "candidateHeadHash": "b41e18cb8eb890bde2829c78c8d38875292575955b9ab0afcf72ca165ef026f9",
+    "runtimeHeadHash": "a44f41b950f297f4fbd7bc4ccec54cdd18e784898dc567125bc043fac54f8703",
+    "bootstrapHash": "11f7717ae11269f6fac5d52d23eb4954d109b820d2c3ca34f7c938ab4cca1913",
+    "stateObservations": 196,
+    "consumedOriginalSpreadRecords": 196
+  },
+  "probabilityComparison": {
+    "later38": {
+      "spread": {
+        "old": {
+          "n": 38,
+          "record": {
+            "loss": 23,
+            "win": 15
+          },
+          "brier": 0.25985767439876317,
+          "logLoss": 0.7129045432800949
+        },
+        "new": {
+          "n": 38,
+          "record": {
+            "win": 19,
+            "loss": 19
+          },
+          "brier": 0.24948080064630448,
+          "logLoss": 0.691842200012986
+        }
+      },
+      "moneyline": {
+        "old": {
+          "n": 38,
+          "record": {
+            "win": 20,
+            "loss": 18
+          },
+          "brier": 0.25003395955205265,
+          "logLoss": 0.6930618746009622
+        },
+        "new": {
+          "n": 38,
+          "record": {
+            "win": 22,
+            "loss": 16
+          },
+          "brier": 0.24211384465798008,
+          "logLoss": 0.6757926935795163
+        }
+      }
+    },
+    "nov30": {
+      "spread": {
+        "old": {
+          "n": 7,
+          "record": {
+            "win": 4,
+            "loss": 3
+          },
+          "brier": 0.24901839442614285,
+          "logLoss": 0.6902543154219313
+        },
+        "new": {
+          "n": 7,
+          "record": {
+            "loss": 4,
+            "win": 3
+          },
+          "brier": 0.24771236479874664,
+          "logLoss": 0.6885202254717377
+        }
+      },
+      "moneyline": {
+        "old": {
+          "n": 7,
+          "record": {
+            "win": 5,
+            "loss": 2
+          },
+          "brier": 0.18238112738842857,
+          "logLoss": 0.5499315209288977
+        },
+        "new": {
+          "n": 7,
+          "record": {
+            "win": 6,
+            "loss": 1
+          },
+          "brier": 0.19392896162325754,
+          "logLoss": 0.592251913284524
+        }
+      }
+    },
+    "combined45": {
+      "spread": {
+        "old": {
+          "n": 45,
+          "record": {
+            "loss": 26,
+            "win": 19
+          },
+          "brier": 0.25817156418079995,
+          "logLoss": 0.7093811745021583
+        },
+        "new": {
+          "n": 45,
+          "record": {
+            "win": 22,
+            "loss": 23
+          },
+          "brier": 0.24920571062557326,
+          "logLoss": 0.6913254484176808
+        }
+      },
+      "moneyline": {
+        "old": {
+          "n": 45,
+          "record": {
+            "win": 25,
+            "loss": 20
+          },
+          "brier": 0.23951018565993337,
+          "logLoss": 0.6707971529186413
+        },
+        "new": {
+          "n": 45,
+          "record": {
+            "win": 28,
+            "loss": 17
+          },
+          "brier": 0.23461841840813438,
+          "logLoss": 0.6627974610891841
+        }
+      }
+    }
+  },
+  "pricedComparison": {
+    "ml": {
+      "oldAll": {
+        "n": 45,
+        "record": {
+          "win": 25,
+          "loss": 20
+        },
+        "units": -8.195666794168005,
+        "board": {
+          "watch": 26,
+          "lean": 13,
+          "best_angle": 3,
+          "no_play": 3
+        }
+      },
+      "newAll": {
+        "n": 45,
+        "record": {
+          "win": 28,
+          "loss": 17
+        },
+        "units": -2.1848270435262696,
+        "board": {
+          "watch": 28,
+          "lean": 14,
+          "no_play": 3
+        }
+      },
+      "oldActionable": {
+        "n": 16,
+        "record": {
+          "loss": 7,
+          "win": 9
+        },
+        "units": -3.3064664368461933,
+        "board": {
+          "lean": 13,
+          "best_angle": 3
+        }
+      },
+      "newActionable": {
+        "n": 14,
+        "record": {
+          "loss": 4,
+          "win": 10
+        },
+        "units": 0.1081189242542101,
+        "board": {
+          "lean": 14
+        }
+      },
+      "promoted": {
+        "n": 3,
+        "record": {
+          "win": 3
+        },
+        "units": 1.2465636808836011,
+        "board": {
+          "lean": 3
+        }
+      },
+      "demotedOriginal": {
+        "n": 5,
+        "record": {
+          "loss": 3,
+          "win": 2
+        },
+        "units": -2.168021680216802,
+        "board": {
+          "best_angle": 2,
+          "lean": 3
+        }
+      },
+      "promotedIds": [
+        648037,
+        658575,
+        663432
+      ],
+      "demotedIds": [
+        648022,
+        648028,
+        658557,
+        658563,
+        663438
+      ]
+    },
+    "spread": {
+      "oldAll": {
+        "n": 45,
+        "record": {
+          "loss": 26,
+          "win": 19
+        },
+        "units": -8.309441738731106,
+        "board": {
+          "watch": 32,
+          "lean": 13
+        }
+      },
+      "newAll": {
+        "n": 45,
+        "record": {
+          "win": 22,
+          "loss": 23
+        },
+        "units": -2.4581771461887065,
+        "board": {
+          "watch": 38,
+          "lean": 7
+        }
+      },
+      "oldActionable": {
+        "n": 13,
+        "record": {
+          "loss": 5,
+          "win": 8
+        },
+        "units": 2.4484467314655998,
+        "board": {
+          "lean": 13
+        }
+      },
+      "newActionable": {
+        "n": 7,
+        "record": {
+          "loss": 2,
+          "win": 5
+        },
+        "units": 2.67003367003367,
+        "board": {
+          "lean": 7
+        }
+      },
+      "promoted": {
+        "n": 6,
+        "record": {
+          "loss": 2,
+          "win": 4
+        },
+        "units": 1.744107744107744,
+        "board": {
+          "lean": 6
+        }
+      },
+      "demotedOriginal": {
+        "n": 12,
+        "record": {
+          "loss": 5,
+          "win": 7
+        },
+        "units": 1.5225208055396737,
+        "board": {
+          "lean": 12
+        }
+      },
+      "promotedIds": [
+        648019,
+        658569,
+        670883,
+        670901,
+        670907,
+        678331
+      ],
+      "demotedIds": [
+        648022,
+        648031,
+        648040,
+        658557,
+        658563,
+        658566,
+        658578,
+        658584,
+        663435,
+        670895,
+        678340,
+        678343
+      ]
+    },
+    "combined": {
+      "oldAll": {
+        "n": 90,
+        "record": {
+          "win": 44,
+          "loss": 46
+        },
+        "units": -16.505108532899104,
+        "board": {
+          "watch": 58,
+          "lean": 26,
+          "best_angle": 3,
+          "no_play": 3
+        }
+      },
+      "newAll": {
+        "n": 90,
+        "record": {
+          "win": 50,
+          "loss": 40
+        },
+        "units": -4.643004189714976,
+        "board": {
+          "watch": 66,
+          "lean": 21,
+          "no_play": 3
+        }
+      },
+      "oldActionable": {
+        "n": 29,
+        "record": {
+          "loss": 12,
+          "win": 17
+        },
+        "units": -0.8580197053805944,
+        "board": {
+          "lean": 26,
+          "best_angle": 3
+        }
+      },
+      "newActionable": {
+        "n": 21,
+        "record": {
+          "loss": 6,
+          "win": 15
+        },
+        "units": 2.7781525942878798,
+        "board": {
+          "lean": 21
+        }
+      },
+      "promoted": {
+        "n": 9,
+        "record": {
+          "loss": 2,
+          "win": 7
+        },
+        "units": 2.9906714249913455,
+        "board": {
+          "lean": 9
+        }
+      },
+      "demotedOriginal": {
+        "n": 17,
+        "record": {
+          "loss": 8,
+          "win": 9
+        },
+        "units": -0.6455008746771288,
+        "board": {
+          "best_angle": 2,
+          "lean": 15
+        }
+      },
+      "promotedIds": [
+        648019,
+        648037,
+        658569,
+        658575,
+        663432,
+        670883,
+        670901,
+        670907,
+        678331
+      ],
+      "demotedIds": [
+        648022,
+        648022,
+        648028,
+        648031,
+        648040,
+        658557,
+        658557,
+        658563,
+        658563,
+        658566,
+        658578,
+        658584,
+        663435,
+        663438,
+        670895,
+        678340,
+        678343
+      ]
+    }
+  },
+  "todaySavedBoard": {
+    "n": 8,
+    "counts": {
+      "incumbent": {
+        "ml": {
+          "watch": 7,
+          "lean": 1
+        },
+        "spread": {
+          "best_angle": 1,
+          "lean": 3,
+          "watch": 4
+        },
+        "total": {
+          "lean": 5,
+          "watch": 3
+        }
+      },
+      "candidate": {
+        "ml": {
+          "watch": 5,
+          "lean": 3
+        },
+        "spread": {
+          "best_angle": 1,
+          "lean": 2,
+          "watch": 5
+        },
+        "total": {
+          "lean": 5,
+          "watch": 3
+        }
+      }
+    },
+    "games": [
+      {
+        "id": 682924,
+        "oldMargin": 1.4864894246561957,
+        "newMargin": 2.101643902092291,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "watch",
+          "spread": "best_angle"
+        },
+        "new": {
+          "ml": "watch",
+          "spread": "best_angle"
+        }
+      },
+      {
+        "id": 682927,
+        "oldMargin": 7.263911561914797,
+        "newMargin": -0.13292298276077075,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "watch",
+          "spread": "lean"
+        },
+        "new": {
+          "ml": "watch",
+          "spread": "lean"
+        }
+      },
+      {
+        "id": 682930,
+        "oldMargin": 0.41882941942058893,
+        "newMargin": -0.09550526478252053,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "watch",
+          "spread": "watch"
+        },
+        "new": {
+          "ml": "watch",
+          "spread": "lean"
+        }
+      },
+      {
+        "id": 682933,
+        "oldMargin": -4.678804675905876,
+        "newMargin": -6.557395144754507,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "watch",
+          "spread": "watch"
+        },
+        "new": {
+          "ml": "lean",
+          "spread": "watch"
+        }
+      },
+      {
+        "id": 682936,
+        "oldMargin": 5.283916812247641,
+        "newMargin": 5.974897975937996,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "watch",
+          "spread": "watch"
+        },
+        "new": {
+          "ml": "watch",
+          "spread": "watch"
+        }
+      },
+      {
+        "id": 682939,
+        "oldMargin": 8.247560639871788,
+        "newMargin": 6.8966722037223835,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "lean",
+          "spread": "lean"
+        },
+        "new": {
+          "ml": "lean",
+          "spread": "watch"
+        }
+      },
+      {
+        "id": 682942,
+        "oldMargin": 8.498103324891211,
+        "newMargin": -0.7653623380258878,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "watch",
+          "spread": "watch"
+        },
+        "new": {
+          "ml": "watch",
+          "spread": "watch"
+        }
+      },
+      {
+        "id": 682945,
+        "oldMargin": 1.1599540333446308,
+        "newMargin": 3.3774754930320774,
+        "referenceExact": true,
+        "baseExact": true,
+        "old": {
+          "ml": "watch",
+          "spread": "lean"
+        },
+        "new": {
+          "ml": "lean",
+          "spread": "watch"
+        }
+      }
+    ]
+  },
+  "productionQualified": false,
+  "productionWrites": 0,
+  "providerRequests": 0,
+  "dayClusterUncertainty": {
+    "seed": 20261201,
+    "draws": 20000,
+    "days": 6,
+    "unitDelta": 3.6361722996684733,
+    "dayDeltas": {
+      "2026-11-24": 0,
+      "2026-11-25": 0.3268740438551758,
+      "2026-11-27": -0.11525657080338458,
+      "2026-11-28": 2.515463917525773,
+      "2026-11-29": -0.09090909090909094,
+      "2026-11-30": 1.0
+    },
+    "dayClusterUnitDelta95": [
+      -0.08545727956977522,
+      8.54639175257732
+    ],
+    "meaning": "Small repeated-research retrospective sample; resampling does not correct candidate-selection bias."
+  },
+  "fullRuntimeParity": {
+    "runtimeHeadHash": "a44f41b950f297f4fbd7bc4ccec54cdd18e784898dc567125bc043fac54f8703",
+    "groups": [
+      {
+        "group": "rep",
+        "games": 38,
+        "exactGradeSideLinePriceMarkets": 114,
+        "allProbabilityCoordinatesTolerance": 1e-10,
+        "TotalAllFieldsExact": true
+      },
+      {
+        "group": "nov30",
+        "games": 7,
+        "exactGradeSideLinePriceMarkets": 21,
+        "allProbabilityCoordinatesTolerance": 1e-10,
+        "TotalAllFieldsExact": true
+      },
+      {
+        "group": "dec1",
+        "games": 8,
+        "exactGradeSideLinePriceMarkets": 24,
+        "allProbabilityCoordinatesTolerance": 1e-10,
+        "TotalAllFieldsExact": true
+      }
+    ],
+    "n": 53,
+    "markets": 159,
+    "providerRequests": 0,
+    "productionWrites": 0
+  }
+}
