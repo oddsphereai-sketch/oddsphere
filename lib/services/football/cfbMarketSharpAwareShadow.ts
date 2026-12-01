@@ -24,7 +24,7 @@ export const CFB_MARKET_SHARP_AWARE_SHADOW_RELEASE =
 export const CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE =
   "cfb_market_sharp_aware_production_2026_11_05_r43_professional_pressure_reaction" as const;
 export const CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE =
-  "cfb_market_sharp_aware_production_2026_11_06_r44_moneyline_wager_price_boundaries" as const;
+  "cfb_market_sharp_aware_production_2026_12_01_r45_conditional_total" as const;
 export const CFB_MARKET_SHARP_AWARE_PRESSURE_REACTION_PREVIOUS_PRODUCTION_RELEASE =
   "cfb_market_sharp_aware_production_2026_11_04_r42_causal_relative_innovation" as const;
 export const CFB_MARKET_SHARP_AWARE_PMF_COHERENCE_PREVIOUS_PRODUCTION_RELEASE =
@@ -1032,3 +1032,5 @@ function mean(values: number[]): number {
 function normalizeBook(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
+
+export const CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE = "cfb_market_sharp_aware_production_2026_11_06_r44_moneyline_wager_price_boundaries" as const;

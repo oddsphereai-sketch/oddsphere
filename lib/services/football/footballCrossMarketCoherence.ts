@@ -1,5 +1,5 @@
 export const FOOTBALL_CROSS_MARKET_COHERENCE_RELEASE =
-  "football_cross_market_coherence_2026_11_04_r15_nfl_pmf_mean_diagnostic" as const;
+  "football_cross_market_coherence_2026_12_01_r16_cfb_native_total_contract" as const;
 
 const EPSILON = 1e-9;
 const EV_TOLERANCE = 1e-8;
@@ -138,6 +138,8 @@ export function auditFootballCrossMarketCoherence(args: {
   /** Prospective NFL only: exact PMF probability/settlement is authoritative;
    * line-relative mean/median disagreement is explanatory, never a score edit. */
   nflPmfSideAuthority?: boolean;
+  /** Prospective CFB Total only: native Win+.5Push owns the side; mean remains a diagnostic. */
+  cfbNativeTotalSideAuthority?: boolean;
   allowPmfVerifiedProbabilityEndpoints?: boolean;
   publicScoreDirectionTolerancePoints?: number;
   allowForecastSideCalibrationFamilies?: string[];
@@ -177,31 +179,35 @@ export function auditFootballCrossMarketCoherence(args: {
   }));
   const byMarket = new Map(normalized.map((decision) => [decision.market, decision]));
   const nflPmfSideAuthority = args.sport === "nfl" && args.nflPmfSideAuthority === true;
-  if (args.requireDecisionSideFromForecast || nflPmfSideAuthority) {
+  const cfbNativeTotalSideAuthority = args.sport === "cfb" && args.cfbNativeTotalSideAuthority === true;
+  if (args.requireDecisionSideFromForecast || nflPmfSideAuthority || cfbNativeTotalSideAuthority) {
     const scoreDirectionTolerance =
       args.publicScoreDirectionTolerancePoints ?? DEFAULT_PUBLIC_SCORE_DIRECTION_TOLERANCE_POINTS;
     for (const decision of normalized) {
+      const nativeSideAuthority = nflPmfSideAuthority || cfbNativeTotalSideAuthority && decision.market === "total";
       if (!decision.selectedSide || decision.market !== "moneyline" && decision.line === null) continue;
       if (
-        !nflPmfSideAuthority && decision.calibrationFamily &&
+        !nativeSideAuthority && decision.calibrationFamily &&
         args.allowForecastSideCalibrationFamilies?.includes(decision.calibrationFamily)
       ) continue;
       const forecastSide = selectedForecastSideAtDecision(
         args.forecast,
         decision,
-        nflPmfSideAuthority ? "exclude_push" : args.decisionSideProbabilityConvention ?? "half_push",
+        nflPmfSideAuthority ? "exclude_push" : nativeSideAuthority ? "half_push" : args.decisionSideProbabilityConvention ?? "half_push",
       );
       if (forecastSide === null) {
         fatalIssues.push({
           code: "decision_forecast_side_disagreement",
           detail: `${decision.market} cannot be verified against the released joint PMF.`,
         });
-      } else if (nflPmfSideAuthority) {
+      } else if (nativeSideAuthority) {
         if (forecastSide.pmf !== decision.selectedSide) {
           fatalIssues.push({ code: "decision_forecast_side_disagreement",
             detail: `${decision.market} decision ${decision.selectedSide}; released PMF selects ${forecastSide.pmf}; line ${decision.line}.` });
         }
-        const mass = releasedNflDecisionMass(args.forecast, decision);
+        const mass = cfbNativeTotalSideAuthority && decision.market === "total"
+          ? releasedCfbTotalDecisionMass(args.forecast, decision)
+          : releasedNflDecisionMass(args.forecast, decision);
         if (!mass) {
           fatalIssues.push({ code: "decision_forecast_side_disagreement",
             detail: `${decision.market} exact probability/refund mass cannot be verified against the released PMF.` });
@@ -210,7 +216,7 @@ export function auditFootballCrossMarketCoherence(args: {
         const probabilityMatches = Math.abs(decision.modelProbability - mass.selectedProbability) <= EV_TOLERANCE;
         const pushMatches = Math.abs((decision.pushProbability ?? 0) - mass.pushProbability) <= EV_TOLERANCE;
         if (!probabilityMatches) fatalIssues.push({ code: "decision_pmf_probability_mismatch",
-          detail: `${decision.market} decision probability ${decision.modelProbability}; released PMF conditional probability ${mass.selectedProbability}; line ${decision.line}.` });
+          detail: `${decision.market} decision probability ${decision.modelProbability}; released PMF selected probability ${mass.selectedProbability}; line ${decision.line}.` });
         if (!pushMatches) fatalIssues.push({ code: "decision_pmf_push_mismatch",
           detail: `${decision.market} decision refund mass ${decision.pushProbability ?? 0}; released PMF refund mass ${mass.pushProbability}; line ${decision.line}.` });
         if (forecastSide.pmf === decision.selectedSide && probabilityMatches && pushMatches &&
@@ -331,6 +337,16 @@ function selectedForecastSideAtDecision(
     mean: expectedMarginHome + homeSpread >= 0 ? "home" : "away",
     meanDistance: Math.abs(expectedMarginHome + homeSpread),
   };
+}
+
+/** Exact CFB Total convention: unconditional win plus half refunded push. */
+function releasedCfbTotalDecisionMass(forecast: FootballCoherenceForecast, decision: ReturnType<typeof normalizeDecision>): { selectedProbability: number; pushProbability: number } | null {
+  if (decision.market !== "total" || decision.line === null || !forecast.pmf?.length ||
+      forecast.pmf.some(c => !Number.isInteger(c.home) || !Number.isInteger(c.away) || c.home < 0 || c.away < 0 || !Number.isFinite(c.probability) || c.probability < 0) ||
+      Math.abs(forecast.pmf.reduce((s,c) => s+c.probability,0)-1)>0.000002) return null;
+  let over=0,under=0,push=0;
+  for(const c of forecast.pmf){const d=c.home+c.away-decision.line;if(d>EPSILON)over+=c.probability;else if(d< -EPSILON)under+=c.probability;else push+=c.probability;}
+  return { selectedProbability:(decision.selectedSide === "over" ? over : under)+0.5*push,pushProbability:push };
 }
 
 /** Verify the actual selected probability and refund mass, not just the name

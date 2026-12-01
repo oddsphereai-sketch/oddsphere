@@ -1,3 +1,30 @@
+## December 1 CFB native Total R29 / C44
+
+This section supersedes the older CFB wrapper identifiers below. See [complete qualification and current-board impact](model-audits/2026-12-01-cfb-conditional-total.md). Apply only through the existing CFB leased writer to unlocked/future rows. R62 and earlier locks retain literal original payloads/readers and their former public labels; no historical correction is authorized.
+
+| Runtime export | Authoritative identifier |
+| --- | --- |
+| `CFB_V1_MODEL_RELEASE` | `cfb_v1_professional_score_model_2026_12_01_r29_conditional_total` |
+| `CFB_V1_SCORE_ARTIFACT_RELEASE` | `cfb_v1_joint_score_runtime_2026_12_01_r30_conditional_total` |
+| `CFB_V1_DISTRIBUTION_RELEASE` | `cfb_v1_professional_joint_distribution_2026_12_01_r27_conditional_total` |
+| `CFB_V1_PROBABILITY_RELEASE` | `cfb_v1_professional_joint_probability_2026_12_01_r31_conditional_total` |
+| `CFB_V1_REPRESENTATIVE_SCORE_RELEASE` | `cfb_v1_professional_reachable_score_2026_12_01_r27_conditional_total` |
+| `CFB_V1_DECISION_RELEASE` | `cfb_v1_daily_edge_decision_2026_12_01_r63_conditional_total` |
+| `CFB_CONDITIONAL_TOTAL_RELEASE` | `cfb_conditional_total_2026_12_01_r4_native_contract` |
+| `CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE` | `cfb_total_contract_calibration_2026_12_01_r4_native_contract` |
+| `CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE` | `cfb_market_sharp_aware_production_2026_12_01_r45_conditional_total` |
+| `CFB_MEMBER_FIXTURE_RELEASE` | `cfb_v1_member_fixture_2026_12_01_r105_conditional_total` |
+| `CFB_FORWARD_MEMBER_SNAPSHOT_RELEASE` | `cfb_forward_member_snapshot_2026_12_01_r64_conditional_total` |
+| `CFB_OFFICIAL_TRACKING_RECORD_RELEASE` | `cfb_official_tracking_record_2026_12_01_r55_conditional_total` |
+| `CFB_PUBLIC_OUTCOME_CONTRACT_RELEASE` | `cfb_market_sharp_public_outcome_contract_2026_12_01_r84_native_total_contract` |
+| `FOOTBALL_CROSS_MARKET_COHERENCE_RELEASE` | `football_cross_market_coherence_2026_12_01_r16_cfb_native_total_contract` |
+
+Scientific head SHA256 `627e0e1b1dba58017381ca0f367e1cd2a608182cfdf68fa259f589a86ab532d5`; exact runtime head `3b01eacde843931f3906862d093a8b6d514790c1f83d067998307fc7fffb8f1e`. Six fixed matchup/logit features; train625 originals (594 qualified resolved), cal94, replication74. All replication labels repeatedly opened: retrospective selection, not pristine/forward. Total32–42→39–35, Brier .276481→.247951, action38→13/15–23→7–6/−9.009→+.206u; seven promotions5–2/+2.503u,32 demotions. Bias worsens −.852→−1.841;63/74 Under. Only four date clusters; Brier improvement interval crosses zero. Current saved18-game board: Total actions8→1/Best4→0; ML/Spread unchanged. No forced upgrade, blind flip or time wait.
+
+Base R7, R9 reader component, base calibrationR34, gradeR33, schemaR49/memberR66, source guards/thresholds/stakes/lease/cadence are unchanged. Final Total owns a coherent native PMF after active near-tie reconciliation, preserving the incumbent entire final Margin marginal. Retail references are honestly classified and exclude the actual execution family; they are not claimed to be sharp or independent. Missing reference/contract or unsupported/coherence cases preserve the entire incumbent explicitly. Head/conditional target receipt is stored once in authoritativeForecast. Exact-price/accuracy-only applied Total records bind Total calibrationR4; ML/Spread/fallback retain base calibration. No new checkpoint/provider request/writer. The learned final winner coordinator remains diagnostic only. Failed C35–43 remain inactive; C44 reuses C41’s unchanged fitted numeric head under a new, stronger exact native contract. This does not qualify NFL/CBB Total or the separate AI reader.
+
+C44 uses explicit CFB TOTAL-only native-PMF authority: exact selected raw half-push probability, refund mass, EV and PMF moments/support are checked. A native mean/majority divergence is diagnostic; neither mean nor pick is patched. NFL’s separate conditional convention, ML/Spread and all default/legacy guard behavior are unchanged. The new member guard requires exact final line/P/push/mean and PMF-SHA binding in the original source receipt before this exception. R62 originals outrank even complete later R63 waves. C41 failed the prior mean-side contract; C42/C43 fallbacks worsened actionable proper scores and remain closed. Do not deploy those methods or C43’s fitted temperature. Native shape stays temperature1.
+
 ## December 1 NBA team-residual Margin R42
 
 Production candidate model/record `nba_professional_unified_2026_12_01_r42_team_margin_residual`, marriage `nba_market_marriage_2026_12_01_r44_team_margin_residual`. Margin calibration `nba_market_relative_margin_2026_12_01_r1_team_residual`, source `nba_margin_reference_2026_12_01_r1_attested_spread_pair`, feedback `nba_margin_feedback_2026_12_01_r1_team_observations`. Sole constants remain nbaChampionRuntime.ts; existing NBA pipeline/lease/writers remain authoritative. Native Margin component ratios/weights retain R2; R15 independent score, rosterR2, R7 market reader, gradeR31, and the R41 Total calibration/head/feedback remain unchanged. Every older locked DTO, pick, probability, grade, price and evidence retains literal precedence.

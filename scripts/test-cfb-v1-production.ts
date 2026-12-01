@@ -1,3 +1,6 @@
+import { bindCfbConditionalTotalContract, CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE } from "../lib/services/football/cfbConditionalTotal";
+import { buildCfbConditionalTotalDecision } from "../lib/services/football/cfbConditionalTotalDecision";
+import { CFB_V1_BASE_SCORE_ARTIFACT_RELEASE, CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "../lib/services/football/cfbV1Decision";
 import { readCfbExistingTrackingRecords } from "../lib/services/football/cfbTrackingRecordStore";
 import assert from "node:assert/strict";
 import type { PredictionRecordRow } from "../lib/types/domain/Tracking";
@@ -1003,6 +1006,14 @@ function releaseTransitionPayload(args: {
   }
   if (next.authoritativeForecast) next.authoritativeForecast.release = args.forecastRelease;
   if (args.decisionRelease !== CFB_V1_DECISION_RELEASE) {
+    next.decisions.modelRelease = "cfb_v1_professional_score_model_2026_11_05_r28_professional_pressure_reaction" as typeof next.decisions.modelRelease;
+    if (next.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE) next.authoritativeForecast.release = "cfb_market_sharp_aware_production_2026_11_06_r44_moneyline_wager_price_boundaries";
+    for (const decision of next.decisions.evaluatedBets) {
+      decision.modelRelease = next.decisions.modelRelease;
+      decision.distributionRelease = "cfb_v1_professional_joint_distribution_2026_11_05_r26_professional_pressure_reaction" as typeof decision.distributionRelease;
+      decision.probabilityRelease = "cfb_v1_professional_joint_probability_2026_11_05_r30_professional_pressure_reaction" as typeof decision.probabilityRelease;
+      if (decision.gradeAdjustment && decision.gradeAdjustment.release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE) decision.gradeAdjustment.release = next.authoritativeForecast!.release;
+    }
     const policy = args.decisionRelease === CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE || args.decisionRelease === CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE
       ? CFB_V1_RESISTANCE_PREVIOUS_GRADE_POLICY_RELEASE : CFB_V1_PRICE_CONTEXT_PREVIOUS_GRADE_POLICY_RELEASE;
     next.decisions.policyRelease = policy as typeof next.decisions.policyRelease;
@@ -1975,6 +1986,7 @@ r28UnlockedDecisions.evaluatedBets = (r28UnlockedDecisions.evaluatedBets as Arra
   lockedAt: null,
 }));
 const r28UnlockedPayload = r28UnlockedPayloadRecord as unknown as CfbForwardEvidencePayload;
+freezePreviousCurrentIds(r28UnlockedPayload);
 const r29PartialPayload = {
   ...payload,
   slateGameCount: 2,
@@ -2040,6 +2052,7 @@ const r28LockedPayload = {
     })),
   },
 } as unknown as CfbForwardEvidencePayload;
+freezePreviousCurrentIds(r28LockedPayload);
 const r28LockedRow: CfbForwardStoredEvidence = {
   ...evidence,
   id: "r28-immutable-t60",
@@ -4869,9 +4882,11 @@ function splitSetAt(capturedAt: string) {
 // Immediately preceding R61 records stay readable without current price requalification.
 const legacyPricePayload=structuredClone(payload);
 legacyPricePayload.decisions.decisionRelease="cfb_v1_daily_edge_decision_2026_11_05_r61_professional_pressure_reaction" as typeof legacyPricePayload.decisions.decisionRelease;
+legacyPricePayload.decisions.modelRelease="cfb_v1_professional_score_model_2026_11_05_r28_professional_pressure_reaction" as typeof legacyPricePayload.decisions.modelRelease;
 legacyPricePayload.decisions.policyRelease="cfb_v1_composite_grade_policy_2026_11_05_r32_professional_pressure_reaction" as typeof legacyPricePayload.decisions.policyRelease;
 legacyPricePayload.authoritativeForecast!.release="cfb_market_sharp_aware_production_2026_11_05_r43_professional_pressure_reaction" as NonNullable<typeof legacyPricePayload.authoritativeForecast>["release"];
 for(const d of legacyPricePayload.decisions.evaluatedBets){
+ d.modelRelease=legacyPricePayload.decisions.modelRelease;d.distributionRelease="cfb_v1_professional_joint_distribution_2026_11_05_r26_professional_pressure_reaction" as typeof d.distributionRelease;d.probabilityRelease="cfb_v1_professional_joint_probability_2026_11_05_r30_professional_pressure_reaction" as typeof d.probabilityRelease;
  d.decisionRelease=legacyPricePayload.decisions.decisionRelease;d.policyRelease=legacyPricePayload.decisions.policyRelease;
  if(d.gradeAdjustment)d.gradeAdjustment.release=legacyPricePayload.authoritativeForecast!.release;
 }
@@ -4884,6 +4899,90 @@ const legacyPriceTracking=buildCfbOfficialTrackingRecords({payload:legacyPricePa
 assert.equal(legacyPriceTracking.length,legacyPricePayload.decisions.evaluatedBets.length);
 for(const r of legacyPriceTracking){assert.equal(r.model_version,legacyPricePayload.decisions.decisionRelease);const d=legacyPricePayload.decisions.evaluatedBets.find(d=>d.market===r.market)!;assert.equal(r.odds_american,d.evaluatedQuote.price);assert.equal(r.calibration_version,d.calibrationRelease);}
 assert.equal(cfbLockPlanningEvidence([legacyPriceRow]).length,1);assert.equal(JSON.stringify(legacyPriceRow),legacyPriceBytes);
+
+// Actual future head -> source receipt -> frozen member/record round-trip.
+const freshNativeTotalBooks=currentBooks.map(b=>({...b,observedAt:lockedAt,marketObservedAt:{moneyline:lockedAt,spread:lockedAt,total:lockedAt}}));
+const nativeTotalFinal = buildCfbConditionalTotalDecision({
+  independentWeather: authoritativeForecast, rawIndependent: forecast,
+  decision: {providerGameId:game.providerGameId,awayTeam:game.away.abbreviation,homeTeam:game.home.abbreviation,
+    gameStartsAt:game.scheduledStart,comparableCurrentBooks:freshNativeTotalBooks,forecast:authoritativeForecast,
+    stage:"t60_locked",evaluatedAt:lockedAt,lockedAt,
+    fixedEvaluatedSportsbookByMarket:Object.fromEntries(fullBundle.evaluatedBets.map(d=>[d.market,d.evaluatedQuote.sportsbook]))},
+});
+assert(nativeTotalFinal.receipt.applied,JSON.stringify(nativeTotalFinal.receipt));
+const nativeTotalGraded=applyCfbMarketSharpAwareGrades({bundle:nativeTotalFinal.bundle,homeTeam:game.home.abbreviation,
+  sharpSplits:[],playbookLine:payload.market.playbookLine,publicSplits:payload.market.playbookSplits,operationalOpening:payload.market.operationalOpening});
+const nativeTotalPayload=structuredClone(payload);
+nativeTotalPayload.market.currentBooks=freshNativeTotalBooks;
+nativeTotalPayload.decisions=publishCfbForwardDecisionBundle(nativeTotalGraded,payload.market.playbookLine);
+const nativeTotalDecision=nativeTotalPayload.decisions.evaluatedBets.find(d=>d.market==="total")!;
+nativeTotalPayload.authoritativeForecast!.conditionalTotalReceipt=bindCfbConditionalTotalContract(nativeTotalFinal.receipt,nativeTotalFinal.forecast,nativeTotalDecision.evaluatedQuote.line);
+nativeTotalPayload.contextualEvidenceCapture=buildCfbForwardContextCapture({payload:nativeTotalPayload,independentForecast:forecast,
+  independentRelease:CFB_V1_BASE_SCORE_ARTIFACT_RELEASE,authoritativeForecast:nativeTotalFinal.forecast,openingBooks:[]})!;
+assert(nativeTotalPayload.contextualEvidenceCapture);
+const nativeTotalRow={...evidence,id:"synthetic-native-r63",payload:nativeTotalPayload,payloadSha256:hashCfbForwardEvidencePayload(nativeTotalPayload)};
+const nativeMember=buildCfbMemberFixtureAtTime([nativeTotalRow],lockedAt);
+assert.equal(nativeMember.snapshot.games.length,1);
+const nativeRecords=buildCfbOfficialTrackingRecords({payload:nativeTotalPayload,gameId:9001});
+assert.equal(nativeRecords.find(r=>r.market==="total")?.calibration_version,CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE);
+assert.equal(nativeRecords.find(r=>r.market==="total")?.model_probability,nativeTotalDecision.modelProbability);
+assert.equal("conditionalTotalReceipt" in nativeTotalPayload.decisions.forecast,false,"store the final ledger once");
+const nativeHeldTotal=structuredClone(nativeTotalPayload);
+nativeHeldTotal.decisions.evaluatedBets=nativeHeldTotal.decisions.evaluatedBets.filter(d=>d.market!=="total");
+nativeHeldTotal.decisions.heldMarkets.push({market:"total",reason:"synthetic_unpriced_contract"});
+const nativeHeldRecords=buildCfbOfficialTrackingRecords({payload:nativeHeldTotal,gameId:9001});
+assert.equal(nativeHeldRecords.length,3,"an unpriced Total remains in tracking through its frozen outlook");
+assert.equal(nativeHeldRecords.find(r=>r.market==="total")?.calibration_version,CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE);
+assert.equal(nativeHeldRecords.find(r=>r.market==="total")?.odds_american,null);
+assert.equal(nativeHeldRecords.find(r=>r.market==="total")?.play_grade,"no_play");
+
+for(const field of ["line","overProbability","pushProbability","expectedTotal","pmfSha256"] as const){
+  const bad=structuredClone(nativeTotalPayload),contract=bad.authoritativeForecast!.conditionalTotalReceipt!.finalContract!;
+  if(field==="pmfSha256")contract[field]="bad";else contract[field]+=1;
+  assert.throws(()=>buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:bad,payloadSha256:hashCfbForwardEvidencePayload(bad)}],lockedAt),/native Total contract/);
+}
+
+const nativeWithoutOptionalContext=structuredClone(nativeTotalPayload);delete nativeWithoutOptionalContext.contextualEvidenceCapture;
+assert.equal(buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:nativeWithoutOptionalContext,payloadSha256:hashCfbForwardEvidencePayload(nativeWithoutOptionalContext)}],lockedAt).snapshot.games.length,1,"optional diagnostics cannot block the complete authoritative native receipt");
+
+for(const key of ["providerGameId","asOf","runtimeHeadSha256","scientificHeadSha256","executionExcluded"] as const){
+  const bad=structuredClone(nativeTotalPayload);bad.authoritativeForecast!.conditionalTotalReceipt![key]="wrong";
+  assert.throws(()=>buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:bad,payloadSha256:hashCfbForwardEvidencePayload(bad)}],lockedAt),/native Total contract/);
+}
+
+// The immediately preceding R62 lock wins even over a complete, later R63
+// wave. These are synthetic fixtures; no stored history is altered.
+const legacyTotalPayload = structuredClone(payload);
+legacyTotalPayload.decisions.decisionRelease = CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE as typeof legacyTotalPayload.decisions.decisionRelease;
+freezePreviousCurrentIds(legacyTotalPayload);
+for (const d of legacyTotalPayload.decisions.evaluatedBets) d.decisionRelease = legacyTotalPayload.decisions.decisionRelease;
+const legacyTotalRow = {...evidence, id:"r62-original-lock", payload:legacyTotalPayload,payloadSha256:hashCfbForwardEvidencePayload(legacyTotalPayload)};
+const legacyTotalBytes = JSON.stringify(legacyTotalRow);
+const laterTotalPayload = structuredClone(payload);
+laterTotalPayload.capturedAt = new Date(Date.parse(payload.capturedAt)+60_000).toISOString();
+for(const d of laterTotalPayload.decisions.evaluatedBets){d.evaluatedAt=laterTotalPayload.capturedAt;d.lockedAt=laterTotalPayload.capturedAt;d.grade="No Play";}
+const laterTotalRow={...evidence,id:"synthetic-later-r63-lock",capturedAt:laterTotalPayload.capturedAt,payload:laterTotalPayload,payloadSha256:hashCfbForwardEvidencePayload(laterTotalPayload)};
+const selectedTotalLock=selectLatestCfbMemberEvidenceRows([laterTotalRow,legacyTotalRow],laterTotalPayload.capturedAt);
+assert.equal(selectedTotalLock[0],legacyTotalRow,"a complete later release cannot replace an original member lock");
+const oldTotalMember=buildCfbMemberFixtureAtTime([legacyTotalRow],laterTotalPayload.capturedAt);
+assert.deepEqual(buildCfbMemberFixtureAtTime([laterTotalRow,legacyTotalRow],laterTotalPayload.capturedAt).snapshot.games,oldTotalMember.snapshot.games);
+assert.equal(oldTotalMember.snapshot.games[0]?.footballProjection?.modelRelease,"cfb_v1_professional_score_model_2026_11_05_r28_professional_pressure_reaction");
+assert.equal(cfbLockPlanningEvidence([legacyTotalRow]).length,1);
+const oldTotalRecords=buildCfbOfficialTrackingRecords({payload:legacyTotalPayload,gameId:9001});
+assert(oldTotalRecords.every(r=>r.model_version===CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE));
+assert.equal(JSON.stringify(legacyTotalRow),legacyTotalBytes);
+const mixedOldPayload=structuredClone(legacyTotalPayload);mixedOldPayload.slateGameCount=2;
+const mixedOldRow={...legacyTotalRow,id:"r62-mixed-original",payload:mixedOldPayload,payloadSha256:hashCfbForwardEvidencePayload(mixedOldPayload)};
+const mixedOtherPayload=releaseTransitionPayload({providerGameId:"900177",gameStartsAt:"2026-08-29T20:00:00.000Z",capturedAt:lockedAt,stage:"unlocked",
+  schemaRelease:CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE,memberRelease:CFB_FORWARD_MEMBER_RELEASE,decisionRelease:CFB_V1_DECISION_RELEASE,forecastRelease:CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE});
+mixedOtherPayload.slateGameCount=2;
+const mixedOtherRow={...evidence,id:"r63-mixed-new",providerGameId:"900177",stage:"unlocked" as const,gameStartAt:mixedOtherPayload.game.scheduledStart,
+  payload:mixedOtherPayload,payloadSha256:hashCfbForwardEvidencePayload(mixedOtherPayload)};
+const mixedNewScope=selectLatestCfbMemberEvidenceRows([mixedOtherRow,mixedOldRow],lockedAt);
+assert.equal(mixedNewScope.length,2,"partial fresh wave plus original locks is complete without a retained old unlocked wave");
+assert.equal(mixedNewScope.find(r=>r.providerGameId===mixedOldRow.providerGameId),mixedOldRow);
+assert.equal(mixedNewScope.find(r=>r.providerGameId==="900177"),mixedOtherRow);
+
 
 function normalizeSportsbook(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -4913,3 +5012,18 @@ void main().catch((error) => {
   console.error(error);
   process.exit(1);
 });
+
+// These are synthetic fixtures for old releases. Keep their old IDs literal
+// instead of constructing impossible old tuples using the new Total model IDs.
+function freezePreviousCurrentIds(value: CfbForwardEvidencePayload) {
+  value.decisions = structuredClone(value.decisions);
+  if(value.authoritativeForecast) value.authoritativeForecast = structuredClone(value.authoritativeForecast);
+  value.decisions.modelRelease = "cfb_v1_professional_score_model_2026_11_05_r28_professional_pressure_reaction" as typeof value.decisions.modelRelease;
+  if (value.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE) value.authoritativeForecast.release = "cfb_market_sharp_aware_production_2026_11_06_r44_moneyline_wager_price_boundaries";
+  for (const d of value.decisions.evaluatedBets) {
+    d.modelRelease = value.decisions.modelRelease;
+    d.distributionRelease = "cfb_v1_professional_joint_distribution_2026_11_05_r26_professional_pressure_reaction" as typeof d.distributionRelease;
+    d.probabilityRelease = "cfb_v1_professional_joint_probability_2026_11_05_r30_professional_pressure_reaction" as typeof d.probabilityRelease;
+    if (d.gradeAdjustment?.release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE) d.gradeAdjustment.release = value.authoritativeForecast!.release;
+  }
+}
