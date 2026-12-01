@@ -120,6 +120,9 @@ import { isNbaAuthoritativeSportsbook } from "./nbaMarketSourceEligibility";
 import { loadNbaConsumerMemberLineHistory } from "./nbaConsumerMemberLineHistory";
 import { nbaIndependentInputFingerprint } from "./nbaIndependentKnowledge";
 import { loadNbaMarketKnowledgeStates } from "./nbaMarketKnowledgeStore";
+import { loadNbaTotalCalibrationContext, type NbaTotalCalibrationContext } from "./nbaTotalResidualFeedback";
+import { selectNbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
+import { NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaTotalResidualState";
 import type { NbaPrelockCaptureReceipt } from "./nbaPrelockMarketCapture";
 import { resolveNbaExecutionFixedPoint, type NbaExecutionExclusions } from "./nbaMarketExecution";
 
@@ -201,6 +204,8 @@ export async function buildNbaDailyEdgePipeline(
     currentLinesOverrideByExternalId?: ReadonlyMap<number, readonly NbaLineRow[]>;
     /** Exact receipt from the existing leased NBA T-60 collector. */
     prelockMarketCapture?: NbaPrelockCaptureReceipt;
+    /** Request-local read-only context; null is an explicit incumbent audit. */
+    totalCalibrationContextLoader?: () => Promise<NbaTotalCalibrationContext | null>;
   } = {},
 ): Promise<NbaDailyEdgePipelineResult> {
   let buildPhase: NbaReaderBuildPhase = "feature_sources";
@@ -439,6 +444,10 @@ export async function buildNbaDailyEdgePipeline(
   });
 
   const readerEvaluatedAt = new Date().toISOString();
+  buildPhase = "total_feedback";
+  const totalCalibrationContext = await (options.totalCalibrationContextLoader
+    ? options.totalCalibrationContextLoader()
+    : loadNbaTotalCalibrationContext({ client: supabase, evaluatedAt: readerEvaluatedAt }));
 
   buildPhase = "forecast";
   const dynamicGames: NbaDailyEdgeGameDto[] = snapshots.flatMap((s) => {
@@ -467,6 +476,17 @@ export async function buildNbaDailyEdgePipeline(
     const selectedIndependent = options.retainLegacyRosterRegime
       ? rawIndependent
       : rosterRegime.score;
+    const referenceContext = { eventId: String(s.game_external_id), inputFingerprint: "total-reference-preview",
+      evaluatedAt: readerEvaluatedAt, priceRows: readerPriceRowsByGame.get(s.game_external_id) ?? [],
+      splitRows: readerSplitRowsByGame.get(s.game_external_id) ?? [], pricesTrusted: true, splitsTrusted: true };
+    const totalCalibration = (context: typeof referenceContext & { excludedSportsbooksByMarket?: Record<string, readonly string[]>; disabledMarkets?: readonly ("moneyline" | "spread" | "total")[] }) => {
+      if (!totalCalibrationContext) return undefined;
+      const distribution = professionalArtifact.distribution!;
+      const reference = selectNbaTotalCalibrationReference({ context,
+        law: { marginSigma: distribution.marginSigma, totalSigma: distribution.totalSigma } });
+      return reference === null ? undefined : { head: totalCalibrationContext.head, state: totalCalibrationContext.state,
+        evaluatedAt: readerEvaluatedAt, reference };
+    };
     const previewCandidate = buildNbaProfessionalCandidate({
       artifact: professionalArtifact,
       featureRow: portableFeatureRow,
@@ -474,6 +494,7 @@ export async function buildNbaDailyEdgePipeline(
       history: movementHistory,
       externalGameId: s.game_external_id,
       independentOverride: selectedIndependent,
+      totalCalibration: totalCalibration(referenceContext),
     });
     const executionBooks = (c: typeof previewCandidate): NbaExecutionExclusions => {
       const book = (market: "moneyline" | "spread" | "total", side: "home" | "away" | "over" | "under" | null, line: number | null) => {
@@ -513,6 +534,7 @@ export async function buildNbaDailyEdgePipeline(
       externalGameId: s.game_external_id,
       marketReader: reader,
       independentOverride: selectedIndependent,
+      totalCalibration: totalCalibration({ ...referenceContext, excludedSportsbooksByMarket: executionExclusions, disabledMarkets }),
       marketContext: {
         eventId: String(s.game_external_id), evaluatedAt: readerEvaluatedAt,
         inputFingerprint: nbaIndependentInputFingerprint({ modelRelease: NBA_MODEL_RELEASE,
@@ -562,6 +584,8 @@ export async function buildNbaDailyEdgePipeline(
     dto.grounding_audit = {
       release: NBA_MARKET_MARRIAGE_RELEASE,
       source_read_release: NBA_READER_PUBLICATION_RELEASE,
+      total_calibration: candidate.totalCalibration ?? { release: NBA_TOTAL_CALIBRATION_RELEASE,
+        status: totalCalibrationContext ? "unavailable_reference" : "incumbent_audit", fallback: "unchanged_base_r7_forecast" },
       reader_read_coverage: readerReadCoverage,
       independent_primary: false,
       independent_role: "pristine_forecast_input_to_joint_market_decision",
@@ -826,6 +850,11 @@ async function buildNbaRollingMemberBoard(
   )).sort();
 
   const rosterRegimeRosterLoader = createNbaRequestRosterLoader();
+  const totalContextEvaluatedAt = new Date().toISOString();
+  let totalContextPromise: Promise<NbaTotalCalibrationContext> | undefined;
+  const totalCalibrationContextLoader = () => totalContextPromise ??= loadNbaTotalCalibrationContext({
+    client: supabase, evaluatedAt: totalContextEvaluatedAt,
+  });
   const responses: DailyEdgeResponse[] = [];
   for (let index = 0; index < eligibleDates.length; index += NBA_ROLLING_ANALYSIS_CONCURRENCY) {
     const batch = eligibleDates.slice(index, index + NBA_ROLLING_ANALYSIS_CONCURRENCY);
@@ -835,7 +864,7 @@ async function buildNbaRollingMemberBoard(
         openPricesByGame,
         memberEvidenceByGame,
         lockedMemberGamesByExternalId,
-      } = await buildNbaDailyEdgePipeline(slateDate, { rosterRegimeRosterLoader });
+      } = await buildNbaDailyEdgePipeline(slateDate, { rosterRegimeRosterLoader, totalCalibrationContextLoader });
       return adaptNbaToDailyEdgeResponse(nbaDto, {
         openPricesByGame,
         memberEvidenceByGame,

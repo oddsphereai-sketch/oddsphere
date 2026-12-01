@@ -1,6 +1,6 @@
 /** Error-only request diagnostics. Never attach source payloads or mutate an
  * error/forecast. Inner source phases take precedence over outer adapters. */
-export const NBA_READER_BUILD_PHASES = ["feature_sources", "professional_state", "professional_features", "active_roster", "current_contracts", "prior_knowledge", "consumer_history", "current_lines", "split_evidence", "price_evidence", "forecast", "locked_snapshot", "member_evidence", "rolling_schedule", "adapter"] as const;
+export const NBA_READER_BUILD_PHASES = ["feature_sources", "professional_state", "professional_features", "active_roster", "current_contracts", "prior_knowledge", "consumer_history", "current_lines", "split_evidence", "price_evidence", "total_feedback", "forecast", "locked_snapshot", "member_evidence", "rolling_schedule", "adapter"] as const;
 export type NbaReaderBuildPhase = typeof NBA_READER_BUILD_PHASES[number];
 const phases = new WeakMap<object, NbaReaderBuildPhase>();
 export function markNbaReaderBuildFailure(error: unknown, phase: NbaReaderBuildPhase): void {

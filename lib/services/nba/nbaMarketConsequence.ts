@@ -168,6 +168,11 @@ function frames(context: NbaMarketConsequenceContext) {
   return { frames: result.sort((a, b) => Date.parse(a.captureAt) - Date.parse(b.captureAt)), issues };
 }
 
+/** Shared factual pair qualification; grants no forecast/grade authority. */
+export function readNbaAttestedPriceFrames(context: NbaMarketConsequenceContext) {
+  return frames(context);
+}
+
 /** Event-selected economic displacement, not a current-market forecast anchor.
  * Same-book ML/Spread constrain one fixed-scale location jointly. Quote-bin
  * intersection is a measurement constraint, never a percentage blend or a
