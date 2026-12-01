@@ -99,6 +99,19 @@ const r41Restored = applyNbaLockedMemberSnapshotPrecedence({ games: [r41Dynamic]
 assert.deepEqual(r41Restored.games[0].grounding_audit, r40Stored.grounding_audit, "future feedback cannot reinterpret the original R1 calibration receipt");
 assert.equal(JSON.stringify(r40StoredRows), r40StoredBytes);
 
+// Future Margin learning cannot change either old member payload or calibration.
+const r42Dynamic = structuredClone(r41Dynamic);
+r42Dynamic.projection = { home_score: 113, away_score: 117, total: 230, spread_home: -4 };
+r42Dynamic.grounding_audit = { ...r41Dynamic.grounding_audit,
+  release: "nba_market_marriage_2026_12_01_r44_team_margin_residual",
+  margin_calibration: { status: "applied", release: "nba_market_relative_margin_2026_12_01_r1_team_residual", mean: -4 } };
+const r41StoredRows = rows.map(row => ({ ...row, snapshot_json: buildNbaLockedMemberCapture({ gameDto: r41Dynamic, memberGame: lockedMemberGame }) }));
+const r41Bytes = JSON.stringify(r41StoredRows);
+const r42Restored = applyNbaLockedMemberSnapshotPrecedence({ games: [r42Dynamic], dbIdByExternalId: map, rows: r41StoredRows });
+assert.deepEqual(r42Restored.games[0].projection, r41Dynamic.projection);
+assert.deepEqual(r42Restored.games[0].grounding_audit, r41Dynamic.grounding_audit);
+assert.equal(JSON.stringify(r41StoredRows), r41Bytes, "Margin calibration never mutates prior locked payloads");
+
 const r28Locked=structuredClone(locked);
 r28Locked.intelligence.grade_policy_release="nba_grade_policy_2026_11_04_r28_composed_named_book_opposition";
 r28Locked.intelligence.ml.grade="watch";

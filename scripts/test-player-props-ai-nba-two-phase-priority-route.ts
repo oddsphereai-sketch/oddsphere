@@ -36,6 +36,10 @@ function fixture(options:{due?:boolean;leaseWait?:number;intraday?:boolean;seedF
   }},
   '@/lib/services/nba/seedNbaGamesService':{seedNbaGames:async()=>{assert(held);events.push('seed');if(options.seedFault)throw Error('injected Daily Edge seed fault');return{mode:'updated',errors:[],teamsUpserted:2,gamesUpserted:6};}},
   '@/lib/services/nba/nbaProfessionalGameInputs':{collectNbaProfessionalGameInputs:async()=>{events.push('professional-inputs');return{written:2};}},
+  '@/lib/services/nba/nbaMarginResidualFeedback':{
+   loadNbaMarginCalibrationContext:async()=>{assert(held);events.push('margin-feedback-read');return{head:{release:'margin-fixture',hash:'fixture'},state:{at:start/1000},diagnostics:{applied:0}};},
+   persistNbaMarginCalibrationContext:async(args:{writerRunId:string})=>{assert(held);assert.equal(args.writerRunId,'same-owner');events.push('margin-feedback-write');},
+  },
   '@/lib/services/nba/nbaTotalResidualFeedback':{
    loadNbaTotalCalibrationContext:async()=>{assert(held);events.push('total-feedback-read');return{head:{release:'total-fixture',hash:'fixture'},state:{at:start/1000},diagnostics:{applied:0}};},
    persistNbaTotalCalibrationContext:async(args:{writerRunId:string})=>{assert(held);assert.equal(args.writerRunId,'same-owner');events.push('total-feedback-write');},

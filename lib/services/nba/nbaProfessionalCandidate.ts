@@ -19,6 +19,8 @@ import { readNbaPricedMarketMovement, type NbaPriceCoordinateLaw } from "./nbaPr
 import { NBA_MARKET_CONSEQUENCE_RELEASE, reconcileNbaMarketConsequence, type NbaMarketConsequenceContext } from "./nbaMarketConsequence";
 import { predictNbaCalibratedTotal, type NbaTotalCalibrationHead, type NbaTotalResidualState } from "../../automodel/nba/nbaTotalResidualState";
 import type { NbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
+import { predictNbaCalibratedMargin, type NbaMarginCalibrationHead, type NbaMarginResidualState } from "../../automodel/nba/nbaMarginResidualState";
+import type { NbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
 
 function episodeIncludesSource(episode: { authority: string; selectedSource: string | null; equivalentSources?: readonly string[] } | undefined, book: string) {
   return episode?.authority === "causal_authority" && (episode.selectedSource === book || episode.equivalentSources?.includes(book) === true);
@@ -109,6 +111,11 @@ export function buildNbaProfessionalCandidate(args: {
     head: NbaTotalCalibrationHead; state: NbaTotalResidualState;
     evaluatedAt: string; reference: NbaTotalCalibrationReference;
   };
+  marginCalibration?: {
+    head: NbaMarginCalibrationHead; state: NbaMarginResidualState;
+    evaluatedAt: string; reference: NbaMarginCalibrationReference;
+    homeTeam: string; awayTeam: string;
+  };
   /** Offline incumbent contrast ONLY. The sole production writer never sets this. */
   retainLegacyScoreReconciliation?: boolean;
 }) {
@@ -185,16 +192,26 @@ export function buildNbaProfessionalCandidate(args: {
     baseReaderTotal: baseFinal.total,
     readerTotalContribution: args.totalCalibration.head.beta * (baseFinal.total - independent.total),
   };
-  const final = totalCalibration === null ? baseFinal : { ...baseFinal, total: totalCalibration.mean,
-    homeScore: (totalCalibration.mean + baseFinal.marginHome) / 2,
-    awayScore: (totalCalibration.mean - baseFinal.marginHome) / 2,
-    totalResidual: consensus.totalLine === null ? null : totalCalibration.mean - consensus.totalLine };
+  const marginCalibration = args.marginCalibration === undefined ? null : {
+    ...predictNbaCalibratedMargin({ head: args.marginCalibration.head, state: args.marginCalibration.state,
+      homeTeam: args.marginCalibration.homeTeam, awayTeam: args.marginCalibration.awayTeam,
+      baseMargin: baseFinal.marginHome, referenceMean: args.marginCalibration.reference.mean,
+      evaluatedAt: args.marginCalibration.evaluatedAt }), reference: args.marginCalibration.reference,
+    baseReaderRelease: baseFinal.release,
+    readerMarginContribution: args.marginCalibration.head.beta * (baseFinal.marginHome - independent.marginHome),
+  };
+  const total = totalCalibration?.mean ?? baseFinal.total, margin = marginCalibration?.mean ?? baseFinal.marginHome;
+  if (marginCalibration !== null && Math.abs(margin) >= total) throw new Error("NBA calibrated Margin exceeds the Total");
+  const final = totalCalibration === null && marginCalibration === null ? baseFinal : { ...baseFinal,
+    total, marginHome: margin, homeScore: (total + margin) / 2, awayScore: (total - margin) / 2,
+    spreadResidual: consensus.spreadHome === null ? null : margin + consensus.spreadHome,
+    totalResidual: consensus.totalLine === null ? null : total - consensus.totalLine };
   const probabilities = computeNbaMarketProbabilities({
     projected_home_margin: final.marginHome,
     projected_total: final.total,
     market_spread_home: consensus.spreadHome,
     market_total: consensus.totalLine,
-    margin_sd_base: args.artifact.distribution.marginSigma * (consequence?.marginScale ?? 1),
+    margin_sd_base: marginCalibration?.sigmaBase ?? args.artifact.distribution.marginSigma * (consequence?.marginScale ?? 1),
     total_sd_base: totalCalibration?.sigma ?? args.artifact.distribution.totalSigma,
     margin_residual_mixture: args.artifact.distribution.marginCalibration === undefined
       ? undefined
@@ -241,6 +258,7 @@ export function buildNbaProfessionalCandidate(args: {
     },
     independent,
     ...(totalCalibration === null ? {} : { totalCalibration }),
+    ...(marginCalibration === null ? {} : { marginCalibration }),
     consensus,
     openingSpread,
     marketReader: args.marketReader ?? null,
@@ -261,19 +279,22 @@ export function buildNbaProfessionalCandidate(args: {
       spreadCorrectionApplied: final.movementApplied && (consequence === null || spreadEvidence.length > 0),
       totalReadQualified: final.totalMovementQualified,
       totalCorrectionApplied: final.totalMovementApplied,
-      spreadMagnitudePoints: consequence ? Math.abs(final.marginHome - independent.marginHome) : qualifiedSpreadRead?.magnitudePoints ?? null,
+      spreadMagnitudePoints: marginCalibration !== null ? Math.abs(marginCalibration.readerMarginContribution)
+        : consequence ? Math.abs(final.marginHome - independent.marginHome) : qualifiedSpreadRead?.magnitudePoints ?? null,
       totalMagnitudePoints: totalCalibration !== null ? Math.abs(totalCalibration.readerTotalContribution)
         : consequence ? Math.abs(final.total - independent.total) : qualifiedTotalRead?.magnitudePoints ?? null,
       effects: consequence ? {
-        moneyline: independentPicks.moneyline !== picks.moneyline ? "flipped_by_causal_market_episode" as const : consequence.actions.margin,
-        spread: independentPicks.spread !== picks.spread ? "flipped_by_causal_market_episode" as const : consequence.actions.margin,
+        moneyline: marginCalibration !== null ? "calibrated_after_market_reader" as const
+          : independentPicks.moneyline !== picks.moneyline ? "flipped_by_causal_market_episode" as const : consequence.actions.margin,
+        spread: marginCalibration !== null ? "calibrated_after_market_reader" as const
+          : independentPicks.spread !== picks.spread ? "flipped_by_causal_market_episode" as const : consequence.actions.margin,
         total: totalCalibration !== null ? "calibrated_after_market_reader" as const
           : independentPicks.total !== picks.total ? "flipped_by_causal_market_episode" as const : consequence.actions.total,
       } : {
-        moneyline: independentPicks.moneyline !== picks.moneyline
+        moneyline: marginCalibration !== null ? "calibrated_after_market_reader" as const : independentPicks.moneyline !== picks.moneyline
           ? "flipped_by_validated_spread_score" as const
           : "unchanged_no_direct_moneyline_authority" as const,
-        spread: independentPicks.spread !== picks.spread
+        spread: marginCalibration !== null ? "calibrated_after_market_reader" as const : independentPicks.spread !== picks.spread
           ? "flipped_by_validated_spread_read" as const
           : final.movementQualified
             ? "confirmed_by_validated_spread_read" as const

@@ -17,6 +17,15 @@ on:
       - "lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotal*.json"
       - "lib/automodel/nba/modelArtifacts/nbaTotalResidualBootstrap*.json"
       - "scripts/test-nba-total-residual-calibration.ts"
+      - "lib/services/nba/nbaMarginResidualFeedback.ts"
+      - "lib/automodel/nba/nbaMarginResidualState.ts"
+      - "lib/automodel/nba/modelArtifacts/nbaMarketRelativeMargin*.json"
+      - "lib/automodel/nba/modelArtifacts/nbaMarginResidualBootstrap*.json"
+      - "scripts/test-nba-margin-residual-calibration.ts"
+      - "scripts/test-nba-record-calibration-refresh.ts"
+      - "lib/services/nba/nba*CalibrationReference.ts"
+      - "lib/services/nba/nbaProfessionalCandidate.ts"
+      - "lib/services/nba/buildNba*.ts"
       - "scripts/test-nba-props-market-row-table.ts"
       - "lib/services/marketBrain/**"
       - "lib/playerPropsAi/**"
@@ -118,5 +127,7 @@ jobs:
           node --import tsx scripts/test-player-props-ai-nfl-identity-failure-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
           node --import tsx scripts/test-player-props-ai-calendar-lifecycle-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
           node --import tsx scripts/test-player-props-ai-nba-durable-publication-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
+      - name: Prove calibrated NBA Total and joint Margin learning with immutable locks
+        run: node --import tsx scripts/test-nba-total-residual-calibration.ts && node --import tsx scripts/test-nba-margin-residual-calibration.ts && node --import tsx scripts/test-nba-record-calibration-refresh.ts && node --import tsx scripts/test-nba-locked-member-snapshot.ts
       - name: Run mandatory model-change gate and real PostgreSQL proof
         run: npm run verify:model-change

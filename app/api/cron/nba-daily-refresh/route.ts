@@ -64,6 +64,7 @@ import {
 } from "@/lib/services/nba/refreshNbaTeamRatingsService";
 import { refreshNbaLines, refreshNbaLineDates } from "@/lib/services/nba/refreshNbaLinesService";
 import { loadNbaTotalCalibrationContext, persistNbaTotalCalibrationContext } from "@/lib/services/nba/nbaTotalResidualFeedback";
+import { loadNbaMarginCalibrationContext, persistNbaMarginCalibrationContext } from "@/lib/services/nba/nbaMarginResidualFeedback";
 import { fetchNbaTheOddsApiCurrentBoard, nbaTheOddsApiSafeDiagnosticError } from "@/lib/services/nba/nbaTheOddsApiCurrentOdds";
 import { refreshDailyEdgeResponseSnapshot } from "@/lib/services/labResponseSnapshotWriter";
 import { upsertLabResponseSnapshot } from "@/lib/services/labResponseSnapshots";
@@ -544,6 +545,10 @@ export async function GET(request: Request): Promise<Response> {
       await persistNbaTotalCalibrationContext({ client: supabase, context: totalFeedback, writerRunId: runId });
       stepDetails.total_calibration = { release: totalFeedback.head.release, headHash: totalFeedback.head.hash,
         stateAvailableAt: new Date(totalFeedback.state.at * 1000).toISOString(), ...totalFeedback.diagnostics };
+      const marginFeedback = await loadNbaMarginCalibrationContext({ client: supabase, evaluatedAt: new Date().toISOString() });
+      await persistNbaMarginCalibrationContext({ client: supabase, context: marginFeedback, writerRunId: runId });
+      stepDetails.margin_calibration = { release: marginFeedback.head.release, headHash: marginFeedback.head.hash,
+        stateAvailableAt: new Date(marginFeedback.state.at * 1000).toISOString(), ...marginFeedback.diagnostics };
 
       // The date-keyed response snapshot is the readiness boundary for the
       // 3 AM ET member rollover. Current-slate defects remain fail-closed.

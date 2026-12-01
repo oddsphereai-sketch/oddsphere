@@ -126,7 +126,7 @@ export async function testNbaRequestRoster() {
     assert.equal(writes, 0); assert.equal(expirations, 0); assert.equal(network, 0);
     const pipeline = readFileSync(new URL("../lib/services/nba/buildNbaDailyEdgeAdapted.ts", import.meta.url), "utf8");
     assert.match(pipeline, /const rosterRegimeRosterLoader = createNbaRequestRosterLoader\(\)/);
-    assert.match(pipeline, /buildNbaDailyEdgePipeline\(slateDate, \{ rosterRegimeRosterLoader, totalCalibrationContextLoader \}\)/);
+    assert.match(pipeline, /buildNbaDailyEdgePipeline\(slateDate, \{ rosterRegimeRosterLoader, totalCalibrationContextLoader, marginCalibrationContextLoader \}\)/);
     assert.match(pipeline, /NBA_ROLLING_ANALYSIS_CONCURRENCY = 3/);
     console.log(JSON.stringify({ result: "PASS", sameInputTeamPairs: pairs, correctedRosterPairs: corrected,
       sameInputMarketEvaluations: pairs * 3, gradeCounts: counts, completeSourcePaginationSetsPerSevenDates: 1,
