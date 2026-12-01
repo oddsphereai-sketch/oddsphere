@@ -87,6 +87,17 @@ const legacyBytesBeforeR40 = JSON.stringify(rows);
 const legacyAfterR40 = applyNbaLockedMemberSnapshotPrecedence({ games: [r40Dynamic], dbIdByExternalId: map, rows });
 assert.deepEqual(legacyAfterR40.games, restored.games, "R40 keeps the complete original projection, grade and evidence");
 assert.equal(JSON.stringify(rows), legacyBytesBeforeR40, "Total feedback never mutates the public locked payload");
+const r40Stored = structuredClone(locked);
+r40Stored.grounding_audit = { release: "nba_market_marriage_2026_12_01_r42_market_relative_total",
+  total_calibration: { release: "nba_market_relative_total_2026_12_01_r1_publication_state", headHash: "b5b510e980cbb43f6f54eba2f00e74f3e6eafe282c0757306651fba55b0511f1", mean: 229, sigma: 20 } };
+const r41Dynamic = structuredClone(r40Dynamic);
+r41Dynamic.grounding_audit = { release: "nba_market_marriage_2026_12_01_r43_calibrated_total_feedback",
+  total_calibration: { release: "nba_market_relative_total_2026_12_01_r2_calibrated_feedback", mean: 230, sigma: 21 } };
+const r40StoredRows = rows.map(row => ({ ...row, snapshot_json: buildNbaLockedMemberCapture({ gameDto: r40Stored, memberGame: lockedMemberGame }) }));
+const r40StoredBytes = JSON.stringify(r40StoredRows);
+const r41Restored = applyNbaLockedMemberSnapshotPrecedence({ games: [r41Dynamic], dbIdByExternalId: map, rows: r40StoredRows });
+assert.deepEqual(r41Restored.games[0].grounding_audit, r40Stored.grounding_audit, "future feedback cannot reinterpret the original R1 calibration receipt");
+assert.equal(JSON.stringify(r40StoredRows), r40StoredBytes);
 
 const r28Locked=structuredClone(locked);
 r28Locked.intelligence.grade_policy_release="nba_grade_policy_2026_11_04_r28_composed_named_book_opposition";

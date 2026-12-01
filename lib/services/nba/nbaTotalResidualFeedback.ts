@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
-import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeTotalR1.json";
-import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR1.json";
+import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeTotalR2.json";
+import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR2.json";
 import {
   NBA_TOTAL_CALIBRATION_RELEASE, advanceNbaTotalResidualState,
   assertNbaTotalCalibrationHead, assertNbaTotalResidualState,
@@ -30,7 +30,7 @@ const bootstrap = decodeNbaTotalFrozenArtifact<{
   headRelease: string; headHash: string; state: NbaTotalResidualState;
   consumedPredictionIds: number[]; gradeCursor: number; capturedAt: string;
 }>(bootstrapArtifact as FrozenArtifact);
-export const NBA_TOTAL_FEEDBACK_RELEASE = "nba_total_feedback_2026_12_01_r1_incremental_grade_cursor" as const;
+export const NBA_TOTAL_FEEDBACK_RELEASE = "nba_total_feedback_2026_12_01_r2_calibrated_observations" as const;
 export const NBA_TOTAL_FEEDBACK_KEY = `nba::total-calibration-state::${NBA_TOTAL_CALIBRATION_RELEASE}`;
 type Pending = NbaTotalFeedback & { gradeId: number };
 export type NbaTotalFeedbackCheckpoint = {
