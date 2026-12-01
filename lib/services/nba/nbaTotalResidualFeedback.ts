@@ -1,27 +1,35 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
+import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeTotalR1.json";
+import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR1.json";
 import {
   NBA_TOTAL_CALIBRATION_RELEASE, advanceNbaTotalResidualState,
   assertNbaTotalCalibrationHead, assertNbaTotalResidualState,
   type NbaTotalCalibrationHead, type NbaTotalFeedback, type NbaTotalResidualState,
 } from "../../automodel/nba/nbaTotalResidualState";
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-export const NBA_TOTAL_CALIBRATION_HEAD = require("../../automodel/nba/modelArtifacts/nbaMarketRelativeTotalR1.json") as NbaTotalCalibrationHead;
-const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
-  : value !== null && typeof value === "object"
-    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, v]) => [key, canonical(v)]))
-    : value;
-const { hash: parameterHash, ...parameterBody } = NBA_TOTAL_CALIBRATION_HEAD;
-if (createHash("sha256").update(JSON.stringify(canonical(parameterBody))).digest("hex") !== parameterHash) {
-  throw new Error("NBA Total calibration parameter hash mismatch");
+type FrozenArtifact = { encoding: "canonical-json-sha256-v1"; sha256: string; body: string };
+/** Preserve frozen decimal bytes across bundlers; never relax a model checksum. */
+export function decodeNbaTotalFrozenArtifact<T>(artifact: FrozenArtifact): T {
+  if (artifact.encoding !== "canonical-json-sha256-v1" || typeof artifact.body !== "string" ||
+      Buffer.byteLength(artifact.body) > 256 * 1024 || !/^[a-f0-9]{64}$/.test(artifact.sha256) ||
+      createHash("sha256").update(artifact.body).digest("hex") !== artifact.sha256) {
+    throw new Error("NBA Total frozen artifact hash mismatch");
+  }
+  return JSON.parse(artifact.body) as T;
 }
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const bootstrap = require("../../automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR1.json") as {
+// A JSON numeric literal can be rounded while Turbopack compiles it. Frozen
+// canonical JSON is a string so parsing, hashing and runtime values stay exact.
+const parameters = parametersArtifact as FrozenArtifact;
+export const NBA_TOTAL_CALIBRATION_HEAD = {
+  ...decodeNbaTotalFrozenArtifact<Omit<NbaTotalCalibrationHead, "hash">>(parameters), hash: parameters.sha256,
+};
+assertNbaTotalCalibrationHead(NBA_TOTAL_CALIBRATION_HEAD);
+const bootstrap = decodeNbaTotalFrozenArtifact<{
   headRelease: string; headHash: string; state: NbaTotalResidualState;
   consumedPredictionIds: number[]; gradeCursor: number; capturedAt: string;
-};
+}>(bootstrapArtifact as FrozenArtifact);
 export const NBA_TOTAL_FEEDBACK_RELEASE = "nba_total_feedback_2026_12_01_r1_incremental_grade_cursor" as const;
 export const NBA_TOTAL_FEEDBACK_KEY = `nba::total-calibration-state::${NBA_TOTAL_CALIBRATION_RELEASE}`;
 type Pending = NbaTotalFeedback & { gradeId: number };

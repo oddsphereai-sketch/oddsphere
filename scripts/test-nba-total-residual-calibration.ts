@@ -2,12 +2,20 @@ import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { advanceNbaTotalResidualState, predictNbaCalibratedTotal, NBA_TOTAL_CALIBRATION_RELEASE } from "../lib/automodel/nba/nbaTotalResidualState";
 import { loadNbaTotalCalibrationContext, persistNbaTotalCalibrationContext, NBA_TOTAL_CALIBRATION_HEAD as head,
-  encodeNbaConsumedPredictionIds, decodeNbaConsumedPredictionIds } from "../lib/services/nba/nbaTotalResidualFeedback";
+  encodeNbaConsumedPredictionIds, decodeNbaConsumedPredictionIds, decodeNbaTotalFrozenArtifact } from "../lib/services/nba/nbaTotalResidualFeedback";
 import { selectNbaTotalCalibrationReference } from "../lib/services/nba/nbaTotalCalibrationReference";
 import { buildNbaProfessionalCandidate } from "../lib/services/nba/nbaProfessionalCandidate";
 import { NBA_PROFESSIONAL_MODEL_ARTIFACT as artifact } from "../lib/automodel/nba/nbaProfessionalRuntimeArtifacts";
 import type { NbaReaderPriceRow } from "../lib/services/nba/nbaProfessionalMarketReader";
 import frozen from "./fixtures/nba/total-calibration-r1.json";
+import encodedHead from "../lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotalR1.json";
+
+const encoded = { ...encodedHead, encoding: "canonical-json-sha256-v1" as const };
+const decoded = decodeNbaTotalFrozenArtifact<Omit<typeof head, "hash">>(encoded);
+assert.equal(decoded.betaVariance, 0.23029631473408554, "the original floating-point value survives artifact transport");
+assert.deepEqual(JSON.parse(JSON.stringify(decoded)), decoded);
+assert.throws(() => decodeNbaTotalFrozenArtifact({ ...encoded, body: encoded.body.replace("0.23029631473408554", "0.23029631473408552") }), /hash mismatch/);
+assert.throws(() => decodeNbaTotalFrozenArtifact({ ...encoded, sha256: "0".repeat(64) }), /hash mismatch/);
 
 assert.equal(frozen.headHash, head.hash);
 assert.equal(frozen.rows.length, 45);
