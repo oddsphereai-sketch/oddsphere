@@ -80,7 +80,15 @@ controls and publication-clock/locked-card proof passed, TypeScript passed,
 affected-file lint passed (four pre-existing unused-variable warnings), default
 Next production build passed with the local font fixture. Repository-wide lint
 also ran and reports1,380existing errors/334warnings outside this scoped change;
-no changed-file lint error was introduced. The full model-change suite and hosted
-checks must finish before merge. The separately declared CBB Total C56 failed
+no changed-file lint error was introduced. The full `verify:model-change` suite
+including its post-checks passed. Actual PostgreSQL proof is not claimed locally
+(the local URL is unset); the hosted proof and hosted build must finish before
+merge. Clean integration safety passed against maina1fff622, with no uncommitted
+file overlap. Read-only branch protection confirms strict up-to-date branches,
+required current-main-ancestor(app15368), and enforced administrators. The stale
+held PR1150 roster hunk was reviewed: the corrected R125 preparation/cutoff
+implementation already on main stays intact; this branch changes only its
+writer release and availability option. PR1150 is not being merged or used to
+restore its superseded R122 behavior. The separately declared CBB Total C56 failed
 its177-case screen93–84→91–86, with worse proper scores; it remains closed and
 is not part of this runtime release.
