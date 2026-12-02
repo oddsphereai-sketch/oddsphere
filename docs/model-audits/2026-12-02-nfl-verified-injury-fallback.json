@@ -1,0 +1,2256 @@
+{
+  "status": "offline-qualified-input-repair; production adoption pending",
+  "base": "a1fff622071ae71f23e5c91524ba5c7c7c8d3d8e",
+  "candidate": "verified injury fallback R1",
+  "sourceCapturedAt": "2026-12-02T16:22:10.627+00:00",
+  "sourceRows": [
+    {
+      "id": "8009a79b-7eaf-4ce0-88fc-d5ca94fe9af2",
+      "providerGameId": "1392395",
+      "payloadSha256": "40d5df9bb72f276d6ef827057b2e422a41ce9be865b0c0d9bc1a9a6abd77ea59"
+    },
+    {
+      "id": "49626f5f-2388-409e-a85d-06f366082109",
+      "providerGameId": "1392396",
+      "payloadSha256": "383752f30e5cfd8ecbd54eb8bbeac17e500c66d8899f4c30b8c096cdcd5859e9"
+    },
+    {
+      "id": "1d250b52-fd74-4ee5-aeee-5fae42d32f89",
+      "providerGameId": "1392398",
+      "payloadSha256": "7f58980626f30b8308ffc0d911516014f1028aacc60c4482ad8e9bcba0659979"
+    },
+    {
+      "id": "d49bc1bc-909c-48f7-9044-760030378fdc",
+      "providerGameId": "1392397",
+      "payloadSha256": "e35dcdb21959ee4d06e33d67e922bef4c6518142dca095f5eeb326e3203c7a1c"
+    },
+    {
+      "id": "00b813ab-0ae2-4034-9a9c-97b1dc452dee",
+      "providerGameId": "1392401",
+      "payloadSha256": "3f041b5d32661dc53102ddb5b1305a5c5857122f4bceef6e075fe15f96ec34eb"
+    },
+    {
+      "id": "8327ea6b-6445-4fb5-81ed-fcbdec594035",
+      "providerGameId": "1392400",
+      "payloadSha256": "dd7549900aaeb32d87712093ffb1a4ad89cbfec7d5c5da6ab16eab7f5311654f"
+    },
+    {
+      "id": "46a8f7b4-63dd-4ebf-980c-67e2bde0d954",
+      "providerGameId": "1392402",
+      "payloadSha256": "1b3cb88dbc456be0c8996d64b6b66fd01d2507cb50fe0793beb5be85842907c1"
+    },
+    {
+      "id": "f0eb0f86-c52c-4ce4-bf61-eb305463625c",
+      "providerGameId": "1392399",
+      "payloadSha256": "f24582489bf50a3e2b4d7ec5dfa232d01747a44e93897d155df48344198de282"
+    },
+    {
+      "id": "5cac1c57-e0d9-42d7-8f26-307a588a9cd9",
+      "providerGameId": "1392403",
+      "payloadSha256": "c3a92f38b94148ba0a8da63a3f38d3eff47dd6ee768a0983440a995585d00c40"
+    },
+    {
+      "id": "7e61f464-1a9c-427d-a4de-f0b25a6e8c92",
+      "providerGameId": "1392404",
+      "payloadSha256": "31d7e609f5f0026c389663cc5bf4fefb4252f825209bbdb984646fc957af5ec2"
+    },
+    {
+      "id": "04a7a3cc-7d9b-4f99-9d82-ee5ffb53f843",
+      "providerGameId": "1392405",
+      "payloadSha256": "e873feb002ecfcfc98e219b2f62f8c8882c75bd451dd3c3967327ccfd9477938"
+    },
+    {
+      "id": "024c7da7-54f6-4a9c-bd5d-b0e35d4e5b71",
+      "providerGameId": "1392406",
+      "payloadSha256": "bccf2c52a341255ac03a3516375360f20d79c8b400ca75babb2e294a49bba87b"
+    },
+    {
+      "id": "b633a657-b56b-4beb-8869-ed6b23d0dc60",
+      "providerGameId": "1392407",
+      "payloadSha256": "0172ce15e48f88c67f9f03a8a6f2dbddd6b03e1b33662248751c459b77237f8f"
+    },
+    {
+      "id": "0886c1c8-987b-4811-b72d-bcaf698b3997",
+      "providerGameId": "1392408",
+      "payloadSha256": "fcfe6c27ff731ea9ea2dff7e2d5f1d64d4d59415c8e9da47242bd139ef73f5f2"
+    }
+  ],
+  "paidSource": {
+    "requests": 5,
+    "rows": 495,
+    "completedAt": "2026-12-02T16:20:21.680Z",
+    "rawSha256": [
+      "94735fb6b988a5bbda2bb60c3637e17b37788da5ccc09d536e21245d4831e8f8",
+      "dab9376af3a512cfc5f6679f049f58946372dc7e78e169a88baf843a0a63df36",
+      "2528396f492bac9e110000b685c9e72a18d36d0ffb298a999a588061b8e3e7fd",
+      "41daa7a80ad0655d729ddfc00abbd1dc9e19a04af699c8899a16357ce19a436c",
+      "8011ee6b038ac25051626226df2f9d82421d55a99a0c018571ed36d842e923b0"
+    ]
+  },
+  "before": {
+    "moneyline": {
+      "Lean": 1,
+      "No Play": 5
+    },
+    "spread": {
+      "Lean": 5,
+      "Watchlist": 1
+    },
+    "total": {
+      "No Play": 1,
+      "Lean": 4,
+      "Best Angle": 1
+    }
+  },
+  "after": {
+    "moneyline": {
+      "Lean": 2,
+      "No Play": 12
+    },
+    "spread": {
+      "Lean": 7,
+      "Watchlist": 6,
+      "No Play": 1
+    },
+    "total": {
+      "No Play": 3,
+      "Lean": 10,
+      "Best Angle": 1
+    }
+  },
+  "previouslyPricedTupleCount": 18,
+  "originalSourceCount": 14,
+  "recoveredGames": 8,
+  "restoredMarkets": 24,
+  "additionalActionables": 9,
+  "actionablePromotions": 9,
+  "actionableDemotions": 0,
+  "newBestAngles": 0,
+  "maxOriginalTupleNumericError": 6.38378239159465e-16,
+  "rows": [
+    {
+      "id": "1392395",
+      "game": "KC@LAR",
+      "recovered": false,
+      "baselineMaxError": 5.551115123125783e-16,
+      "before": [
+        {
+          "market": "moneyline",
+          "side": "LAR",
+          "grade": "Lean",
+          "p": 0.6083037429393019,
+          "push": null,
+          "quote": {
+            "line": null,
+            "price": 117,
+            "observedAt": "2026-12-02T15:51:03.111Z",
+            "sportsbook": "betrivers"
+          },
+          "ev": 0.3200191221782851
+        },
+        {
+          "market": "spread",
+          "side": "LAR",
+          "grade": "Lean",
+          "p": 0.6794126402199638,
+          "push": 0,
+          "quote": {
+            "line": 2.5,
+            "price": -105,
+            "observedAt": "2026-12-02T15:51:03.111Z",
+            "sportsbook": "betrivers"
+          },
+          "ev": 0.32647229757231033
+        },
+        {
+          "market": "total",
+          "side": "Under 43",
+          "grade": "No Play",
+          "p": 0.5088047585177553,
+          "push": 0.027574081694771515,
+          "quote": {
+            "line": 43,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.331Z",
+            "sportsbook": "fanatics"
+          },
+          "ev": -0.027855588729440977
+        }
+      ],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "LAR",
+          "grade": "Lean",
+          "p": 0.6083037429393017,
+          "push": null,
+          "quote": {
+            "sportsbook": "betrivers",
+            "line": null,
+            "price": 117,
+            "observedAt": "2026-12-02T15:51:03.111Z"
+          },
+          "ev": 0.32001912217828454
+        },
+        {
+          "market": "spread",
+          "side": "LAR",
+          "grade": "Lean",
+          "p": 0.6794126402199641,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betrivers",
+            "line": 2.5,
+            "price": -105,
+            "observedAt": "2026-12-02T15:51:03.111Z"
+          },
+          "ev": 0.3264722975723108
+        },
+        {
+          "market": "total",
+          "side": "Under 43",
+          "grade": "No Play",
+          "p": 0.5088047585177551,
+          "push": 0.027574081694771515,
+          "quote": {
+            "sportsbook": "fanatics",
+            "line": 43,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.331Z"
+          },
+          "ev": -0.02785558872944141
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Patrick Mahomes",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Matthew Stafford",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Patrick Mahomes",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Matthew Stafford",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        19.938164929453198,
+        23.75194005359109
+      ],
+      "scoreAfter": [
+        19.938164929453205,
+        23.751940053591095
+      ]
+    },
+    {
+      "id": "1392396",
+      "game": "DET@ATL",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "DET",
+          "grade": "No Play",
+          "p": 0.6307093789310305,
+          "push": null,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": null,
+            "price": -250,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": -0.11700686949655725
+        },
+        {
+          "market": "spread",
+          "side": "ATL",
+          "grade": "Watchlist",
+          "p": 0.5272289945680738,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 5.5,
+            "price": -108,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.01540398953851252
+        },
+        {
+          "market": "total",
+          "side": "Under 54.5",
+          "grade": "Lean",
+          "p": 0.6192551240912945,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 54.5,
+            "price": -108,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.19263949824990045
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Jared Goff",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Michael Penix Jr.",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Jared Goff",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Michael Penix Jr.",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 1
+      },
+      "scoreBefore": [
+        26.22365273788729,
+        21.467347632299965
+      ],
+      "scoreAfter": [
+        27.069203349845516,
+        22.460880173736236
+      ]
+    },
+    {
+      "id": "1392398",
+      "game": "CIN@CLE",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "CIN",
+          "grade": "No Play",
+          "p": 0.6244290402463937,
+          "push": null,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": null,
+            "price": -296,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": -0.16461520291360845
+        },
+        {
+          "market": "spread",
+          "side": "CLE",
+          "grade": "Watchlist",
+          "p": 0.5345749636109088,
+          "push": 0,
+          "quote": {
+            "sportsbook": "fanatics",
+            "line": 6.5,
+            "price": -105,
+            "observedAt": "2026-12-02T15:51:03.331Z"
+          },
+          "ev": 0.04369397657367913
+        },
+        {
+          "market": "total",
+          "side": "Under 42.5",
+          "grade": "Lean",
+          "p": 0.5656057618740546,
+          "push": 0,
+          "quote": {
+            "sportsbook": "fanduel",
+            "line": 42.5,
+            "price": -105,
+            "observedAt": "2026-12-02T15:51:01.619Z"
+          },
+          "ev": 0.10427791603982095
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Joe Burrow",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Shedeur Sanders",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Joe Burrow",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Shedeur Sanders",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 1
+      },
+      "scoreBefore": [
+        23.771055412342147,
+        17.90823099141841
+      ],
+      "scoreAfter": [
+        23.091980443686417,
+        18.003815399376023
+      ]
+    },
+    {
+      "id": "1392397",
+      "game": "JAX@CHI",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "CHI",
+          "grade": "No Play",
+          "p": 0.5808513286159193,
+          "push": null,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": null,
+            "price": -184,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": -0.10346860148412462
+        },
+        {
+          "market": "spread",
+          "side": "JAX",
+          "grade": "Watchlist",
+          "p": 0.519492812127943,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betrivers",
+            "line": 3.5,
+            "price": -109,
+            "observedAt": "2026-12-02T15:51:03.111Z"
+          },
+          "ev": -0.003908277662935056
+        },
+        {
+          "market": "total",
+          "side": "Over 46",
+          "grade": "No Play",
+          "p": 0.5230770887199097,
+          "push": 0.024762858355669798,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 46,
+            "price": -108,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.007224289943366296
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Trevor Lawrence",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Caleb Williams",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Trevor Lawrence",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Caleb Williams",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        23.21017818249267,
+        25.945985725995712
+      ],
+      "scoreAfter": [
+        22.692223020697057,
+        25.48952239570631
+      ]
+    },
+    {
+      "id": "1392401",
+      "game": "SF@NYG",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "SF",
+          "grade": "No Play",
+          "p": 0.624875812924395,
+          "push": null,
+          "quote": {
+            "sportsbook": "betrivers",
+            "line": null,
+            "price": -278,
+            "observedAt": "2026-12-02T15:51:03.111Z"
+          },
+          "ev": -0.1503487148006428
+        },
+        {
+          "market": "spread",
+          "side": "NYG",
+          "grade": "Watchlist",
+          "p": 0.555680544708322,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 6.5,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.060844676261341935
+        },
+        {
+          "market": "total",
+          "side": "Over 45.5",
+          "grade": "Lean",
+          "p": 0.6272752215705535,
+          "push": 0,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": 45.5,
+            "price": -115,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": 0.17273193597973047
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "player_aware_availability_regime",
+        "reason": "verified_quarterback_replacement_requires_player_aware_state",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": true,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": "2026-12-01T05:06:09.748Z",
+        "quarterbackRegime": {
+          "away": {
+            "displaced": {
+              "name": "Brock Purdy",
+              "depth": "1",
+              "playerId": "27",
+              "position": "QB",
+              "depthRank": 1,
+              "injuryStatus": "O",
+              "explicitStarter": false
+            },
+            "replacement": {
+              "name": "Mac Jones",
+              "depth": "2",
+              "playerId": "48",
+              "position": "QB",
+              "depthRank": 2,
+              "injuryStatus": null,
+              "explicitStarter": false
+            },
+            "observedAt": "2026-12-01T05:06:09.748Z"
+          },
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "player_aware_availability_regime",
+        "reason": "verified_quarterback_replacement_requires_player_aware_state",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": true,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": "2026-12-01T05:06:09.748Z",
+        "quarterbackRegime": {
+          "away": {
+            "displaced": {
+              "name": "Brock Purdy",
+              "depth": "1",
+              "playerId": "27",
+              "position": "QB",
+              "depthRank": 1,
+              "injuryStatus": "O",
+              "explicitStarter": false
+            },
+            "replacement": {
+              "name": "Mac Jones",
+              "depth": "2",
+              "playerId": "48",
+              "position": "QB",
+              "depthRank": 2,
+              "injuryStatus": null,
+              "explicitStarter": false
+            },
+            "observedAt": "2026-12-01T05:06:09.748Z"
+          },
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Mac Jones",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "J.J. McCarthy",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Mac Jones",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "J.J. McCarthy",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        27.54883900000001,
+        23.544755000000006
+      ],
+      "scoreAfter": [
+        27.71513792182094,
+        23.37845607817902
+      ]
+    },
+    {
+      "id": "1392400",
+      "game": "GB@NO",
+      "recovered": false,
+      "baselineMaxError": 6.38378239159465e-16,
+      "before": [
+        {
+          "market": "moneyline",
+          "side": "GB",
+          "grade": "No Play",
+          "p": 0.637522457513371,
+          "push": null,
+          "quote": {
+            "line": null,
+            "price": -300,
+            "observedAt": "2026-12-02T15:51:03.516Z",
+            "sportsbook": "betmgm"
+          },
+          "ev": -0.14997005664883867
+        },
+        {
+          "market": "spread",
+          "side": "NO",
+          "grade": "Lean",
+          "p": 0.5891024854499896,
+          "push": 0.03213850239477628,
+          "quote": {
+            "line": 7,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.111Z",
+            "sportsbook": "betrivers"
+          },
+          "ev": 0.12064412876044119
+        },
+        {
+          "market": "total",
+          "side": "Under 43.5",
+          "grade": "Lean",
+          "p": 0.5901753699250798,
+          "push": 0,
+          "quote": {
+            "line": 43.5,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.516Z",
+            "sportsbook": "betmgm"
+          },
+          "ev": 0.1266984334933341
+        }
+      ],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "GB",
+          "grade": "No Play",
+          "p": 0.637522457513371,
+          "push": null,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": null,
+            "price": -300,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": -0.14997005664883867
+        },
+        {
+          "market": "spread",
+          "side": "NO",
+          "grade": "Lean",
+          "p": 0.5891024854499899,
+          "push": 0.032138502394776294,
+          "quote": {
+            "sportsbook": "betrivers",
+            "line": 7,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.111Z"
+          },
+          "ev": 0.12064412876044182
+        },
+        {
+          "market": "total",
+          "side": "Under 43.5",
+          "grade": "Lean",
+          "p": 0.59017536992508,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 43.5,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.12669843349333454
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Jordan Love",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Tyler Shough",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Jordan Love",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Tyler Shough",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        22.821020232606603,
+        18.27689507383789
+      ],
+      "scoreAfter": [
+        22.821020232606607,
+        18.2768950738379
+      ]
+    },
+    {
+      "id": "1392402",
+      "game": "LAC@TB",
+      "recovered": false,
+      "baselineMaxError": 2.220446049250313e-16,
+      "before": [
+        {
+          "market": "moneyline",
+          "side": "TB",
+          "grade": "No Play",
+          "p": 0.8178105511688257,
+          "push": null,
+          "quote": {
+            "line": null,
+            "price": -325,
+            "observedAt": "2026-12-02T15:51:03.516Z",
+            "sportsbook": "betmgm"
+          },
+          "ev": 0.06944456691307982
+        },
+        {
+          "market": "spread",
+          "side": "TB",
+          "grade": "Lean",
+          "p": 0.6526983986324102,
+          "push": 0.026746781570916162,
+          "quote": {
+            "line": -7,
+            "price": -109,
+            "observedAt": "2026-12-02T15:51:02.802Z",
+            "sportsbook": "caesars"
+          },
+          "ev": 0.24477733919195277
+        },
+        {
+          "market": "total",
+          "side": "Over 40.5",
+          "grade": "Lean",
+          "p": 0.572986316195482,
+          "push": 0,
+          "quote": {
+            "line": 40.5,
+            "price": -109,
+            "observedAt": "2026-12-02T15:51:02.802Z",
+            "sportsbook": "caesars"
+          },
+          "ev": 0.09866183564087838
+        }
+      ],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "TB",
+          "grade": "No Play",
+          "p": 0.8178105511688257,
+          "push": null,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": null,
+            "price": -325,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.06944456691307982
+        },
+        {
+          "market": "spread",
+          "side": "TB",
+          "grade": "Lean",
+          "p": 0.6526983986324102,
+          "push": 0.02674678157091615,
+          "quote": {
+            "sportsbook": "caesars",
+            "line": -7,
+            "price": -109,
+            "observedAt": "2026-12-02T15:51:02.802Z"
+          },
+          "ev": 0.24477733919195277
+        },
+        {
+          "market": "total",
+          "side": "Over 40.5",
+          "grade": "Lean",
+          "p": 0.5729863161954821,
+          "push": 0,
+          "quote": {
+            "sportsbook": "caesars",
+            "line": 40.5,
+            "price": -109,
+            "observedAt": "2026-12-02T15:51:02.802Z"
+          },
+          "ev": 0.0986618356408786
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "player_aware_availability_regime",
+        "reason": "verified_quarterback_replacement_requires_player_aware_state",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": true,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": "2026-12-01T05:06:09.748Z",
+        "quarterbackRegime": {
+          "away": {
+            "displaced": {
+              "name": "Justin Herbert",
+              "depth": "1",
+              "playerId": "45",
+              "position": "QB",
+              "depthRank": 1,
+              "injuryStatus": "O",
+              "explicitStarter": false
+            },
+            "replacement": {
+              "name": "DJ Uiagalelei",
+              "depth": "2",
+              "playerId": "13873927",
+              "position": "QB",
+              "depthRank": 2,
+              "injuryStatus": null,
+              "explicitStarter": false
+            },
+            "observedAt": "2026-12-01T05:06:09.748Z"
+          },
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "player_aware_availability_regime",
+        "reason": "verified_quarterback_replacement_requires_player_aware_state",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": true,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": "2026-12-01T05:06:09.748Z",
+        "quarterbackRegime": {
+          "away": {
+            "displaced": {
+              "name": "Justin Herbert",
+              "depth": "1",
+              "playerId": "45",
+              "position": "QB",
+              "depthRank": 1,
+              "injuryStatus": "O",
+              "explicitStarter": false
+            },
+            "replacement": {
+              "name": "DJ Uiagalelei",
+              "depth": "2",
+              "playerId": "13873927",
+              "position": "QB",
+              "depthRank": 2,
+              "injuryStatus": null,
+              "explicitStarter": false
+            },
+            "observedAt": "2026-12-01T05:06:09.748Z"
+          },
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "DJ Uiagalelei",
+          "historyMatched": true,
+          "historySource": "current_season_completed_games",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Baker Mayfield",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "DJ Uiagalelei",
+          "historyMatched": true,
+          "historySource": "current_season_completed_games",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Baker Mayfield",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 1
+      },
+      "scoreBefore": [
+        15.755827584998034,
+        28.333102415001935
+      ],
+      "scoreAfter": [
+        15.755827584998034,
+        28.333102415001935
+      ]
+    },
+    {
+      "id": "1392399",
+      "game": "WSH@TEN",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "WSH",
+          "grade": "No Play",
+          "p": 0.5708617066385699,
+          "push": null,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": null,
+            "price": -221,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": -0.1708298288190907
+        },
+        {
+          "market": "spread",
+          "side": "TEN",
+          "grade": "Lean",
+          "p": 0.5732264299730307,
+          "push": 0,
+          "quote": {
+            "sportsbook": "caesars",
+            "line": 4.5,
+            "price": -106,
+            "observedAt": "2026-12-02T15:51:02.802Z"
+          },
+          "ev": 0.1140060808909843
+        },
+        {
+          "market": "total",
+          "side": "Under 45.5",
+          "grade": "Lean",
+          "p": 0.5412791440077809,
+          "push": 0,
+          "quote": {
+            "sportsbook": "fanduel",
+            "line": 45.5,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:01.619Z"
+          },
+          "ev": 0.03335109310576345
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Jayden Daniels",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Cam Ward",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Jayden Daniels",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Cam Ward",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        25.50390706734753,
+        22.48351810241579
+      ],
+      "scoreAfter": [
+        24.157235219975366,
+        21.755648655793916
+      ]
+    },
+    {
+      "id": "1392403",
+      "game": "MIA@DEN",
+      "recovered": false,
+      "baselineMaxError": 2.220446049250313e-16,
+      "before": [
+        {
+          "market": "moneyline",
+          "side": "DEN",
+          "grade": "No Play",
+          "p": 0.8310504762197554,
+          "push": null,
+          "quote": {
+            "line": null,
+            "price": -1430,
+            "observedAt": "2026-12-02T15:51:03.111Z",
+            "sportsbook": "betrivers"
+          },
+          "ev": -0.11083410586277923
+        },
+        {
+          "market": "spread",
+          "side": "MIA",
+          "grade": "Watchlist",
+          "p": 0.5601326001930882,
+          "push": 0,
+          "quote": {
+            "line": 16.5,
+            "price": -106,
+            "observedAt": "2026-12-02T15:51:01.619Z",
+            "sportsbook": "fanduel"
+          },
+          "ev": 0.08855958150732235
+        },
+        {
+          "market": "total",
+          "side": "Over 36.5",
+          "grade": "Lean",
+          "p": 0.5890536093713726,
+          "push": 0,
+          "quote": {
+            "line": 36.5,
+            "price": -102,
+            "observedAt": "2026-12-02T15:51:01.081Z",
+            "sportsbook": "draftkings"
+          },
+          "ev": 0.1665571479707575
+        }
+      ],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "DEN",
+          "grade": "No Play",
+          "p": 0.8310504762197554,
+          "push": null,
+          "quote": {
+            "sportsbook": "betrivers",
+            "line": null,
+            "price": -1430,
+            "observedAt": "2026-12-02T15:51:03.111Z"
+          },
+          "ev": -0.11083410586277923
+        },
+        {
+          "market": "spread",
+          "side": "MIA",
+          "grade": "Watchlist",
+          "p": 0.5601326001930883,
+          "push": 0,
+          "quote": {
+            "sportsbook": "fanduel",
+            "line": 16.5,
+            "price": -106,
+            "observedAt": "2026-12-02T15:51:01.619Z"
+          },
+          "ev": 0.08855958150732257
+        },
+        {
+          "market": "total",
+          "side": "Over 36.5",
+          "grade": "Lean",
+          "p": 0.5890536093713726,
+          "push": 0,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": 36.5,
+            "price": -102,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": 0.1665571479707575
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Kyle McCord",
+          "historyMatched": true,
+          "historySource": "current_season_completed_games",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Bo Nix",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Kyle McCord",
+          "historyMatched": true,
+          "historySource": "current_season_completed_games",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Bo Nix",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 1
+      },
+      "scoreBefore": [
+        13.37088299329227,
+        27.093638387957668
+      ],
+      "scoreAfter": [
+        13.370882993292264,
+        27.093638387957668
+      ]
+    },
+    {
+      "id": "1392404",
+      "game": "PHI@ARI",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "PHI",
+          "grade": "No Play",
+          "p": 0.6276463829849069,
+          "push": null,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": null,
+            "price": -204,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": -0.06468382143425633
+        },
+        {
+          "market": "spread",
+          "side": "ARI",
+          "grade": "No Play",
+          "p": 0.5060440268688701,
+          "push": 0,
+          "quote": {
+            "sportsbook": "caesars",
+            "line": 4.5,
+            "price": -108,
+            "observedAt": "2026-12-02T15:51:02.802Z"
+          },
+          "ev": -0.025396688993287286
+        },
+        {
+          "market": "total",
+          "side": "Under 38",
+          "grade": "No Play",
+          "p": 0.5060759822018479,
+          "push": 0.02572646783957556,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 38,
+            "price": -108,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": -0.024683361585971696
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "player_aware_availability_regime",
+        "reason": "verified_quarterback_replacement_requires_player_aware_state",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": true
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": "2026-12-01T05:06:09.748Z",
+        "quarterbackRegime": {
+          "away": null,
+          "home": {
+            "displaced": {
+              "name": "Carson Beck",
+              "depth": "1",
+              "playerId": "33934043",
+              "position": "QB",
+              "depthRank": 1,
+              "injuryStatus": "O",
+              "explicitStarter": false
+            },
+            "replacement": {
+              "name": "Kedon Slovis",
+              "depth": "2",
+              "playerId": "279144",
+              "position": "QB",
+              "depthRank": 2,
+              "injuryStatus": null,
+              "explicitStarter": false
+            },
+            "observedAt": "2026-12-01T05:06:09.748Z"
+          }
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "player_aware_availability_regime",
+        "reason": "verified_quarterback_replacement_requires_player_aware_state",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": true
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": "2026-12-01T05:06:09.748Z",
+        "quarterbackRegime": {
+          "away": null,
+          "home": {
+            "displaced": {
+              "name": "Carson Beck",
+              "depth": "1",
+              "playerId": "33934043",
+              "position": "QB",
+              "depthRank": 1,
+              "injuryStatus": "O",
+              "explicitStarter": false
+            },
+            "replacement": {
+              "name": "Kedon Slovis",
+              "depth": "2",
+              "playerId": "279144",
+              "position": "QB",
+              "depthRank": 2,
+              "injuryStatus": null,
+              "explicitStarter": false
+            },
+            "observedAt": "2026-12-01T05:06:09.748Z"
+          }
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Joe Milton",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Kedon Slovis",
+          "historyMatched": true,
+          "historySource": "current_season_completed_games",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Joe Milton",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Kedon Slovis",
+          "historyMatched": true,
+          "historySource": "current_season_completed_games",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        21.85660377360522,
+        16.590925773605218
+      ],
+      "scoreAfter": [
+        21.593618714576827,
+        16.96213526356513
+      ]
+    },
+    {
+      "id": "1392405",
+      "game": "CAR@MIN",
+      "recovered": false,
+      "baselineMaxError": 4.718447854656915e-16,
+      "before": [
+        {
+          "market": "moneyline",
+          "side": "MIN",
+          "grade": "No Play",
+          "p": 0.5936067078384678,
+          "push": null,
+          "quote": {
+            "line": null,
+            "price": -269,
+            "observedAt": "2026-12-02T15:51:01.081Z",
+            "sportsbook": "draftkings"
+          },
+          "ev": -0.1857216535598713
+        },
+        {
+          "market": "spread",
+          "side": "CAR",
+          "grade": "Lean",
+          "p": 0.5674143283888423,
+          "push": 0,
+          "quote": {
+            "line": 6.5,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.516Z",
+            "sportsbook": "betmgm"
+          },
+          "ev": 0.08324553601506257
+        },
+        {
+          "market": "total",
+          "side": "Over 44",
+          "grade": "Lean",
+          "p": 0.5461336237367815,
+          "push": 0.02304583058830746,
+          "quote": {
+            "line": 44,
+            "price": -108,
+            "observedAt": "2026-12-02T15:51:03.516Z",
+            "sportsbook": "betmgm"
+          },
+          "ev": 0.0506188335442109
+        }
+      ],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "MIN",
+          "grade": "No Play",
+          "p": 0.5936067078384675,
+          "push": null,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": null,
+            "price": -269,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": -0.18572165355987177
+        },
+        {
+          "market": "spread",
+          "side": "CAR",
+          "grade": "Lean",
+          "p": 0.5674143283888422,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 6.5,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.08324553601506235
+        },
+        {
+          "market": "total",
+          "side": "Over 44",
+          "grade": "Lean",
+          "p": 0.5461336237367814,
+          "push": 0.023045830588307455,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 44,
+            "price": -108,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.050618833544210685
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Bryce Young",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Kirk Cousins",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Bryce Young",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Kirk Cousins",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        20.96617304643779,
+        24.885926582601407
+      ],
+      "scoreAfter": [
+        20.966173046437774,
+        24.8859265826014
+      ]
+    },
+    {
+      "id": "1392406",
+      "game": "BUF@NE",
+      "recovered": false,
+      "baselineMaxError": 2.220446049250313e-16,
+      "before": [
+        {
+          "market": "moneyline",
+          "side": "BUF",
+          "grade": "No Play",
+          "p": 0.6350979389836933,
+          "push": null,
+          "quote": {
+            "line": null,
+            "price": -500,
+            "observedAt": "2026-12-02T15:51:03.516Z",
+            "sportsbook": "betmgm"
+          },
+          "ev": -0.23788247321956807
+        },
+        {
+          "market": "spread",
+          "side": "NE",
+          "grade": "Lean",
+          "p": 0.6330423889622653,
+          "push": 0,
+          "quote": {
+            "line": 9.5,
+            "price": -104,
+            "observedAt": "2026-12-02T15:51:01.619Z",
+            "sportsbook": "fanduel"
+          },
+          "ev": 0.2417369937336742
+        },
+        {
+          "market": "total",
+          "side": "Over 43.5",
+          "grade": "Best Angle",
+          "p": 0.644519324403221,
+          "push": 0,
+          "quote": {
+            "line": 43.5,
+            "price": 100,
+            "observedAt": "2026-12-02T15:51:01.619Z",
+            "sportsbook": "fanduel"
+          },
+          "ev": 0.28903864880644203
+        }
+      ],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "BUF",
+          "grade": "No Play",
+          "p": 0.6350979389836934,
+          "push": null,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": null,
+            "price": -500,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": -0.23788247321956793
+        },
+        {
+          "market": "spread",
+          "side": "NE",
+          "grade": "Lean",
+          "p": 0.6330423889622654,
+          "push": 0,
+          "quote": {
+            "sportsbook": "fanduel",
+            "line": 9.5,
+            "price": -104,
+            "observedAt": "2026-12-02T15:51:01.619Z"
+          },
+          "ev": 0.2417369937336744
+        },
+        {
+          "market": "total",
+          "side": "Over 43.5",
+          "grade": "Best Angle",
+          "p": 0.644519324403221,
+          "push": 0,
+          "quote": {
+            "sportsbook": "fanduel",
+            "line": 43.5,
+            "price": 100,
+            "observedAt": "2026-12-02T15:51:01.619Z"
+          },
+          "ev": 0.28903864880644203
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Josh Allen",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Tommy DeVito",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Josh Allen",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Tommy DeVito",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        27.189888886258913,
+        22.478978283317616
+      ],
+      "scoreAfter": [
+        27.189888886258927,
+        22.47897828331763
+      ]
+    },
+    {
+      "id": "1392407",
+      "game": "HOU@PIT",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "PIT",
+          "grade": "Lean",
+          "p": 0.6134549075028592,
+          "push": null,
+          "quote": {
+            "sportsbook": "caesars",
+            "line": null,
+            "price": 119,
+            "observedAt": "2026-12-02T15:51:02.802Z"
+          },
+          "ev": 0.34346624743126175
+        },
+        {
+          "market": "spread",
+          "side": "PIT",
+          "grade": "Lean",
+          "p": 0.6635307160444229,
+          "push": 0,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": 2.5,
+            "price": -105,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": 0.29546473132482565
+        },
+        {
+          "market": "total",
+          "side": "Over 39.5",
+          "grade": "Lean",
+          "p": 0.5864887765880742,
+          "push": 0,
+          "quote": {
+            "sportsbook": "draftkings",
+            "line": 39.5,
+            "price": -103,
+            "observedAt": "2026-12-02T15:51:01.081Z"
+          },
+          "ev": 0.15589535579979674
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "C.J. Stroud",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Mason Rudolph",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "C.J. Stroud",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Mason Rudolph",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 1
+      },
+      "scoreBefore": [
+        20.3540250263988,
+        23.732430748136146
+      ],
+      "scoreAfter": [
+        20.051295198882745,
+        23.72950046685388
+      ]
+    },
+    {
+      "id": "1392408",
+      "game": "DAL@SEA",
+      "recovered": true,
+      "baselineMaxError": 0,
+      "before": [],
+      "after": [
+        {
+          "market": "moneyline",
+          "side": "SEA",
+          "grade": "No Play",
+          "p": 0.6591680928469419,
+          "push": null,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": null,
+            "price": -300,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": -0.12110920953741083
+        },
+        {
+          "market": "spread",
+          "side": "DAL",
+          "grade": "Watchlist",
+          "p": 0.5246911117502815,
+          "push": 0,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 6.5,
+            "price": -105,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.024396932464835264
+        },
+        {
+          "market": "total",
+          "side": "Under 52",
+          "grade": "Lean",
+          "p": 0.5573404966653972,
+          "push": 0.02808811246378822,
+          "quote": {
+            "sportsbook": "betmgm",
+            "line": 52,
+            "price": -110,
+            "observedAt": "2026-12-02T15:51:03.516Z"
+          },
+          "ev": 0.06221565213680225
+        }
+      ],
+      "baseBefore": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "baseAfter": {
+        "release": "nfl_outcome_base_authority_2026_11_06_r2_quarterback_regime_continuity",
+        "source": "exact_provider_state",
+        "reason": "exact_provider_state_is_complete",
+        "marketInputPolicy": "prohibited_from_outcome_base",
+        "availabilityReplacement": {
+          "away": false,
+          "home": false
+        },
+        "playerAwareCollectedAt": "2026-12-02T11:15:00.624Z",
+        "requiredStateObservedAt": null,
+        "quarterbackRegime": {
+          "away": null,
+          "home": null
+        }
+      },
+      "qbBefore": {
+        "away": {
+          "name": "Dak Prescott",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Sam Darnold",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "qbAfter": {
+        "away": {
+          "name": "Dak Prescott",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        },
+        "home": {
+          "name": "Sam Darnold",
+          "historyMatched": true,
+          "historySource": "frozen_artifact",
+          "status": "projected"
+        }
+      },
+      "newBlocking": [],
+      "targetResolution": {
+        "status": "stable",
+        "iterations": 2
+      },
+      "scoreBefore": [
+        22.25885452631576,
+        27.930145727974754
+      ],
+      "scoreAfter": [
+        22.42541753521157,
+        28.082553272688873
+      ]
+    }
+  ],
+  "productionWrites": 0,
+  "actualProviderRequestsDuringReplay": 0,
+  "limits": [
+    "Input/eligibility recovery is not a fitted accuracy replacement or a measured win-rate improvement.",
+    "All current games are future/unlocked. Saved historical locks are unchanged.",
+    "Research replay copies the exact existing writer semantic/fixed-point block; baseline parity is checked before evaluating recovered factual reports.",
+    "Current source inputs and new legacy reports retain their original clocks. No reconstructed original values or retrospective corrections."
+  ],
+  "executableReceiptClock": "actual current.availableAt from original provider batch; r2 matches r1 rows/counts exactly",
+  "semanticBlockSha256": "f4938cf0b778990a1dec89248a013bb956d6afde9cae2da7474dc4b52138a4a4"
+}

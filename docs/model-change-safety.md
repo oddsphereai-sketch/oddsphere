@@ -1,3 +1,32 @@
+## December 2 NFL verified injury fallback
+
+Use full-game modelR59/calibrationR58/decision+policyR68/memberR66/fixtureR82/
+snapshotR75/collectorR38/writerR126 and explicit availability fallbackR1 from
+the registry. Primary resolution must use the existing first-capture merge;
+empty/failed HTTP responses cannot mean healthy, clear prior injured players,
+or remove a health hold. Use only the already-budgeted sequential legacy
+fallback for unresolved teams. Preserve genuine exact-player primary clearance,
+request ceilings and complete primary priority. Actual requests can increase
+within the existing ceiling. Default/props callers retain the old policy.
+
+Same source law/math/quote/source qualification/price/grade/stake rules and sole
+prediction_pipeline:nfl writer stay. At16:22UTC14games/42markets, eight missing
+reports blocked24priced evaluations and their market-reader stage. Factual
+paid-source inspection found495rows/all32teams in fiveHTTP200calls. Offline
+same-source runtime replay restored24markets, actionables11→20 with nine
+normal promotions (Total6/Spread2/ML1), no existing actionable demotions and
+Best1→1. Exact original tuple/score parity precedes the comparison. This source
+repair is not a fitted accuracy improvement; NFL/CBB failed Total candidates
+stay closed. No automatic flip, forced quota or added future-game/day gate.
+
+Keep R74/R81/R65/R67 and all older original locks literal, with exact legacy
+keys and publication-clock refusal. Test writer immutability and reader
+precedence, primary/legacy/clearance/failure/batch bounds, props unchanged,
+actual-source runtime/grade/card coherence, full model/focused/type/lint/
+default+hostedbuild/realPG/fresh-main/no-overlap/protected expected-head/tree PR,
+then ordinary deployed release/source/coverage/member proof. No manual
+prediction/provider refresh, paid AI, shadow DB or historical correction.
+
 ## December 2 NBA reference-strength Margin and finalization discovery R43
 
 Use model/recordR43, marriage45, Margin calibration/feedbackR2, Total calibration/
