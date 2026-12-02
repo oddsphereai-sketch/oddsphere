@@ -143,9 +143,14 @@ reconciliation, protected expected-head/tree merge and ordinary production
 release/source/lease/checkpoint/card/locked-byte verification remain required.
 An offline pass or preview is not proof of live publication.
 
-Rollback restores the entire previous R42 future-evaluation family and its
-original R1 Margin/R2 Total checkpoints while retaining every R43 lock as R43.
-Never rewrite a locked result or carry one head's checkpoint into another.
+A future C47 rollback requires a newly identified, qualified release that
+restores the R42 numerical Margin method while retaining finalization-clock
+discovery and unresolved-tournament continuity. Do not restore the skipped-ID
+scan, stale196-observation checkpoints or failing TBD feature path. Derive and
+verify the replacement learning state under its own head from factual original
+observations; never carry one head's posterior into another. Retain every R43
+lock as R43 and never rewrite a locked result. This is a rollback contract,
+not authorization to activate a replacement without the release checks above.
 No manual provider/model/AI refresh, database shadow, second writer or historical
 correction is part of this release.
 
