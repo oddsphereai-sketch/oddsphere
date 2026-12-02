@@ -93,6 +93,9 @@ import { currentDailyEdgeBoardDate } from "../../dates/slateDate";
 import {
   loadNbaRollingSchedule,
   nbaMemberAnalysisEligible,
+  nbaHasResolvedOpponents,
+  nbaRollingAnalysisDates,
+  nbaMissingAnalyzedGames,
   type NbaRollingSchedule,
 } from "./nbaRollingSchedule";
 import {
@@ -102,6 +105,7 @@ import {
 import { loadNbaProfessionalCurrentState } from "./nbaProfessionalGameInputs";
 import {
   applyNbaLockedMemberSnapshotPrecedence,
+  readNbaLockedUnresolvedScheduleCards,
   resolveApprovedNbaLegacyLockedEvidenceRecovery,
   type NbaLockedMemberRecord,
 } from "./nbaLockedMemberSnapshot";
@@ -238,6 +242,7 @@ export async function buildNbaDailyEdgePipeline(
 
   const seen = new Set<number>();
   const snapshots: SnapshotBuildResult["snapshots"] = [];
+  const unresolvedExternalIds = new Set<number>();
   const provenance: SnapshotBuildResult["provenance"] = [];
   for (const r of buildResults) {
     for (const s of r.snapshots) {
@@ -247,6 +252,10 @@ export async function buildNbaDailyEdgePipeline(
         const lo = new Date(etWindow.startISO).getTime();
         const hi = new Date(etWindow.endISO).getTime();
         if (t < lo || t > hi) continue;
+      }
+      if (!nbaHasResolvedOpponents(s.away_team.abbreviation, s.home_team.abbreviation)) {
+        unresolvedExternalIds.add(s.game_external_id);
+        continue;
       }
       seen.add(s.game_external_id);
       snapshots.push(s);
@@ -692,12 +701,15 @@ export async function buildNbaDailyEdgePipeline(
     dbIdByExternalId: externalToDbId,
     rows: lockedRows,
   });
-  const games = lockedMemberSnapshots.games;
+  const unresolvedLocks = await readNbaLockedUnresolvedScheduleCards({ client: supabase, externalIds: [...unresolvedExternalIds] });
+  for (const member of unresolvedLocks.memberGames) lockedMemberSnapshots.memberGamesByExternalId.set(member.external_id, member);
+  const games = [...lockedMemberSnapshots.games, ...unresolvedLocks.games];
   const lockedExternalIds = new Set(lockedRows.flatMap((row) => {
     if (row.locked_at === null) return [];
     const externalId = dbIdToExt.get(row.game_id);
     return externalId === undefined ? [] : [externalId];
   }));
+  for (const game of unresolvedLocks.games) lockedExternalIds.add(game.game_external_id);
   const approvedLegacyRecoveryByExternalId = new Map(
     games.flatMap((game) => {
       const gameId = externalToDbId.get(game.game_external_id);
@@ -869,11 +881,7 @@ async function buildNbaRollingMemberBoard(
   anchorDate: string,
   schedule: NbaRollingSchedule,
 ): Promise<DailyEdgeResponse> {
-  const eligibleDates = Array.from(new Set(
-    schedule.games
-      .map((game) => game.slateDate)
-      .filter((slateDate) => nbaMemberAnalysisEligible(slateDate, anchorDate)),
-  )).sort();
+  const eligibleDates = nbaRollingAnalysisDates(schedule, anchorDate);
 
   const rosterRegimeRosterLoader = createNbaRequestRosterLoader();
   const totalContextEvaluatedAt = new Date().toISOString();
@@ -904,8 +912,9 @@ async function buildNbaRollingMemberBoard(
   }
 
   const scheduledIds = new Set(schedule.games.map((game) => game.externalId));
-  const games = responses
-    .flatMap((response) => response.games)
+  const unresolvedLocks = await readNbaLockedUnresolvedScheduleCards({ client: supabase,
+    externalIds: schedule.games.filter(game => !nbaHasResolvedOpponents(game.awayTeam, game.homeTeam)).map(game => game.externalId) });
+  const games = [...responses.flatMap((response) => response.games), ...unresolvedLocks.memberGames]
     .filter((game) => scheduledIds.has(game.external_id))
     .sort((left, right) => {
       const leftStart = left.gameStartAt ? Date.parse(left.gameStartAt) : Number.POSITIVE_INFINITY;
@@ -913,9 +922,7 @@ async function buildNbaRollingMemberBoard(
       return leftStart - rightStart || left.external_id - right.external_id;
     });
   const analyzedIds = new Set(games.map((game) => game.external_id));
-  const missing = schedule.games.filter((game) =>
-    nbaMemberAnalysisEligible(game.slateDate, anchorDate) && !analyzedIds.has(game.externalId),
-  );
+  const missing = nbaMissingAnalyzedGames(schedule, anchorDate, analyzedIds);
   if (missing.length > 0) {
     throw new Error(
       `NBA rolling member board incomplete: ${missing.map((game) => game.externalId).join(",")}`,

@@ -8,7 +8,12 @@ import { isPublicallyTracked } from "../../config/officialTrackingStart";
 export const NBA_REGULAR_SEASON_OPENER = "2026-10-20" as const;
 export const NBA_ROLLING_SCHEDULE_DAYS = 7 as const;
 export const NBA_ROLLING_SCHEDULE_RELEASE =
-  "nba_rolling_member_board_2026_10_20_r3_same_day_final_retention" as const;
+  "nba_rolling_member_board_2026_12_02_r4_unresolved_tournament_continuity" as const;
+
+/** Provider tournament placeholders remain schedule cards until opponents resolve. */
+export function nbaHasResolvedOpponents(awayTeam: string, homeTeam: string): boolean {
+  return awayTeam.trim().toUpperCase() !== "TBD" && homeTeam.trim().toUpperCase() !== "TBD";
+}
 
 const MEMBER_SCHEDULE_STATUSES = new Set([
   "STATUS_SCHEDULED",
@@ -45,6 +50,16 @@ export type NbaRollingSchedule = {
   throughDate: string;
   games: NbaRollingScheduleGame[];
 };
+
+export function nbaRollingAnalysisDates(schedule: NbaRollingSchedule, anchorDate: string): string[] {
+  return [...new Set(schedule.games.filter(game => nbaHasResolvedOpponents(game.awayTeam, game.homeTeam))
+    .map(game => game.slateDate).filter(date => nbaMemberAnalysisEligible(date, anchorDate)))].sort();
+}
+
+export function nbaMissingAnalyzedGames(schedule: NbaRollingSchedule, anchorDate: string, analyzedIds: ReadonlySet<number>): NbaRollingScheduleGame[] {
+  return schedule.games.filter(game => nbaHasResolvedOpponents(game.awayTeam, game.homeTeam) &&
+    nbaMemberAnalysisEligible(game.slateDate, anchorDate) && !analyzedIds.has(game.externalId));
+}
 
 type NbaScheduleGameRow = {
   external_id: number;

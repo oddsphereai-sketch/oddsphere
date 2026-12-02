@@ -1,3 +1,48 @@
+## December 2 NBA R43 reference-strength Margin and finalization discovery
+
+This supersedes the NBA R42 wrapper below for future/unlocked predictions only.
+Model/record `nba_professional_unified_2026_12_02_r43_reference_strength_feedback`,
+marriage `nba_market_marriage_2026_12_02_r45_reference_strength_feedback`.
+Authoritative exports remain `nbaChampionRuntime.ts`; sole existing NBA lease/
+writer and source/price/resistance/gradeR31/stake/provider/cadence contracts stay.
+Every old locked native/public DTO retains literal precedence, including after
+a later schedule change to TBD. [Method, counts and limits](model-audits/2026-12-02-nba-reference-strength-feedback.md).
+
+Margin calibration `nba_market_relative_margin_2026_12_02_r2_reference_strength`,
+feedback `nba_margin_feedback_2026_12_02_r2_finalization_clock`. Scientific C47
+head `b305ec38983411a63bce0b2ecf25fb8429e178b2addaac0a8a94d066509b2bd8`;
+runtime `918b7bf29cd88963895d29fdb0e6730afb1870f32dc10df945f17fbd374f2a5d`.
+Reference R1/current paired named-source exclusions stay exact. Final native
+two-Normal Margin owns ML/Spread, with residual features D/reference/
+D*abs(reference)/7, full coefficient covariance and the existing team state.
+R15 score/rosterR2/readerR7 and native component ratios remain unchanged.
+
+Total calibration `nba_market_relative_total_2026_12_02_r3_finalization_discovery`,
+feedback `nba_total_feedback_2026_12_02_r3_finalization_clock`, head
+`31c46cc78a4cb959f40a0a4d496615a740e4b7e5f1e921c85810bec661ab39ef`.
+Exact R2 fitted coefficients/calibration/future-update equation remain. Both
+new checkpoints explicitly bootstrap204 factual originals. Finalized grades
+can update older row IDs, so discovery uses bounded graded_at/ID keysets,
+inclusive boundaries and original-record deduplication, never only id>cursor.
+New Margin availability is max(actual graded_at, tip+5h), aligned with its
+declared new input packet; R1 used graded_at only. One existing leased refresh
+persists each bounded checkpoint. No public historical payload changes.
+
+Retrospective53 (45 reconstructed R42-method cases plus8 real R42 locks):
+Spread26–27→26–27 with lower Brier/log loss; ML33–20→35–18. Combined action26→32,
+16–10→21–11,−.312756→+4.109565u; six promotions5–1, no actionable demotions.
+Spread-only action6–3→6–4 and units regress1u; December1 original-contract
+Spread4–4→3–5. Preserve those limitations; this is not pristine/forward evidence
+or proof Spread accuracy is solved. Current11-game board: Spread4→5 Leans,
+three promotions/two demotions; whole actions17→18, Best1→1, Total grade counts
+unchanged. No forced quotas, threshold changes or future-day validation wait.
+
+Schedule R4 `nba_rolling_member_board_2026_12_02_r4_unresolved_tournament_continuity`
+keeps Cup placeholders in existing schedule cards without trying to model TBD
+opponents; known games remain completeness requirements. All prior artifacts
+and lock readers stay. NFL/CBB C45/46/48/49/50/51 remain closed inactive, not
+qualified by this NBA release or by the separate AI market-reader work.
+
 ## December 1 CFB native Total R29 / C44
 
 This section supersedes the older CFB wrapper identifiers below. See [complete qualification and current-board impact](model-audits/2026-12-01-cfb-conditional-total.md). Apply only through the existing CFB leased writer to unlocked/future rows. R62 and earlier locks retain literal original payloads/readers and their former public labels; no historical correction is authorized.

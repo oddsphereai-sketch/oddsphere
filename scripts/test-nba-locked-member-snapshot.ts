@@ -9,7 +9,9 @@ import {
   applyNbaLockedMemberSnapshotPrecedence,
   buildNbaLockedMemberCapture,
   NBA_LOCKED_MEMBER_SNAPSHOT_RELEASE,
+  readNbaLockedUnresolvedScheduleCards,
 } from "../lib/services/nba/nbaLockedMemberSnapshot";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const dynamic = {
   game_external_id: 9001,
@@ -291,3 +293,22 @@ for (const observedAt of [null, "2026-10-20T17:44:03.791Z"]) {
     "exact locked source evidence must win over fresh dynamic clocks");
   assert.equal(JSON.stringify(clockRows), storedBytes, "reader precedence cannot mutate stored locked bytes");
 }
+
+async function testUnresolvedOriginalPrecedence() {
+  const source = rows.map(row => ({ ...row, external_id: "9001" }));
+  const sourceBytes = JSON.stringify(source);
+  const client = (data: unknown[]) => ({ from(table: string) {
+    assert.equal(table,"prediction_records");
+    const q = { select() { return q; }, eq() { return q; }, in() { return q; }, not() { return q; }, limit() { return q; },
+      then(done: (value: { data: unknown[]; error: null }) => unknown) { return Promise.resolve(done({ data, error: null })); } };
+    return q;
+  } }) as unknown as SupabaseClient;
+  const retained = await readNbaLockedUnresolvedScheduleCards({ client: client(source), externalIds: [9001] });
+  assert.deepEqual(retained.games, restored.games, "a later TBD schedule identity cannot replace the original native locked DTO");
+  assert.deepEqual(retained.memberGames, [...restored.memberGamesByExternalId.values()], "render the exact old public card before new schedule semantics");
+  assert.equal(JSON.stringify(source),sourceBytes,"reader cannot rewrite any locked payload");
+  assert.deepEqual(await readNbaLockedUnresolvedScheduleCards({ client: client([]),externalIds:[9001] }),{games:[],memberGames:[]},"a fresh placeholder never creates a forecast");
+  await assert.rejects(()=>readNbaLockedUnresolvedScheduleCards({client:client(source.slice(0,2)),externalIds:[9001]}),/incomplete/);
+  await assert.rejects(()=>readNbaLockedUnresolvedScheduleCards({client:client(source),externalIds:[9002]}),/identity/);
+}
+void testUnresolvedOriginalPrecedence().then(()=>console.log("PASS unresolved NBA schedule keeps original locked DTO/card precedence without forecasting or changing stored bytes."));

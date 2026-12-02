@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
-import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeTotalR2.json";
-import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR2.json";
+import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeTotalR3.json";
+import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR3.json";
+import { visitNbaFinalizedFeedbackRows } from "./nbaFinalizedFeedbackDiscovery";
 import {
   NBA_TOTAL_CALIBRATION_RELEASE, advanceNbaTotalResidualState,
   assertNbaTotalCalibrationHead, assertNbaTotalResidualState,
@@ -30,7 +31,7 @@ const bootstrap = decodeNbaTotalFrozenArtifact<{
   headRelease: string; headHash: string; state: NbaTotalResidualState;
   consumedPredictionIds: number[]; gradeCursor: number; capturedAt: string;
 }>(bootstrapArtifact as FrozenArtifact);
-export const NBA_TOTAL_FEEDBACK_RELEASE = "nba_total_feedback_2026_12_01_r2_calibrated_observations" as const;
+export const NBA_TOTAL_FEEDBACK_RELEASE = "nba_total_feedback_2026_12_02_r3_finalization_clock" as const;
 export const NBA_TOTAL_FEEDBACK_KEY = `nba::total-calibration-state::${NBA_TOTAL_CALIBRATION_RELEASE}`;
 type Pending = NbaTotalFeedback & { gradeId: number };
 export type NbaTotalFeedbackCheckpoint = {
@@ -145,19 +146,9 @@ export async function loadNbaTotalCalibrationContext(args: {
     if (q.error || q.data?.length !== ids.length) throw new Error(`NBA pending feedback lookup failed: ${q.error?.message ?? "membership"}`);
     for (const row of q.data) consume(row as unknown as GradeRow);
   }
-  let cursor = previous.gradeCursor;
-  while (cursor < highWater) {
-    const q = await args.client.from("prediction_grades").select(columns).gt("id", cursor).lte("id", highWater)
-      .eq("prediction_records.sport", "nba").eq("prediction_records.market", "total")
-      .order("id", { ascending: true }).limit(250);
-    if (q.error) throw new Error(`NBA feedback page failed: ${q.error.message}`);
-    const rows = q.data ?? [];
-    if (!rows.length) break;
-    for (const row of rows) {
-      if (row.id <= cursor || row.id > highWater) throw new Error("NBA feedback page identity/order failed");
-      cursor = row.id; consume(row as unknown as GradeRow);
-    }
-  }
+  await visitNbaFinalizedFeedbackRows<GradeRow>({ client: args.client, market: "total", columns,
+    calibrationRelease: NBA_TOTAL_CALIBRATION_RELEASE,
+    since: previous.updatedAt, through: args.evaluatedAt, consume });
   let state = { ...previous.state }, applied = 0;
   for (const o of [...pending.values()].sort((a, b) => Date.parse(a.availableAt) - Date.parse(b.availableAt) || a.id - b.id)) {
     if (Date.parse(o.availableAt) > at) continue;

@@ -6,6 +6,10 @@ import {
   NBA_ROLLING_SCHEDULE_RELEASE,
   isNbaMemberScheduleStatus,
   nbaMemberAnalysisEligible,
+  nbaHasResolvedOpponents,
+  nbaRollingAnalysisDates,
+  nbaMissingAnalyzedGames,
+  type NbaRollingSchedule,
   nbaRollingScheduleWindow,
   nbaScheduleSeedDates,
 } from "../lib/services/nba/nbaRollingSchedule";
@@ -14,8 +18,26 @@ assert.equal(NBA_ROLLING_SCHEDULE_DAYS, 7);
 assert.equal(NBA_REGULAR_SEASON_OPENER, "2026-10-20");
 assert.equal(
   NBA_ROLLING_SCHEDULE_RELEASE,
-  "nba_rolling_member_board_2026_10_20_r3_same_day_final_retention",
+  "nba_rolling_member_board_2026_12_02_r4_unresolved_tournament_continuity",
 );
+
+assert.equal(nbaHasResolvedOpponents("TBD", "TBD"), false);
+assert.equal(nbaHasResolvedOpponents("tbd", "BOS"), false);
+assert.equal(nbaHasResolvedOpponents("ATL", "BOS"), true);
+assert.equal(nbaHasResolvedOpponents("BAD_IDENTITY", "BOS"), true, "a real identity error must still reach strict validation, never silently disappear");
+const fixture = (id: number, date: string, away: string, home: string) => ({ id: String(id), externalId: id,
+  slateDate: date, gameStartAt: date + "T23:00:00Z", status: "STATUS_SCHEDULED", awayTeam: away,
+  awayTeamDisplayName: away, awayTeamLogo: "", homeTeam: home, homeTeamDisplayName: home, homeTeamLogo: "", venue: null });
+const tournament: NbaRollingSchedule = { release: NBA_ROLLING_SCHEDULE_RELEASE, anchorDate: "2026-12-02", throughDate: "2026-12-08",
+  games: [fixture(1,"2026-12-02","ATL","BOS"),fixture(2,"2026-12-08","TBD","TBD"),fixture(3,"2026-12-08","TBD","TBD")] };
+const before = structuredClone(tournament);
+assert.deepEqual(nbaRollingAnalysisDates(tournament,"2026-12-02"),["2026-12-02"]);
+assert.deepEqual(nbaMissingAnalyzedGames(tournament,"2026-12-02",new Set([1])),[]);
+assert.deepEqual(nbaMissingAnalyzedGames(tournament,"2026-12-02",new Set()).map(g=>g.externalId),[1], "known games remain completeness requirements");
+assert.deepEqual(tournament,before,"the two unresolved source cards remain in the original schedule");
+const mixed = { ...tournament, games: [...tournament.games,fixture(4,"2026-12-08","PHI","MEM")] };
+assert.deepEqual(nbaRollingAnalysisDates(mixed,"2026-12-02"),["2026-12-02","2026-12-08"]);
+assert.deepEqual(nbaMissingAnalyzedGames(mixed,"2026-12-02",new Set([1])).map(g=>g.externalId),[4]);
 
 assert.equal(nbaRollingScheduleWindow("2026-10-13"), null);
 assert.deepEqual(nbaRollingScheduleWindow("2026-10-14"), {

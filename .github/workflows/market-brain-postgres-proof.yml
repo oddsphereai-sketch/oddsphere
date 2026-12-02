@@ -22,6 +22,10 @@ on:
       - "lib/automodel/nba/modelArtifacts/nbaMarketRelativeMargin*.json"
       - "lib/automodel/nba/modelArtifacts/nbaMarginResidualBootstrap*.json"
       - "scripts/test-nba-margin-residual-calibration.ts"
+      - "lib/services/nba/nbaFinalizedFeedbackDiscovery.ts"
+      - "scripts/test-nba-feedback-finalization-discovery.ts"
+      - "lib/services/nba/nbaRollingSchedule.ts"
+      - "scripts/test-nba-rolling-slate.ts"
       - "scripts/test-nba-record-calibration-refresh.ts"
       - "lib/services/nba/nba*CalibrationReference.ts"
       - "lib/services/nba/nbaProfessionalCandidate.ts"
@@ -128,6 +132,6 @@ jobs:
           node --import tsx scripts/test-player-props-ai-calendar-lifecycle-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
           node --import tsx scripts/test-player-props-ai-nba-durable-publication-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
       - name: Prove calibrated NBA Total and joint Margin learning with immutable locks
-        run: node --import tsx scripts/test-nba-total-residual-calibration.ts && node --import tsx scripts/test-nba-margin-residual-calibration.ts && node --import tsx scripts/test-nba-record-calibration-refresh.ts && node --import tsx scripts/test-nba-locked-member-snapshot.ts
+        run: node --import tsx scripts/test-nba-total-residual-calibration.ts && node --import tsx scripts/test-nba-margin-residual-calibration.ts && node --import tsx scripts/test-nba-feedback-finalization-discovery.ts && node --import tsx scripts/test-nba-rolling-slate.ts && node --import tsx scripts/test-nba-record-calibration-refresh.ts && node --import tsx scripts/test-nba-locked-member-snapshot.ts
       - name: Run mandatory model-change gate and real PostgreSQL proof
         run: npm run verify:model-change
