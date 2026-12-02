@@ -60,8 +60,8 @@ async function main() {
   const legacyRead = harness();
   assert.deepEqual(await readNflForwardMemberSnapshot({ client: legacyRead.client, season: 2026, week: 9, now: completedAt }), predecessor,
     "R72 predecessor keeps its exact original payload and takes precedence over R71");
-  assert.equal(legacyRead.requested.length, 3);
-  assert.equal(legacyRead.requested[2], storedKey(predecessor), "fallback must address the full frozen R72 key, not just its release fragment");
+  assert.equal(legacyRead.requested.length, 4);
+  assert.equal(legacyRead.requested[3], storedKey(predecessor), "fallback must address the full frozen R72 key, not just its release fragment");
   await assert.rejects(() => writeNflForwardMemberSnapshot({ client: legacyRead.client, snapshot: predecessor }), /legacy snapshots are read-only/);
   await assert.rejects(() => writeNflForwardMemberSnapshot({ client: legacyRead.client, snapshot: { ...newSnapshot, publishedAt: predecessor.publishedAt } }), /publication/);
   assert.equal(legacyRead.writes.length, 0, "invalid or historical publications never reach the DB write");

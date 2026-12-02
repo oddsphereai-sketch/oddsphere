@@ -30,7 +30,7 @@ export const NFL_FORWARD_EVIDENCE_PRIOR_SCHEMA_RELEASE =
 export const NFL_FORWARD_EVIDENCE_LEGACY_SCHEMA_RELEASE =
   "nfl_forward_evidence_snapshot_2026_08_22_r2_multibook" as const;
 export const NFL_FORWARD_EVIDENCE_COLLECTOR_RELEASE =
-  "nfl_forward_evidence_collector_2026_11_06_r37_exact_player_availability_continuity" as const;
+  "nfl_forward_evidence_collector_2026_12_02_r38_verified_injury_fallback" as const;
 
 export type NflForwardEvidenceStage = "opening" | "unlocked" | "t60";
 
@@ -256,7 +256,8 @@ export type NflForwardEvidencePayload = {
       | "nfl_v1_member_release_2026_11_05_r62_outcome_value_separation"
       | "nfl_v1_member_release_2026_11_06_r63_quarterback_regime_continuity"
       | "nfl_v1_member_release_2026_11_06_r64_exact_player_availability_continuity"
-      | "nfl_v1_member_release_2026_11_16_r65_known_starter_prior";
+      | "nfl_v1_member_release_2026_11_16_r65_known_starter_prior"
+      | "nfl_v1_member_release_2026_12_02_r66_verified_injury_fallback";
     publicationEnabled: boolean;
     /** True only after the authoritative regular/postseason T-60 boundary validates the complete tuple. */
     trackingEnabled: boolean;

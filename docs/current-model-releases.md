@@ -1,3 +1,53 @@
+## December 2 full-game NFL verified injury fallback
+
+Prospective full-game family: model
+`nfl_v1_daily_edge_model_2026_12_02_r59_verified_injury_fallback`, calibration
+`nfl_v1_daily_edge_calibration_2026_12_02_r58_verified_injury_fallback`,
+decision/policy R68, member R66, fixture R82, snapshot R75, collector R38,
+writer R126, all dated2026_12_02 and suffixed `verified_injury_fallback`.
+Exact remaining authoritative identifiers:
+- `nfl_v1_daily_edge_decision_2026_12_02_r68_verified_injury_fallback`
+- `nfl_v1_grade_policy_2026_12_02_r68_verified_injury_fallback`
+- `nfl_v1_member_release_2026_12_02_r66_verified_injury_fallback`
+- `nfl_weekly_member_fixture_2026_12_02_r82_verified_injury_fallback`
+- `nfl_forward_member_snapshot_2026_12_02_r75_verified_injury_fallback`
+- `nfl_forward_evidence_collector_2026_12_02_r38_verified_injury_fallback`
+- `nfl_forward_evidence_writer_2026_12_02_r126_verified_injury_fallback`
+
+The explicit source policy is
+`nfl_availability_fallback_2026_12_02_r1_verified_report`.
+Authoritative exports stay in their existing modules; no alternate writer.
+R6 fitted artifact, exact-provider score R11, known-starter prior R1, market
+innovation R7, source/price/resistance/grade/stake thresholds remain exact.
+
+An HTTP200 empty game-specific designation response is exhausted transport,
+but the existing first-capture merge refuses it as an unverified report. The
+previous collector counted it resolved and skipped the existing paid injury
+fallback. R1 resolves primary reports only when that same merge accepts real
+reports or exact-player clearance; otherwise the existing bounded sequential
+legacy fallback runs for unresolved teams. Empty/failed fallback stays unknown;
+old injuries cannot be cleared by omission. Complete primary reports retain
+priority. The unchanged request ceiling already budgets this fallback; actual
+calls can increase within it. Props/default callers retain the old policy.
+Only the existing `prediction_pipeline:nfl` writer adopts the new option.
+
+Read-only source inspection returned495 genuine rows/all32teams in fiveHTTP200
+pages. At16:22UTC the14-game source contained eight null reports/24held markets,
+with actual executable quotes retained. Exact original-score/tuple replay
+matched the18 priced markets (maximum numeric error6.4e-16). Supplying only
+real recovered reports let the existing market runtime evaluate all42markets:
+actionables11→20 (six Total/two Spread/one ML promotions), Best1→1, no
+existing actionable demotions. Remaining grades stay Watchlist/No Play.
+This is source/eligibility recovery, not a refitted Total model or proof that
+predictive accuracy is solved. [Evidence and limitations](model-audits/2026-12-02-nfl-verified-injury-fallback.md).
+
+R74/R81/R65/R67 remains an explicit exact-key predecessor, alongside every
+older reader. All original locked cards/tuples retain writer immutability and
+literal reader precedence; no original history or props generation is changed.
+No manual model/AI refresh, historical write, forced play, or future-day waiting
+quota. Require full engineering/protected-release checks and actual ordinary
+production source/member adoption before declaring this live.
+
 ## December 2 NBA R43 reference-strength Margin and finalization discovery
 
 This supersedes the NBA R42 wrapper below for future/unlocked predictions only.

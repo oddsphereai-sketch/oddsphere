@@ -64,6 +64,8 @@ const NFL_TEAMS_ENDPOINT = "https://api.balldontlie.io/nfl/v1/teams";
 const NFL_INJURIES_DOCS = "https://nfl.balldontlie.io/#player-designations";
 export const NFL_AVAILABILITY_CONTINUITY_RELEASE =
   "nfl_availability_continuity_2026_11_06_r2_exact_player_reports" as const;
+export const NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE =
+  "nfl_availability_fallback_2026_12_02_r1_verified_report" as const;
 // A full 32-team regular-season slate currently exceeds four 100-row pages
 // (Week 2, 2026 returned 488 rows). Keep the request bounded, but do not turn
 // a valid fifth page into a slate-wide "injuries unavailable" result.
@@ -96,10 +98,13 @@ export async function fetchBalldontlieNflSlateAvailability(
     season?: number;
     week?: number;
     seasonType?: 1 | 2 | 3;
+    /** Adopted only by a separately versioned writer; legacy consumers stay exact. */
+    reportPolicy?: typeof NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE;
   } = {},
 ): Promise<DailyEdgeGameAvailability[] | null> {
   const apiKey = options.apiKey ?? process.env.BALLDONTLIE_API_KEY;
   const fetchImpl = options.fetchImpl ?? fetch;
+  const requireVerifiedReport = options.reportPolicy === NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE;
   if (!apiKey || matchups.length === 0) return null;
 
   const requestedTeams = new Set(
@@ -136,7 +141,15 @@ export async function fetchBalldontlieNflSlateAvailability(
         for (const availability of normalizeNflDesignationGames(
           designationRead.rows,
           coveredMatchups(designationRead.coveredTeamIds),
-        )) output.set(availability.eventId, availability);
+        )) {
+          // An exhausted HTTP response is not a verified player report. Use
+          // the writer's existing first-capture rules before calling a game
+          // resolved, so an empty designation cannot bypass the fallback and
+          // then become an injury_report_unavailable hold downstream.
+          if (!requireVerifiedReport || mergeNflAvailabilityWithPrior(availability, null) !== null) {
+            output.set(availability.eventId, availability);
+          }
+        }
         if (output.size === matchups.length) return [...output.values()];
       }
     }

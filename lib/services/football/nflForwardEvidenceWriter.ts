@@ -18,6 +18,7 @@ import {
 } from "@/lib/services/marketBrain/marketBrainContract";
 import { marketBrainSha256 } from "@/lib/services/marketBrain/marketBrainCanonical";
 import {
+  NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE,
   fetchBalldontlieNflSlateAvailability,
   mergeNflAvailabilityWithPrior,
   nflAvailabilityRequestBudgetMaximum,
@@ -166,7 +167,7 @@ import {
 } from "./balldontlieNflWeeklyProjectionShadow";
 
 export const NFL_FORWARD_WRITER_RELEASE =
-  "nfl_forward_evidence_writer_2026_11_26_r125_retained_source_preparation" as const;
+  "nfl_forward_evidence_writer_2026_12_02_r126_verified_injury_fallback" as const;
 
 const NFL_REGULAR_MARKETS = ["moneyline", "spread", "total"] as const;
 const NFL_OWLS_COVERAGE_DIAGNOSTICS = new Set([
@@ -534,6 +535,7 @@ export async function runNflForwardEvidenceWriter(args: {
     season: args.season,
     week: args.week,
     seasonType: 2,
+    reportPolicy: NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE,
   });
   const namedBookSplits = args.sharpSplitsFetcher
     ? args.sharpSplitsFetcher({

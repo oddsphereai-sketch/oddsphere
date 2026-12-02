@@ -8,6 +8,7 @@ import {
   NFL_DESIGNATION_MAX_PAGES_PER_BATCH,
   NFL_DESIGNATION_TEAM_BATCH_SIZE,
   NFL_INJURY_MAX_PAGES,
+  NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE,
 } from "../lib/services/football/balldontlieNflAvailability";
 import type { DailyEdgeGameAvailability } from "../lib/services/dailyEdge/gameAvailability";
 
@@ -102,6 +103,67 @@ async function main(): Promise<void> {
   assert.equal(result?.[0]?.reportUpdatedAt, "2026-10-08T20:00:43.000Z",
     "the exact-game feed timestamp remains available even when the newest roster row is not injured");
 
+  const emptyDesignationCalls: string[] = [];
+  const emptyDesignationFallback = await fetchBalldontlieNflSlateAvailability([matchup], {
+    apiKey: "test", season: 2026, week: 5, seasonType: 2,
+    reportPolicy: NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE,
+    fetchImpl: async (input) => {
+      const url = new URL(String(input));
+      emptyDesignationCalls.push(url.pathname);
+      if (url.pathname.endsWith("/player_designations")) return jsonResponse({ data: [], meta: { next_cursor: null } });
+      assert.equal(url.pathname, "/nfl/v1/player_injuries");
+      return jsonResponse({ data: [{ player: { first_name: "Verified", last_name: "Legacy", position_abbreviation: "WR",
+        team: { abbreviation: "TB", full_name: "Tampa Bay Buccaneers" } }, status: "Questionable", date: "2026-10-08T12:00:00.000Z" }], meta: { next_cursor: null } });
+    },
+  });
+  assert.deepEqual(emptyDesignationCalls, ["/nfl/v1/player_designations", "/nfl/v1/player_injuries"],
+    "an unverified empty designation is unresolved and must reach the already-budgeted injury fallback");
+  assert.equal(mergeNflAvailabilityWithPrior(emptyDesignationFallback?.[0] ?? null, null)?.teams[0]?.players[0]?.name,
+    "Verified Legacy", "the real first-capture acceptance path receives the fallback report");
+  for (const failure of [false, true]) {
+    let requests = 0;
+    const unavailable = await fetchBalldontlieNflSlateAvailability([matchup], {
+      apiKey: "test", season: 2026, week: 5, seasonType: 2,
+      reportPolicy: NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE,
+      fetchImpl: async input => {
+        requests++;
+        const url = new URL(String(input));
+        if (failure && url.pathname.endsWith("/player_injuries")) return new Response("forbidden", { status: 403 });
+        return jsonResponse({ data: [], meta: { next_cursor: null } });
+      },
+    });
+    assert.equal(requests, 2);
+    assert.equal(mergeNflAvailabilityWithPrior(unavailable?.[0] ?? null, null), null,
+      "empty or failed fallback cannot invent a healthy report or remove a genuine health hold");
+  }
+
+  let clearanceRequests = 0;
+  const genuineClearance = await fetchBalldontlieNflSlateAvailability([matchup], {
+    apiKey: "test", season: 2026, week: 5, seasonType: 2,
+    reportPolicy: NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE,
+    fetchImpl: async input => {
+      clearanceRequests++;
+      assert.ok(new URL(String(input)).pathname.endsWith("/player_designations"));
+      return jsonResponse({ data: ["TB", "DAL"].map(team => designationRow({gameId:1392280,
+        team,teamName:team,firstName:team,lastName:"Verified Active",active:true,updatedAt:"2026-10-08T12:00:00.000Z"})),
+        meta:{next_cursor:null} });
+    },
+  });
+  assert.equal(clearanceRequests, 1, "positive exact-player clearance still resolves the source without an extra request");
+  assert.ok(mergeNflAvailabilityWithPrior(genuineClearance?.[0] ?? null, null)?.verifiedClear);
+
+  let legacyPolicyRequests = 0;
+  const legacyPolicy = await fetchBalldontlieNflSlateAvailability([matchup], {
+    apiKey: "test", season: 2026, week: 5, seasonType: 2,
+    fetchImpl: async input => {
+      legacyPolicyRequests++;
+      assert.ok(new URL(String(input)).pathname.endsWith("/player_designations"));
+      return jsonResponse({ data: [], meta: { next_cursor: null } });
+    },
+  });
+  assert.equal(legacyPolicyRequests, 1, "unmigrated consumers retain their original request and source contract");
+  assert.equal(mergeNflAvailabilityWithPrior(legacyPolicy?.[0] ?? null, null), null);
+
   const legacyCalls: string[] = [];
   const legacyFallback: typeof fetch = async (input) => {
     const url = new URL(String(input));
@@ -162,6 +224,7 @@ async function main(): Promise<void> {
     season: 2026,
     week: 5,
     seasonType: 2,
+    reportPolicy: NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE,
   });
   assert.equal(partialBatch?.length, 5,
     "one failed designation batch must fall back only for its unresolved games instead of invalidating the slate");
@@ -170,8 +233,11 @@ async function main(): Promise<void> {
     ["/nfl/v1/player_designations", "9", "10"],
     ["/nfl/v1/player_designations", "9", "10"],
     ["/nfl/v1/player_designations", "9", "10"],
+    ["/nfl/v1/player_injuries", "1", "2", "3", "4", "5", "6", "7", "8"],
     ["/nfl/v1/player_injuries", "9", "10"],
-  ], "provider batches must be sequential and unresolved teams alone use the legacy fallback");
+  ], "provider batches remain sequential; unverified empty designations and failed batches both need fallback");
+  assert.ok(partialBatch?.every(row => mergeNflAvailabilityWithPrior(row, null) === null),
+    "successful empty fallback coverage remains unknown, not a verified healthy slate");
 
   let transientAttempts = 0;
   const transientRetry = await fetchBalldontlieNflSlateAvailability([matchup], {
