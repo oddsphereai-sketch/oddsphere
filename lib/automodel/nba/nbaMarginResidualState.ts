@@ -1,5 +1,5 @@
 /** Pure team-strength feedback. One Margin law owns moneyline and spread. */
-export const NBA_MARGIN_CALIBRATION_RELEASE = "nba_market_relative_margin_2026_12_01_r1_team_residual" as const;
+export const NBA_MARGIN_CALIBRATION_RELEASE = "nba_market_relative_margin_2026_12_02_r2_reference_strength" as const;
 export const NBA_MARGIN_MIXTURE_VARIANCE = .85 * .85 ** 2 + .15 * 2.5 ** 2;
 const TEAM_ALIASES: Readonly<Record<string, string>> = { GS: "GSW", NO: "NOP", NY: "NYK", SA: "SAS", UTAH: "UTA", WSH: "WAS" };
 export function canonicalNbaMarginTeam(value: string): string {
@@ -8,7 +8,7 @@ export function canonicalNbaMarginTeam(value: string): string {
 export type NbaMarginResidualState = { at: number; mean: number[]; covariance: number[][]; observations: number; lastId: number | null };
 export type NbaMarginCalibrationHead = {
   release: string; hash: string; candidateHeadHash: string; teams: string[];
-  beta: number; betaVariance: number; trainingDeltaMean: number; qPerDay: number;
+  coefficients: number[]; coefficientCovariance: number[][]; trainingFeatureMean: number[]; qPerDay: number;
   observationVariance: number; varianceMultiplier: number;
 };
 export type NbaMarginFeedback = { id: number; availableAt: string; homeTeam: string; awayTeam: string; baseMargin: number; referenceMean: number; actualMargin: number };
@@ -22,8 +22,41 @@ export function assertNbaMarginCalibrationHead(h: NbaMarginCalibrationHead): voi
   if (h.release !== NBA_MARGIN_CALIBRATION_RELEASE || !/^[a-f0-9]{64}$/.test(h.hash) || !/^[a-f0-9]{64}$/.test(h.candidateHeadHash) ||
       !Array.isArray(h.teams) || h.teams.length !== 30 || new Set(h.teams).size !== 30 ||
       h.teams.some(t => typeof t !== "string" || !/^[A-Z]{3}$/.test(t) || canonicalNbaMarginTeam(t) !== t) ||
-      ![h.beta, h.betaVariance, h.trainingDeltaMean, h.qPerDay, h.observationVariance, h.varianceMultiplier].every(Number.isFinite) ||
-      h.betaVariance < 0 || h.qPerDay <= 0 || h.observationVariance <= 0 || h.varianceMultiplier <= 0) throw new Error("Invalid NBA Margin head");
+      !Array.isArray(h.coefficients) || h.coefficients.length !== 3 || !h.coefficients.every(Number.isFinite) ||
+      !Array.isArray(h.trainingFeatureMean) || h.trainingFeatureMean.length !== 3 || !h.trainingFeatureMean.every(Number.isFinite) ||
+      !Array.isArray(h.coefficientCovariance) || h.coefficientCovariance.length !== 3 ||
+      h.coefficientCovariance.some(r => !Array.isArray(r) || r.length !== 3 || !r.every(Number.isFinite)) ||
+      ![h.qPerDay, h.observationVariance, h.varianceMultiplier].every(Number.isFinite) ||
+      h.qPerDay <= 0 || h.observationVariance <= 0 || h.varianceMultiplier <= 0) throw new Error("Invalid NBA Margin head");
+  // Sampling information must be a genuine symmetric nonnegative covariance.
+  const p = h.coefficientCovariance, l = Array.from({ length: 3 }, () => Array<number>(3).fill(0));
+  const tolerance = 256 * Number.EPSILON * Math.max(1, ...p.flat().map(Math.abs));
+  for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
+    if (Math.abs(p[i]![j]! - p[j]![i]!) > tolerance) throw new Error("Asymmetric NBA Margin coefficient covariance");
+    let v = p[i]![j]!;
+    for (let k = 0; k < j; k++) v -= l[i]![k]! * l[j]![k]!;
+    if (i === j) { if (v < -tolerance) throw new Error("Indefinite NBA Margin coefficient covariance"); l[i]![j] = Math.sqrt(Math.max(0, v)); }
+    else if (l[j]![j]! > Math.sqrt(tolerance)) l[i]![j] = v / l[j]![j]!;
+    else if (Math.abs(v) > tolerance) throw new Error("Invalid NBA Margin coefficient information");
+  }
+}
+function strengthFeatures(baseMargin: number, referenceMean: number): number[] {
+  const delta = baseMargin - referenceMean;
+  return [delta, referenceMean, delta * Math.abs(referenceMean) / 7];
+}
+/** Exact derivative in the independent/R7 coordinate with the source fixed. */
+export function nbaMarginIndependentDeviationSlope(head: NbaMarginCalibrationHead, referenceMean: number): number {
+  assertNbaMarginCalibrationHead(head);
+  if (!Number.isFinite(referenceMean)) throw new Error("Invalid NBA Margin reference");
+  return head.coefficients[0]! + head.coefficients[2]! * Math.abs(referenceMean) / 7;
+}
+function scoringResidual(h: NbaMarginCalibrationHead, features: number[]): number {
+  return features.reduce((sum, value, i) => sum + value * h.coefficients[i]!, 0);
+}
+function samplingVariance(h: NbaMarginCalibrationHead, features: number[]): number {
+  const centered = features.map((v, i) => v - h.trainingFeatureMean[i]!);
+  return Math.max(0, centered.reduce((sum, value, i) => sum + value * h.coefficientCovariance[i]!
+    .reduce((part, coefficient, j) => part + coefficient * centered[j]!, 0), 0));
 }
 export function assertNbaMarginResidualState(s: NbaMarginResidualState, h: NbaMarginCalibrationHead): void {
   const n = h.teams.length + 1;
@@ -63,7 +96,7 @@ export function advanceNbaMarginResidualState(args: { head: NbaMarginCalibration
   if (!(denominator > 0)) throw new Error("Invalid NBA Margin innovation variance");
   // Calibration was absorbed once into the bootstrap's global state. The
   // observation targets that complete state; no permanent offset is added.
-  const error = o.actualMargin - o.referenceMean - h.beta * (o.baseMargin - o.referenceMean) - residual(s, hi, ai);
+  const error = o.actualMargin - o.referenceMean - scoringResidual(h, strengthFeatures(o.baseMargin, o.referenceMean)) - residual(s, hi, ai);
   const next = { at, mean: s.mean.map((m, i) => m + v[i]! / denominator * error),
     covariance: covariance.map((r, i) => r.map((p, j) => p - v[i]! * v[j]! / denominator)),
     observations: s.observations + 1, lastId: o.id };
@@ -74,9 +107,9 @@ export function predictNbaCalibratedMargin(args: { head: NbaMarginCalibrationHea
   assertNbaMarginCalibrationHead(h); assertNbaMarginResidualState(s, h);
   const at = Date.parse(args.evaluatedAt) / 1000, { homeTeam, awayTeam, hi, ai } = coordinates(h, args.homeTeam, args.awayTeam);
   if (![at, baseMargin, referenceMean].every(Number.isFinite) || at < s.at) throw new Error("Invalid NBA Margin prediction cutoff");
-  const delta = baseMargin - referenceMean, state = residual(s, hi, ai);
-  const v = (variance(s, hi, ai) + 2 * h.qPerDay * (at - s.at) / 86400 + h.observationVariance + (delta - h.trainingDeltaMean) ** 2 * h.betaVariance) * h.varianceMultiplier;
-  const mean = referenceMean + h.beta * delta + state;
+  const features = strengthFeatures(baseMargin, referenceMean), state = residual(s, hi, ai);
+  const v = (variance(s, hi, ai) + 2 * h.qPerDay * (at - s.at) / 86400 + h.observationVariance + samplingVariance(h, features)) * h.varianceMultiplier;
+  const mean = referenceMean + scoringResidual(h, features) + state;
   if (!Number.isFinite(mean) || !Number.isFinite(v) || v <= 0) throw new Error("Invalid NBA calibrated Margin law");
   return { status: "applied", release: NBA_MARGIN_CALIBRATION_RELEASE, headHash: h.hash, evaluatedAt: args.evaluatedAt,
     homeTeam, awayTeam, baseMargin, referenceMean, residualState: state,

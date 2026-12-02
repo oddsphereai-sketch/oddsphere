@@ -2,6 +2,7 @@ import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
 import type { DailyEdgeGameDto, MarketEdgeDto } from "../../../app/lab/lib/labTypes";
 import { computeLocksAt } from "../../automodel/lockState";
 import type { NbaMovementMarket } from "./nbaSameBookMovement";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const NBA_LOCKED_MEMBER_SNAPSHOT_RELEASE =
   "nba_locked_member_snapshot_2026_10_29_r8_consumer_history_continuity" as const;
@@ -21,6 +22,36 @@ export type NbaLockedMemberRecord = {
   locked_at: string | null;
   snapshot_json: unknown;
 };
+
+/** A later unresolved schedule identity cannot suppress an existing public lock.
+ * Read the original DTO directly; no scoring or reader migration is performed.
+ */
+export async function readNbaLockedUnresolvedScheduleCards(args: {
+  client: SupabaseClient;
+  externalIds: readonly number[];
+}): Promise<{ games: NbaDailyEdgeGameDto[]; memberGames: DailyEdgeGameDto[] }> {
+  const ids = [...new Set(args.externalIds)];
+  if (!ids.length) return { games: [], memberGames: [] };
+  if (ids.length > 32 || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) throw new Error("Invalid NBA unresolved schedule identity budget");
+  const { data, error } = await args.client.from("prediction_records")
+    .select("game_id,external_id,market,locked_at,snapshot_json").eq("sport", "nba")
+    .in("external_id", ids.map(String)).not("locked_at", "is", null).limit(ids.length * 3 + 1);
+  if (error) throw new Error(`NBA unresolved locked snapshot lookup failed: ${error.message}`);
+  const rows = (data ?? []) as Array<NbaLockedMemberRecord & { external_id: string | number }>;
+  if (rows.length > ids.length * 3) throw new Error("NBA unresolved locked snapshot exceeds immutable market scope");
+  const map = new Map<number, number>();
+  for (const row of rows) {
+    const id = Number(row.external_id);
+    if (!ids.includes(id) || map.has(id) && map.get(id) !== row.game_id) throw new Error("NBA unresolved locked snapshot identity mismatch");
+    map.set(id, row.game_id);
+  }
+  const stored = applyNbaLockedMemberSnapshotPrecedence({
+    games: [...map.keys()].map(game_external_id => ({ game_external_id }) as NbaDailyEdgeGameDto),
+    dbIdByExternalId: map, rows,
+  });
+  if (stored.memberGamesByExternalId.size !== map.size) throw new Error("NBA unresolved schedule requires its exact original locked member card");
+  return { games: stored.games, memberGames: [...stored.memberGamesByExternalId.values()] };
+}
 
 export type NbaApprovedLegacyLockedEvidenceRecovery = {
   release: typeof NBA_APPROVED_LEGACY_LOCKED_EVIDENCE_RECOVERY_RELEASE;

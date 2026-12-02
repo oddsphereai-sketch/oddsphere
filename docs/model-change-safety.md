@@ -1,3 +1,41 @@
+## December 2 NBA reference-strength Margin and finalization discovery R43
+
+Use model/recordR43, marriage45, Margin calibration/feedbackR2, Total calibration/
+feedbackR3 and scheduleR4 from the registry. Preserve exact old locked native/
+public payloads and literal reader precedence, even after later TBD metadata.
+No gradeR31/source/execution/resistance/stake/cadence/provider/lease change.
+
+C47 scientific head b305ec38… and runtime918b7bf2… use one native symmetric
+two-Normal Margin for ML/Spread. Three declared residual features and full
+sampling covariance replace the old scalar slope; global/team state remains.
+Keep observed matched nonexecuting named pairs, source/execution exclusions,
+strict clocks and missing-reference fallback. No guessed source, Gaussian
+replacement for the mixture, winner quota or alternate writer.
+
+Grades finalize by updating older IDs. Only a bounded graded_at/ID keyset,
+inclusive same-clock boundary, bounded24-hour commit overlap and consumed-original-ID ledger may advance
+future feedback. Keep current-head/calibration, original pregame/lock/final
+clocks, auto-score/correction refusals and source binding. Fail before checkpoint
+persistence on incomplete reads. Both explicitly derived states start204 genuine
+originals; never substitute a rewritten public snapshot. Total R3 equation and
+coefficients remain exactly R2. New Margin uses tip+5h/genuine-graded-time maximum,
+matching its declared packet, not an added validation or release delay.
+
+All53 labels were already opened. Report the mixed real/reconstructed original
+release cohorts separately, historical/current board counts, profitable combined
+promotions AND Spread-only actionable loss/December1 direction regression. C47
+alone leaves every Total tuple exact; new real-feedback consumption may change
+future R3 Total inputs. Do not claim unchanged whole-release Total means or
+all-model accuracy fixed. NFL/CBB C45/46/48/49/50/51 stay closed. The owner did
+not authorize forced plays or a new future-game/day waiting quota.
+
+Require actual native source/fixed-point/price/grade replay, both writer
+immutability and literal reader precedence, TBD and microsecond/older-ID paging
+regressions, full model/focused/type/lint/default+hosted build/real PostgreSQL,
+fresh-main/no-overlap/protected expected-head/tree publication and actual normal
+deployed writer/release/checkpoint/card/source/old-lock proof. A preview is not
+success. No manual paid/provider/AI/model refresh, DB shadow or historical repair.
+
 ## December 1 CFB native Total C44
 
 Use modelR29/decisionR63/authorityR45, Total/calibrationR4, member public contractR84 and shared coherenceR16; exact fitted numeric lineage/runtime heads are in the registry. Sole prediction_pipeline:cfb writer, baseR7/R9 component, basecalR34, gradeR33, thresholds/price/stakes/cadence and old locks stay exact. Final native Total preserves the final incumbent Margin marginal after active near-tie reconciliation; keep its original floating invariant winner/margin representation at numeric guard boundaries. Never activate the learned winner coordinator or add a post-head Margin transform.

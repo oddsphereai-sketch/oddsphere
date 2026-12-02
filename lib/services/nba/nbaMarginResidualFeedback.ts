@@ -1,7 +1,8 @@
 import { decodeNbaTotalFrozenArtifact as decodeNbaMarginFrozenArtifact, encodeNbaConsumedPredictionIds, decodeNbaConsumedPredictionIds } from "./nbaTotalResidualFeedback";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeMarginR1.json";
-import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaMarginResidualBootstrapR1.json";
+import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeMarginR2.json";
+import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaMarginResidualBootstrapR2.json";
+import { visitNbaFinalizedFeedbackRows } from "./nbaFinalizedFeedbackDiscovery";
 import {
   NBA_MARGIN_CALIBRATION_RELEASE, advanceNbaMarginResidualState,
   assertNbaMarginCalibrationHead, assertNbaMarginResidualState,
@@ -20,7 +21,7 @@ const bootstrap = decodeNbaMarginFrozenArtifact<{
   headRelease: string; headHash: string; state: NbaMarginResidualState;
   consumedPredictionIds: number[]; gradeCursor: number; capturedAt: string;
 }>(bootstrapArtifact as FrozenArtifact);
-export const NBA_MARGIN_FEEDBACK_RELEASE = "nba_margin_feedback_2026_12_01_r1_team_observations" as const;
+export const NBA_MARGIN_FEEDBACK_RELEASE = "nba_margin_feedback_2026_12_02_r2_finalization_clock" as const;
 export const NBA_MARGIN_FEEDBACK_KEY = `nba::margin-calibration-state::${NBA_MARGIN_CALIBRATION_RELEASE}`;
 type Pending = NbaMarginFeedback & { gradeId: number };
 export type NbaMarginFeedbackCheckpoint = {
@@ -113,7 +114,7 @@ export async function loadNbaMarginCalibrationContext(args: {
         row.actual_home_score! < 0 || row.actual_away_score! < 0 || typeof cal.homeTeam !== "string" || typeof cal.awayTeam !== "string" ||
         !NBA_MARGIN_CALIBRATION_HEAD.teams.includes(cal.homeTeam) || !NBA_MARGIN_CALIBRATION_HEAD.teams.includes(cal.awayTeam) || cal.homeTeam === cal.awayTeam) throw new Error("Invalid NBA finalized feedback receipt");
     const actualMargin = row.actual_home_score! - row.actual_away_score!;
-    pending.set(record.id, { id: record.id, gradeId: row.id, availableAt: new Date(graded).toISOString(),
+    pending.set(record.id, { id: record.id, gradeId: row.id, availableAt: new Date(Math.max(start + 5 * 3600000, graded)).toISOString(),
       homeTeam: cal.homeTeam, awayTeam: cal.awayTeam, baseMargin, referenceMean, actualMargin });
   };
   for (let offset = 0; offset < previous.pendingGradeIds.length; offset += 100) {
@@ -123,19 +124,9 @@ export async function loadNbaMarginCalibrationContext(args: {
     if (q.error || q.data?.length !== ids.length) throw new Error(`NBA pending feedback lookup failed: ${q.error?.message ?? "membership"}`);
     for (const row of q.data) consume(row as unknown as GradeRow);
   }
-  let cursor = previous.gradeCursor;
-  while (cursor < highWater) {
-    const q = await args.client.from("prediction_grades").select(columns).gt("id", cursor).lte("id", highWater)
-      .eq("prediction_records.sport", "nba").eq("prediction_records.market", "spread")
-      .order("id", { ascending: true }).limit(250);
-    if (q.error) throw new Error(`NBA feedback page failed: ${q.error.message}`);
-    const rows = q.data ?? [];
-    if (!rows.length) break;
-    for (const row of rows) {
-      if (row.id <= cursor || row.id > highWater) throw new Error("NBA feedback page identity/order failed");
-      cursor = row.id; consume(row as unknown as GradeRow);
-    }
-  }
+  await visitNbaFinalizedFeedbackRows<GradeRow>({ client: args.client, market: "spread", columns,
+    calibrationRelease: NBA_MARGIN_CALIBRATION_RELEASE,
+    since: previous.updatedAt, through: args.evaluatedAt, consume });
   let state = { ...previous.state }, applied = 0;
   for (const o of [...pending.values()].sort((a, b) => Date.parse(a.availableAt) - Date.parse(b.availableAt) || a.id - b.id)) {
     if (Date.parse(o.availableAt) > at) continue;

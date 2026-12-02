@@ -8,13 +8,18 @@ import { buildNbaProfessionalCandidate } from "../lib/services/nba/nbaProfession
 import { NBA_PROFESSIONAL_MODEL_ARTIFACT as artifact } from "../lib/automodel/nba/nbaProfessionalRuntimeArtifacts";
 import type { NbaReaderPriceRow } from "../lib/services/nba/nbaProfessionalMarketReader";
 import frozen from "./fixtures/nba/total-calibration-r1.json";
-import encodedHead from "../lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotalR2.json";
+import encodedHead from "../lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotalR3.json";
 import oldBootstrap from "../lib/automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR1.json";
 import newBootstrap from "../lib/automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR2.json";
+
+import previousEncodedHead from "../lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotalR2.json";
+import repairBootstrap from "../lib/automodel/nba/modelArtifacts/nbaTotalResidualBootstrapR3.json";
+const decodedR2 = decodeNbaTotalFrozenArtifact<{ predecessorHeadHash: string }>({ ...previousEncodedHead, encoding: "canonical-json-sha256-v1" });
 
 type Bootstrap = { state: NbaTotalResidualState; consumedPredictionIds: number[]; gradeCursor: number };
 const oldSeed = decodeNbaTotalFrozenArtifact<Bootstrap>({ ...oldBootstrap, encoding: "canonical-json-sha256-v1" });
 const newSeed = decodeNbaTotalFrozenArtifact<Bootstrap>({ ...newBootstrap, encoding: "canonical-json-sha256-v1" });
+const repairedSeed = decodeNbaTotalFrozenArtifact<Bootstrap>({ ...repairBootstrap, encoding: "canonical-json-sha256-v1" });
 assert.deepEqual(newSeed.state, oldSeed.state, "the prospective repair never substitutes the rejected historical-state replay");
 assert.deepEqual(newSeed.consumedPredictionIds, oldSeed.consumedPredictionIds);
 assert.equal(newSeed.gradeCursor, oldSeed.gradeCursor);
@@ -26,7 +31,11 @@ assert.deepEqual(JSON.parse(JSON.stringify(decoded)), decoded);
 assert.throws(() => decodeNbaTotalFrozenArtifact({ ...encoded, body: encoded.body.replace("0.23029631473408554", "0.23029631473408552") }), /hash mismatch/);
 assert.throws(() => decodeNbaTotalFrozenArtifact({ ...encoded, sha256: "0".repeat(64) }), /hash mismatch/);
 
-assert.equal(frozen.headHash, head.predecessorHeadHash, "original R1 coordinates stay original evidence, never relabeled R2 results");
+assert.equal(frozen.headHash, decodedR2.predecessorHeadHash, "original R1 coordinates stay original evidence, never relabeled R2 results");
+assert.equal(head.predecessorHeadHash, previousEncodedHead.sha256);
+assert.equal(repairedSeed.state.observations, 204);
+assert.ok(newSeed.consumedPredictionIds.every(id => repairedSeed.consumedPredictionIds.includes(id)));
+assert.deepEqual(repairedSeed.consumedPredictionIds.filter(id => !newSeed.consumedPredictionIds.includes(id)), [682924,682927,682930,682933,682936,682939,682942,682945]);
 assert.equal(frozen.rows.length, 45);
 for (const row of frozen.rows) {
   const actual = predictNbaCalibratedTotal({ head, ...row });
@@ -108,27 +117,31 @@ assert.ok(Buffer.byteLength(packed) < 50000, "ten seasons of identities stay com
 assert.throws(() => decodeNbaConsumedPredictionIds("not-gzip"));
 
 type Row = Record<string, unknown>;
-const cursor = 2575076;
-const grade = (id: number, recordId: number, gradedAt = "2026-12-01T11:00:00Z"): Row => ({ id, prediction_record_id: recordId,
+const cursor = 2638986;
+const feedbackAt = "2026-12-03T14:00:00Z";
+const grade = (id: number, recordId: number, gradedAt = "2026-12-03T11:00:00Z"): Row => ({ id, prediction_record_id: recordId,
   result: "win", grade_source: "auto_score_ingest", graded_at: gradedAt, actual_home_score: 110, actual_away_score: 105,
-  prediction_records: { id: recordId, sport: "nba", market: "total", game_date: "2026-12-01T08:30:00Z", locked_at: "2026-12-01T08:15:00Z", correction: null,
+  prediction_records: { id: recordId, sport: "nba", market: "total", game_date: "2026-12-03T08:30:00Z", locked_at: "2026-12-03T08:15:00Z", correction: null,
     calibration: { status: "applied", release: NBA_TOTAL_CALIBRATION_RELEASE, headHash: head.hash, baseTotal: 220, referenceMean: 218,
-      evaluatedAt: "2026-12-01T08:01:00Z", stateAvailableAt: "2026-12-01T08:00:00Z", reference: { capturedAt: "2026-12-01T08:00:00Z" } } } });
+      evaluatedAt: "2026-12-03T08:01:00Z", stateAvailableAt: "2026-12-03T08:00:00Z", reference: { capturedAt: "2026-12-03T08:00:00Z" } } } });
 class FakeDb {
-  payload: unknown = null; rows: Row[] = [grade(cursor + 1, 9000001), grade(cursor + 2, 9000002, "2026-12-02T11:00:00Z")]; writes = 0;
+  payload: unknown = null; rows: Row[] = [grade(cursor - 100, 9000001), grade(cursor - 99, 9000002, "2026-12-04T11:00:00Z")]; writes = 0;
   leaseRun = "test-run";
   from(table: string) {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
-    const db = this; let fields = "", low = -1, high = Infinity, wanted: number[] | null = null;
+    const db = this; let fields = "", low = -1, high = Infinity, since = -Infinity, through = Infinity, wanted: number[] | null = null;
     const resolve = (single = false): { data: unknown; error: null } => {
       if (table === "lab_response_snapshots") return { data: db.payload === null ? null : { payload: db.payload }, error: null };
       if (table === "cron_job_leases") return { data: { run_id: db.leaseRun, lease_expires_at: new Date(Date.now() + 60000).toISOString() }, error: null };
       if (fields === "id") return { data: { id: Math.max(cursor, ...db.rows.map(r => Number(r.id))) }, error: null };
-      const rows = db.rows.filter(r => Number(r.id) > low && Number(r.id) <= high && (!wanted || wanted.includes(Number(r.id))));
+      const rows = db.rows.filter(r => Number(r.id) > low && Number(r.id) <= high && Date.parse(String(r.graded_at)) >= since && Date.parse(String(r.graded_at)) <= through && (!wanted || wanted.includes(Number(r.id))));
       return { data: single ? rows[0] ?? null : rows, error: null };
     };
     const query = { select(value: string) { fields = value; return query; }, eq() { return query; }, order() { return query; }, limit() { return query; },
-      gt(_key: string, value: number) { low = value; return query; }, lte(_key: string, value: number) { high = value; return query; },
+      gt(_key: string, value: number) { low = value; return query; },
+      gte(key: string, value: string) { if(key === "graded_at") since = Date.parse(value); return query; },
+      lte(key: string, value: number | string) { if(key === "graded_at") through = Date.parse(String(value)); else high = Number(value); return query; },
+      or() { return query; }, abortSignal() { return query; },
       in(_key: string, value: number[]) { wanted = value; return query; }, maybeSingle() { return Promise.resolve(resolve(true)); },
       upsert(row: { payload: unknown }) { db.writes++; db.payload = row.payload; return Promise.resolve({ error: null }); },
       then(done: (value: { data: unknown; error: null }) => unknown) { return Promise.resolve(resolve()).then(done); } };
@@ -137,11 +150,11 @@ class FakeDb {
 }
 async function testFeedback() {
   const fake = new FakeDb(), client = fake as unknown as SupabaseClient;
-  const first = await loadNbaTotalCalibrationContext({ client, evaluatedAt: at });
-  assert.equal(first.diagnostics.applied, 1); assert.equal(first.state.observations, 197); assert.equal(fake.writes, 0);
-  assert.equal(first.checkpoint.pendingGradeIds.length, 1, "future grade stays pending without affecting state");
+  const first = await loadNbaTotalCalibrationContext({ client, evaluatedAt: feedbackAt });
+  assert.equal(first.diagnostics.applied, 1); assert.equal(first.state.observations, 205); assert.equal(fake.writes, 0);
+  assert.equal(first.checkpoint.pendingGradeIds.length, 0, "future finalization clocks are excluded until available");
   fake.payload = first.checkpoint;
-  const second = await loadNbaTotalCalibrationContext({ client, evaluatedAt: at });
+  const second = await loadNbaTotalCalibrationContext({ client, evaluatedAt: feedbackAt });
 {
     assert.deepEqual(second.state, first.state, "replayed cursor/pending read cannot double count a final");
     assert.equal(second.diagnostics.applied, 0); assert.equal(fake.writes, 0);
@@ -152,13 +165,13 @@ async function testFeedback() {
   fake.leaseRun = "test-run";
   await persistNbaTotalCalibrationContext({ client, context: second, writerRunId: "test-run" });
   assert.equal(fake.writes, 1);
-  const ready = await loadNbaTotalCalibrationContext({ client, evaluatedAt: "2026-12-02T12:00:00Z" });
+  const ready = await loadNbaTotalCalibrationContext({ client, evaluatedAt: "2026-12-04T14:00:00Z" });
   assert.equal(ready.diagnostics.applied, 1);
-  assert.equal(ready.state.observations, 198, "deferred final is learned only after its own receipt clock");
+  assert.equal(ready.state.observations, 206, "deferred final is learned only after its own receipt clock");
   assert.equal(ready.checkpoint.pendingGradeIds.length, 0);
   const malformed = new FakeDb();
   const malformedRecord = malformed.rows[0]!.prediction_records as { calibration: Record<string, unknown> };
-  malformedRecord.calibration.stateAvailableAt = "2026-12-02T08:00:00Z";
-  await assert.rejects(() => loadNbaTotalCalibrationContext({ client: malformed as unknown as SupabaseClient, evaluatedAt: at }), /Invalid NBA finalized feedback receipt/);
+  malformedRecord.calibration.stateAvailableAt = "2026-12-05T08:00:00Z";
+  await assert.rejects(() => loadNbaTotalCalibrationContext({ client: malformed as unknown as SupabaseClient, evaluatedAt: feedbackAt }), /Invalid NBA finalized feedback receipt/);
 }
 void testFeedback().then(() => console.log("NBA Total calibration: independent scalar arithmetic, both directions, source pairs/clocks/target exclusion, unchanged Margin, input immutability, compact lifetime identity storage, cursor replay/future admission and leased-only persistence passed; mocked DB, zero providers/production writes."));

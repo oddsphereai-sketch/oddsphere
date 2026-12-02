@@ -19,7 +19,7 @@ import { readNbaPricedMarketMovement, type NbaPriceCoordinateLaw } from "./nbaPr
 import { NBA_MARKET_CONSEQUENCE_RELEASE, reconcileNbaMarketConsequence, type NbaMarketConsequenceContext } from "./nbaMarketConsequence";
 import { predictNbaCalibratedTotal, type NbaTotalCalibrationHead, type NbaTotalResidualState } from "../../automodel/nba/nbaTotalResidualState";
 import type { NbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
-import { predictNbaCalibratedMargin, type NbaMarginCalibrationHead, type NbaMarginResidualState } from "../../automodel/nba/nbaMarginResidualState";
+import { predictNbaCalibratedMargin, nbaMarginIndependentDeviationSlope, type NbaMarginCalibrationHead, type NbaMarginResidualState } from "../../automodel/nba/nbaMarginResidualState";
 import type { NbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
 
 function episodeIncludesSource(episode: { authority: string; selectedSource: string | null; equivalentSources?: readonly string[] } | undefined, book: string) {
@@ -198,7 +198,8 @@ export function buildNbaProfessionalCandidate(args: {
       baseMargin: baseFinal.marginHome, referenceMean: args.marginCalibration.reference.mean,
       evaluatedAt: args.marginCalibration.evaluatedAt }), reference: args.marginCalibration.reference,
     baseReaderRelease: baseFinal.release,
-    readerMarginContribution: args.marginCalibration.head.beta * (baseFinal.marginHome - independent.marginHome),
+    readerMarginContribution: nbaMarginIndependentDeviationSlope(args.marginCalibration.head, args.marginCalibration.reference.mean) *
+      (baseFinal.marginHome - independent.marginHome),
   };
   const total = totalCalibration?.mean ?? baseFinal.total, margin = marginCalibration?.mean ?? baseFinal.marginHome;
   if (marginCalibration !== null && Math.abs(margin) >= total) throw new Error("NBA calibrated Margin exceeds the Total");

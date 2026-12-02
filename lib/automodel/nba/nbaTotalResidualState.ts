@@ -1,5 +1,5 @@
 /** Pure publication-clocked learning state. It never writes or regrades a pick. */
-export const NBA_TOTAL_CALIBRATION_RELEASE = "nba_market_relative_total_2026_12_01_r2_calibrated_feedback" as const;
+export const NBA_TOTAL_CALIBRATION_RELEASE = "nba_market_relative_total_2026_12_02_r3_finalization_discovery" as const;
 
 export type NbaTotalResidualState = {
   at: number; mean: number; variance: number; observations: number; lastId: number | null;
