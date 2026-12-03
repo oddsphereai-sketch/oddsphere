@@ -1,0 +1,88 @@
+{
+  "source": "Independent NumPy conditional-stratum mixture over original synthetic native R9 captures; no fitted-data evidence",
+  "scientificHeadSha256": "32011637c2cafdf532f72413ecee1d3bbc24b63a2dbed8d97a904c70048b1201",
+  "fixtures": [
+    {
+      "latent": {
+        "marginMean": 6,
+        "totalMean": 146,
+        "marginSd": 11,
+        "totalSd": 16,
+        "correlation": 0.15
+      },
+      "contracts": [
+        {
+          "line": 144,
+          "first": 0.548650183220333,
+          "second": 0.4276096983146748,
+          "push": 0.023740118464994308
+        },
+        {
+          "line": 146.5,
+          "first": 0.49905873690485564,
+          "second": 0.5009412630951462,
+          "push": 0.0
+        },
+        {
+          "line": 155,
+          "first": 0.28556116404746146,
+          "second": 0.6921305869351484,
+          "push": 0.022308249017392104
+        },
+        {
+          "line": 160.5,
+          "first": 0.1900824945917204,
+          "second": 0.8099175054082814,
+          "push": 0.0
+        }
+      ],
+      "expected": {
+        "totalMean": 146.40434909614177,
+        "homeMean": 76.15444342693752,
+        "awayMean": 70.24990566920425
+      },
+      "maximumOriginalError": 2.6887282119475204e-09
+    },
+    {
+      "latent": {
+        "marginMean": -8,
+        "totalMean": 155,
+        "marginSd": 12,
+        "totalSd": 19,
+        "correlation": -0.2
+      },
+      "contracts": [
+        {
+          "line": 144,
+          "first": 0.7185181393326663,
+          "second": 0.26459688273218046,
+          "push": 0.01688497793515589
+        },
+        {
+          "line": 146.5,
+          "first": 0.6821444333914776,
+          "second": 0.317855566608525,
+          "push": 0.0
+        },
+        {
+          "line": 155,
+          "first": 0.5000484835710215,
+          "second": 0.47842584419087253,
+          "push": 0.021525672238108556
+        },
+        {
+          "line": 160.5,
+          "first": 0.3969167504621409,
+          "second": 0.6030832495378616,
+          "push": 0.0
+        }
+      ],
+      "expected": {
+        "totalMean": 155.47057683647495,
+        "homeMean": 73.4288356546308,
+        "awayMean": 82.0417411818442
+      },
+      "maximumOriginalError": 3.307090717421906e-09
+    }
+  ]
+}

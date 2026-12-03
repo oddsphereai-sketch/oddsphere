@@ -1,3 +1,9 @@
+## December3 CBB Total candidate R10 — not deployed
+
+Prospective `cbb_contextual_outcome_2026_12_03_r10_conditional_total`, matching covariance/evidenceR10, decisionR18/gradeR17, pipelineR62/adapterR43/trackingwriterR45. Authoritative native Total artifact/law/risk/reference/decisionR1 and full method: [release audit](model-audits/2026-12-03-cbb-conditional-total.md). Scientific head32011637…; exact canonical runtime head96e283ed…. Existing R8 base and R9 Margin, moneyline/Spread decisions, market/source/price/resistance/stake rules and sole leased writer remain. Old records retain their exact original family and numeric payload. No forced plays or new waiting quota.
+
+Adaptive124-game comparison59–65→66–58 with very small pooled proper-score gains and December2 proper-score regressions. Actionables1→1, same losing Lean, −1unit unchanged; no actionable promotions/demotions. Today's24-game slate actions0→0. Do not describe this as actionable profitability or all accuracy fixed. All full-engineering/protected-release/ordinary adoption checks remain mandatory. R9 stays the live version until production is independently verified.
+
 ## December 2 full-game NFL verified injury fallback
 
 Prospective full-game family: model

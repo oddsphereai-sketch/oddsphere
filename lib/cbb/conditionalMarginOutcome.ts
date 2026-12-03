@@ -1,3 +1,4 @@
+import {isKnownCbbR9NumericReceipt} from './conditionalMarginNumericReceipt';
 /** R9 keeps the original R8 inference, then calibrates the complete native
  * winning-margin shape. Total/winner joint mass and their decisions are exact.
  * The Gaussian coordinates below describe ONLY the unchanged base kernel. */
@@ -103,8 +104,8 @@ export function applyCbbConditionalMarginOutcome(args:{original:Original;input:C
 export function assertCbbConditionalStoredLaw(decision:CbbConditionalOutcomeDecision){
  const c=decision.numericalTrace.conditionalMargin;
  if(c.familyRelease!==CBB_CONDITIONAL_MARGIN_LAW_RELEASE||c.fitHeadSha256!==CBB_CONDITIONAL_OUTCOME_HEAD.fitHeadSha256||
-  c.objectSha256!==CBB_CONDITIONAL_OUTCOME_OBJECT_SHA256||cbbConditionalReceiptSha256(c.head)!==cbbConditionalReceiptSha256(CBB_CONDITIONAL_OUTCOME_HEAD))throw Error("CBB R9 complete native family differs from frozen method");
- const base=createCbbContextualScoreLaw(decision.numericalTrace.finalLatentDistribution),law=createCbbConditionalMarginLaw(base,CBB_CONDITIONAL_OUTCOME_HEAD),s=law.summary();
+  !isKnownCbbR9NumericReceipt(c))throw Error("CBB R9 complete native family differs from frozen method");
+ const base=createCbbContextualScoreLaw(decision.numericalTrace.finalLatentDistribution),law=createCbbConditionalMarginLaw(base,c.head),s=law.summary();
  const near=(a:number,b:number)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-10;
  const stored=decision.numericalTrace.law;
  for(const key of ["homeMean","awayMean","marginMean","totalMean","homeWinProbability","marginSd","totalSd","marginTotalCorrelation"] as const)

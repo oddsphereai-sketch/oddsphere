@@ -1,3 +1,4 @@
+import {CBB_TOTAL_OUTCOME_MODEL_RELEASE} from '../lib/cbb/conditionalTotalOutcome';
 /** Synthetic native-law lifecycle. No fitted-model claim, network or real DB. */
 import assert from "node:assert/strict";
 import {buildCbbInterpretedDecision} from "../lib/cbb/contextualInterpretedDecision";
@@ -50,7 +51,7 @@ async function main(){try{
  await writeCbbMemberGame({game,candidate:board,homeLogo:null,awayLogo:null,now:asOf,marketQuotes:targets},db);
  const locked=(await writeCbbMemberGame({game,candidate:null,homeLogo:null,awayLogo:null,now:lock},db)).record;
  assert.equal(writes,2);assertCbbContextualLockedRecord(locked);const bytes=JSON.stringify(locked);
- const newer={...board,score:{...board.score,home:NaN}};
+ const newer={...board,modelRelease:CBB_TOTAL_OUTCOME_MODEL_RELEASE,score:{...board.score,home:NaN}};
  assert.equal((await writeCbbMemberGame({game,candidate:newer,homeLogo:null,awayLogo:null,now:"2026-11-30T23:01:00Z"},db)).written,false);
  assert.equal(JSON.stringify(value),bytes);assert.deepEqual(cbbMemberGameForReader(locked,{...game,status:"post",status_state:"final",home_score:80,away_score:70}).markets,locked.memberGame.markets);
  const rows:Record<string,unknown>[]=[],fixture={id:501,external_id:9001,game_date:startsAt,slate_date:"2026-11-30",home_team:{external_id:71,display_name:game.home_team.full_name},away_team:{external_id:72,display_name:game.visitor_team.full_name}};
