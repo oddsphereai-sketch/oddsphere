@@ -472,7 +472,7 @@ assert.match(writer, /currentBooks/);
 assert.match(writer, /comparableCurrentBooks/);
 assert.match(writer, /multibook_consensus_unavailable/);
 assert.doesNotMatch(writer, /readLegacyNflForwardEvidence|readPriorNflForwardEvidence|readPreviousNflForwardEvidence/, "the live writer must not scan superseded large JSON releases");
-assert.match(writer, /nfl_forward_evidence_writer_2026_12_02_r126_verified_injury_fallback/);
+assert.match(writer, /nfl_forward_evidence_writer_2026_12_03_r127_complete_total_context/);
 assert.match(writer, /fetchBalldontlieNflSlateAvailability\(availabilityMatchups, \{[\s\S]*?reportPolicy: NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE/);
 assert.match(writer, /buildNflMarketBrainShadow/);
 assert.match(writer, /readNflOwlsMarketBrainSplitEvidence/,

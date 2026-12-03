@@ -14,15 +14,15 @@ import {
 } from "./nflV1WeekOneOutcome";
 
 export const NFL_V1_PRODUCTION_MODEL_RELEASE =
-  "nfl_v1_daily_edge_model_2026_12_02_r59_verified_injury_fallback" as const;
+  "nfl_v1_daily_edge_model_2026_12_03_r60_complete_total_context" as const;
 export const NFL_V1_PRODUCTION_CALIBRATION_RELEASE =
-  "nfl_v1_daily_edge_calibration_2026_12_02_r58_verified_injury_fallback" as const;
+  "nfl_v1_daily_edge_calibration_2026_12_03_r59_complete_total_context" as const;
 export const NFL_V1_PRODUCTION_DECISION_RELEASE =
-  "nfl_v1_daily_edge_decision_2026_12_02_r68_verified_injury_fallback" as const;
+  "nfl_v1_daily_edge_decision_2026_12_03_r69_complete_total_context" as const;
 export const NFL_V1_GRADE_POLICY_RELEASE =
-  "nfl_v1_grade_policy_2026_12_02_r68_verified_injury_fallback" as const;
+  "nfl_v1_grade_policy_2026_12_03_r69_complete_total_context" as const;
 export const NFL_V1_MEMBER_RELEASE =
-  "nfl_v1_member_release_2026_12_02_r66_verified_injury_fallback" as const;
+  "nfl_v1_member_release_2026_12_03_r67_complete_total_context" as const;
 
 /** Product tier semantics shared by ML, Spread and Total; not an empirically calibrated win-rate claim. */
 export const NFL_V1_BEST_ANGLE_MINIMUM_MODELED_WIN_PROBABILITY = 0.59 as const;

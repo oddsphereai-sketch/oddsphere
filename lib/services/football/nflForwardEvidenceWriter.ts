@@ -167,7 +167,7 @@ import {
 } from "./balldontlieNflWeeklyProjectionShadow";
 
 export const NFL_FORWARD_WRITER_RELEASE =
-  "nfl_forward_evidence_writer_2026_12_02_r126_verified_injury_fallback" as const;
+  "nfl_forward_evidence_writer_2026_12_03_r127_complete_total_context" as const;
 
 const NFL_REGULAR_MARKETS = ["moneyline", "spread", "total"] as const;
 const NFL_OWLS_COVERAGE_DIAGNOSTICS = new Set([
@@ -1154,6 +1154,7 @@ export async function runNflForwardEvidenceWriter(args: {
       ...candidateArgs, independentInputPolicy: "market_inputs_prohibited",
       history: episodeHistory, referenceBooks: namedCurrentBooks, sourceReactionContext,
       executionAvailableAt: slate.currentOddsFetchedAt,
+      totalContext: { projection: paidProjectionShadow ?? null, weather, books: forecastPriceBooks },
     }) : { ...applyNflFullGameEvidenceRuntime(candidateArgs), innovation: undefined };
     return { ...candidate, marketImpliedMargin, marketImpliedTotal };
     };
