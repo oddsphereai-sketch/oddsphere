@@ -34,6 +34,15 @@ const original={release:CBB_OUTCOME_DECISION_RELEASE,authority:"offline_research
  numericalTrace:{workingLatentLocations:latent,finalLatentDistribution:latent,law:d.lawNumerics,reference:d.sourceReferenceNumerics},interpretationMeaning:"synthetic",limits:"No inference claim"} as unknown as ReturnType<typeof forecastCbbOutcomeDecision>;
 const margin=applyCbbConditionalMarginOutcome({original,input,calibrationGames:110});const decision=applyCbbConditionalTotalOutcome({original:margin,input,calibrationGames:110});assertCbbConditionalTotalStoredLaw(decision);
 for(const market of ['moneyline','spread'])assert.deepEqual(decision.marketDecisions.find(r=>r.market===market),margin.marketDecisions.find(r=>r.market===market));assert.equal(decision.finalScore.margin,margin.finalScore.margin);assert.equal(decision.finalScore.homeWinProbability,margin.finalScore.homeWinProbability);assert.notEqual(decision.finalScore.total,margin.finalScore.total);
+// The old side can select another consumer book. Its original candidate
+// quotes must survive so the new side still gets the genuinely better offer.
+const alternate=structuredClone(margin),totalIndex=alternate.marketDecisions.findIndex(r=>r.market==='total');
+const originalPair={...quote('total'),firstPrice:-110,secondPrice:-110};
+const selectedPair={...originalPair,sportsbook:'fanduel',firstPrice:-120,secondPrice:-120};
+alternate.marketDecisions[totalIndex]={...alternate.marketDecisions[totalIndex],target:selectedPair};
+alternate.numericalTrace.executionSelection={...margin.numericalTrace.executionSelection,originalTargets:[originalPair]};
+const alternateInput={...input,currentQuotes:[...targets,selectedPair]};alternate.interpretation=buildCbbContextualMarketInterpretation(alternateInput);
+const alternateResult=applyCbbConditionalTotalOutcome({original:alternate,input:alternateInput,calibrationGames:110});assert.equal(alternateResult.marketDecisions[totalIndex].target!.sportsbook,'draftkings');assert.equal(alternateResult.marketDecisions[totalIndex].price,-110);
 const b=buildCbbContextualOutcomeBoard({decision,independent}),{contextualOutcomeDecision:stored,...context}=b.marketContext,
  {interpretation,finalScore,marketDecisions,...trace}=stored;
 const identity={gameId:9001,asOf,modelRelease:CBB_TOTAL_OUTCOME_MODEL_RELEASE,gradeRelease:b.gradeRelease,independentRelease:independent.release,artifactObjectSha256:CBB_TOTAL_OUTCOME_OBJECT_SHA256};
