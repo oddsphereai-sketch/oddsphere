@@ -13,6 +13,7 @@ import { applyNflMarketInnovationPosture, type NflMarketInnovationPostureReceipt
 import { readNflMarketPathAdjudication, type NflMarketPathAdjudication } from "./nflMarketPathAdjudication";
 import { buildNflMarketQualification, type NflMarketQualificationReceipt } from "./nflMarketQualification";
 import type { NflPreviewBookOdds } from "./balldontlieNflPreviewSlate";
+import { applyNflLearnedTotalContext, type NflLearnedTotalContextReceipt } from "./nflLearnedTotalContext";
 
 export const NFL_MARKET_INNOVATION_RELEASE = "nfl_market_innovation_2026_11_05_r7_outcome_value_separation" as const;
 type Market = "moneyline" | "spread" | "total";
@@ -51,6 +52,10 @@ export type NflMarketInnovationReceipt = {
   paths?: NflMarketPathAdjudication[];
   qualification?: Partial<Record<Market, NflMarketQualificationReceipt>>;
   coherence?: import("./nflJointMarketEpisodeRead").NflJointMarketEpisodeRead["coherence"];
+  totalCalibration?: NflLearnedTotalContextReceipt;
+  /** Factual episode constraints belong to the law before residual calibration. */
+  upstreamTotalRead?: { finalTotal: number; constraints: NflMarketInnovationReceipt["constraints"];
+    coherence?: NflMarketInnovationReceipt["coherence"] };
 };
 
 /**
@@ -229,6 +234,7 @@ export function applyNflMarketInnovationRuntime(args: Parameters<typeof applyNfl
   sourceReactionContext?: NflInnovationReactionContext;
   /** Actual successful executable batch receipt; never inferred from evaluation time. */
   executionAvailableAt?: string;
+  totalContext?: Pick<Parameters<typeof applyNflLearnedTotalContext>[0], "projection" | "weather" | "books">;
 }): ReturnType<typeof applyNflFullGameEvidenceRuntime> & { innovation: NflMarketInnovationReceipt } {
   const contract = deriveNflEvaluatedMarketContract({ baselineProduction: args.evaluatedProduction ?? args.baselineProduction,
     homeTeam: args.homeTeam });
@@ -255,7 +261,7 @@ export function applyNflMarketInnovationRuntime(args: Parameters<typeof applyNfl
         ? [{ book: s.source, lastEconomicMoveAt: s.marketObservation?.lastEconomicMoveAt ?? null,
             lastEconomicDirection: s.marketPath?.lastEconomicDirection ?? null }] : []),
     }])) });
-  const outcome: NflV1WeekOneOutcomeForecast = args.existingLockedRecord ? args.releasedForecast : {
+  const upstreamOutcome: NflV1WeekOneOutcomeForecast = args.existingLockedRecord ? args.releasedForecast : {
     ...read.outcome,
     targetExclusion: {
       release: NFL_TARGET_EXCLUDED_MARKET_OUTCOME_RELEASE,
@@ -269,6 +275,19 @@ export function applyNflMarketInnovationRuntime(args: Parameters<typeof applyNfl
       totalExcludedSportsbooks: [...args.excludedFamiliesByMarket.total],
     },
   };
+  const calibrated = args.totalContext ? applyNflLearnedTotalContext({ ...args.totalContext,
+    forecast: upstreamOutcome, evaluatedAt: args.evaluatedAt, gameStartsAt: args.gameStartsAt,
+    excludedFamilies: args.excludedFamiliesByMarket.total, existingLockedRecord: args.existingLockedRecord }) : null;
+  const outcome = calibrated?.forecast ?? upstreamOutcome;
+  const finalRead = calibrated?.receipt.status === "applied" ? { ...read.receipt,
+    totalCalibration: calibrated.receipt,
+    upstreamTotalRead: { finalTotal: read.receipt.finalTotal, constraints: read.receipt.constraints,
+      coherence: read.receipt.coherence },
+    finalTotal: outcome.expectedHomeScore + outcome.expectedAwayScore,
+    // A constraint achieved by the upstream law cannot certify the calibrated
+    // Total. Retain the factual proof at its explicit original stage instead.
+    constraints: read.receipt.constraints.filter(c => c.market !== "total"), coherence: undefined,
+  } : calibrated ? { ...read.receipt, totalCalibration: calibrated.receipt } : read.receipt;
   const margin = outcome.expectedHomeScore - outcome.expectedAwayScore;
   const total = outcome.expectedHomeScore + outcome.expectedAwayScore;
   const changedMargin = Math.abs(margin - read.receipt.baseHomeMargin) > 1e-9;
@@ -301,12 +320,14 @@ export function applyNflMarketInnovationRuntime(args: Parameters<typeof applyNfl
     const sameAxis = (other: Market) => market === "total" ? other === "total" : other !== "total";
     return [market, buildNflMarketQualification({ market, providerGameId: args.providerGameId, evaluatedAt: args.evaluatedAt,
       gameStartsAt: args.gameStartsAt, forecast: outcome, independentInputPolicy: args.independentInputPolicy,
-      basis: source ? "source_bound_joint_innovation" : "market_free_independent_law",
+      basis: source || market === "total" && calibrated?.receipt.status === "applied"
+        ? "source_bound_joint_innovation" : "market_free_independent_law",
       sourceMarketId: `${args.providerGameId}:${market}`,
       sourceReceipt: JSON.stringify({ release: read.receipt.release, base: [read.receipt.baseHomeMargin, read.receipt.baseTotal],
         source: source ?? "independent_exact_stat", reason: read.receipt.reasons[market],
         episodes: read.receipt.episodes.filter(e => sameAxis(e.market) && e.selected),
-        constraints: read.receipt.constraints.filter(c => sameAxis(c.market)) }),
+        constraints: finalRead.constraints.filter(c => sameAxis(c.market)),
+        ...(market === "total" && calibrated ? { residualCalibration: calibrated.receipt } : {}) }),
       evidenceQualified: args.independentInputPolicy === "market_inputs_prohibited" &&
         interpreted.interpretationAccounting.allCapturedInterpreted &&
         read.receipt.marketQualificationStatus?.[market].status !== "unavailable",
@@ -317,7 +338,7 @@ export function applyNflMarketInnovationRuntime(args: Parameters<typeof applyNfl
     gameStartsAt: args.gameStartsAt, current: args.current, comparableCurrentBooks: args.comparableCurrentBooks,
     shadowMoneyline: args.shadowMoneyline, outcomeForecast: outcome,
     referenceBooks: args.referenceBooks, marketQualification: qualification });
-  const posture = applyNflMarketInnovationPosture({ production: graded, innovation: read.receipt,
+  const posture = applyNflMarketInnovationPosture({ production: graded, innovation: finalRead,
     homeTeam: args.homeTeam, existingLockedRecord: args.existingLockedRecord,
     creatingNewLock: !args.existingLockedRecord && args.shadowMoneyline.decisionStage === "t60_locked",
     promotionContext: { independentForecast: args.releasedForecast, finalForecast: outcome,
@@ -325,7 +346,7 @@ export function applyNflMarketInnovationRuntime(args: Parameters<typeof applyNfl
       sourceHistory: args.history,
       executionAvailableAt: args.executionAvailableAt ?? "" } });
   const innovation = args.existingLockedRecord ? { ...read.receipt, selectedSources: {}, episodes: [], constraints: [],
-    finalHomeMargin: margin, finalTotal: total } : { ...read.receipt, qualification, posture: posture.posture };
+    finalHomeMargin: margin, finalTotal: total } : { ...finalRead, qualification, posture: posture.posture };
   return { release: NFL_FULL_GAME_EVIDENCE_RUNTIME_RELEASE, ledger, arbitration, outcome,
     production: posture.production, innovation };
 }
