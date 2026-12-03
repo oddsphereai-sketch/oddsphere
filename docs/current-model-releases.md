@@ -6,6 +6,8 @@ Adaptive124-game comparison59–65→66–58 with very small pooled proper-score
 
 ## December3 NFL complete-source Total residual calibration
 
+Released in protected PR1171, production commit `4e59a205ba4835f63b15cd962ed1fbccad3ee269`. Ordinary production source/member adoption and native/price/EV coherence verified on14games/42markets, three complete-input applications/eleven literal fallbacks; [release result](model-audits/2026-12-03-nfl-complete-total-context-release-result.md).
+
 Prospective full-game family: modelR60/calibrationR59/decision+policyR69/
 memberR67/fixtureR83/snapshotR76/collectorR39/writerR127, dated2026_12_03,
 suffixed `complete_total_context`. Total's numerical model is

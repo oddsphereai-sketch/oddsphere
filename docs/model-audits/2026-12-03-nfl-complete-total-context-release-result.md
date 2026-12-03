@@ -1,0 +1,13 @@
+# NFL complete-source Total release result — December 3, 2026
+
+Protected [PR1171](https://github.com/oddsphereai-sketch/oddsphere/pull/1171) merged as `4e59a205ba4835f63b15cd962ed1fbccad3ee269`. Current-main-ancestor, hosted UCL/build and actual PostgreSQL model proof passed. Remote head/tree matched the clean local candidate; main protection required current ancestry and strict up-to-date merging, with no force pushes or bypass. Production Vercel deployment succeeded.
+
+Read-only verification at20:14UTC found all14week13 games under collectorR39/modelR60, each with three priced decisions. The authoritative production reader serves snapshotR76/fixtureR83/memberR67/decisionR69. Its source capture is19:07:45UTC; publication20:06:48UTC. Publication time is not a newer source-observation time. The latest four ordinary cron runs completed successfully; no manual provider, model or AI refresh was run.
+
+All14 original source hashes verify (about1.94MB hydrated). The new Total head `aa2a5105c9a3c9b8c7e5308afe2a70985f5bc593361419d97a77e62ba7897d91` applies on three complete-input games. Eleven original weather-incomplete games retain the incumbent with explicit fallback receipts. All native marginals are physical; scores equal native Total means; all42 probability/refund/EV tuples agree with the original saved laws, maximum probability error1.11e−16. Member prices/probabilities match those tuples. Market-specific identifiers correctly remain globalMLR60, retained SpreadR23 and TotalR14.
+
+Actual published grades: ML2Lean/12No Play; Spread1Best/6Lean/7Watchlist; Total2Best/8Lean/4No Play. This later factual wave is not the earlier same-input12→11 comparison. No artificial promotions, grade thresholds, stakes, new writer, lease, provider budget or cadence changes. No old locked payload, result or grade was corrected. Writer/reader immutability and legacy precedence were included in local and hosted proofs. The first new T−60 lock is not yet due; do not claim an early lock or wait for an invented quota.
+
+Historical comparison and its limits remain in [the implementation audit](2026-12-03-nfl-complete-total-context.md): 27 repeated-research games improve11–15–1→13–13–1 and proper scores, while actionable return remains negative. Live deployment proves adoption, not future profitability or that NBA/CBB/CFB accuracy is solved. This engineering record adds no customer-facing announcement or qualification.
+
+Private source, native coherence, member-reader and cron evidence is retained under `/private/tmp/nfl-player-market-context-20261203`, with append-only durable archival required at handoff. All verification operators made zero production writes and zero provider requests.
