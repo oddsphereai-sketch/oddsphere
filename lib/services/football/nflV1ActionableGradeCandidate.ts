@@ -36,7 +36,7 @@ export const NFL_V1_ACTIONABLE_GRADE_MEMBER_RELEASE =
 export const NFL_V1_EVENT_CONTAINED_SPREAD_MODEL_RELEASE =
   "nfl_v1_spread_market_direction_2026_10_31_r23_named_price_chronology" as const;
 export const NFL_V1_MARKET_EVIDENCE_TOTAL_MODEL_RELEASE =
-  "nfl_v1_total_market_evidence_2026_10_25_r13_unified_total_interpreter" as const;
+  "nfl_v1_total_market_evidence_2026_12_03_r14_complete_total_context" as const;
 
 export const NFL_V1_MONEYLINE_BEST_ANGLE_MINIMUM_EXPECTED_VALUE = 0.02 as const;
 export const NFL_V1_MONEYLINE_BEST_ANGLE_MINIMUM_EDGE_PERCENTAGE_POINTS = 4.0 as const;

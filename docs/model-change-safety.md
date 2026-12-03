@@ -4,6 +4,37 @@ Use the new registry/audit identifiers together. Preserve the exact R9 Margin/wi
 
 Report adaptive comparison59–65→66–58, tiny pooled probability gains, December2 proper-score regressions, unchanged one losing Lean/−1unit and today's0→0actionable board. Do not present repeated outcomes as pristine or claim a populated board/profitability. Preserve the single decimal-string artifact and exact original R9 hash/head compatibility pairs; never round or replace a legacy stored value. Unknown identities fail. Full source/native/price/risk/member/JSONB/lock proof, focused/model/type/lint/build/realPG and fresh-main protected expected-head/tree release plus ordinary production adoption are mandatory. No live change until verified.
 
+## December3 NFL complete-source Total calibration candidate
+
+Follow the current registry's modelR60/calibrationR59/TotalmodelR14/
+decision+policyR69/memberR67/fixtureR83/snapshotR76/collectorR39/writerR127.
+One frozen source-context native Total calibration, downstream of unchanged R7
+and upstream of existing target/qualification/price/grade paths, requires exact
+saved paid projections and complete confirmed weather/exposure. Missing input
+returns the whole incumbent. Margin/winner, independent R11, R6 artifact,
+verified-injury/known-starter policies, price/grade/stake thresholds and the
+sole prediction_pipeline:nfl writer remain. No manual refresh, provider calls,
+new waiting quota, forced plays, DB shadow or historical correction.
+
+C89 failed early without weather; C90's input-domain restriction is adaptive
+retrospective research on already opened outcomes, not pristine forward proof.
+Report all27 cases and both temporal portions, exact tuples/source classes,
+proper scores, negative whole-actionable return, three profitable combined
+promotions/five demotions, historical action17→15/Best6→5, same27 early
+horizons23→21/Best4→1 and today's12→11/Best1→1 at13:37UTC, then Best3→2 on the16:07wave,
+with no current promotion.
+Do not claim all sports or NFL accuracy fixed. Keep every older failed head closed.
+
+Store factual R7 Total constraints/coherence at their explicit upstream stage;
+they cannot certify the residual-calibrated Total or bypass conviction controls.
+Bind final native law/head/sources with compact receipts. All old locked records
+and readers retain literal payload/tuple precedence. New synthetic independent
+math oracle, actual runtime/source/price/grade/native parity, complete input
+clock/identity/exclusion and exact fallback, writer immutability/member precedence,
+full model/NFL/type/lint/default+hostedbuild/realPG, current-main/no-overlap/
+protected expected-head-tree checks and ordinary deployed lease/source/coverage/
+member/due-lock proof are mandatory. See the dated release audit in the registry.
+
 ## December 2 NFL verified injury fallback
 
 Use full-game modelR59/calibrationR58/decision+policyR68/memberR66/fixtureR82/

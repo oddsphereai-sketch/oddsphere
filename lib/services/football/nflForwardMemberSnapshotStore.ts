@@ -10,7 +10,7 @@ import {
 } from "./nflV1ActionableGradeCandidate";
 
 export const NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE =
-  "nfl_forward_member_snapshot_2026_12_02_r75_verified_injury_fallback" as const;
+  "nfl_forward_member_snapshot_2026_12_03_r76_complete_total_context" as const;
 const NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR = {
   snapshot: "nfl_forward_member_snapshot_2026_11_16_r74_known_starter_prior",
   fixture: "nfl_weekly_member_fixture_2026_11_16_r81_known_starter_prior",

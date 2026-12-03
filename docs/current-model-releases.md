@@ -4,6 +4,59 @@ Prospective `cbb_contextual_outcome_2026_12_03_r10_conditional_total`, matching 
 
 Adaptive124-game comparison59–65→66–58 with very small pooled proper-score gains and December2 proper-score regressions. Actionables1→1, same losing Lean, −1unit unchanged; no actionable promotions/demotions. Today's24-game slate actions0→0. Do not describe this as actionable profitability or all accuracy fixed. All full-engineering/protected-release/ordinary adoption checks remain mandatory. R9 stays the live version until production is independently verified.
 
+## December3 NFL complete-source Total residual calibration
+
+Prospective full-game family: modelR60/calibrationR59/decision+policyR69/
+memberR67/fixtureR83/snapshotR76/collectorR39/writerR127, dated2026_12_03,
+suffixed `complete_total_context`. Total's numerical model is
+`nfl_v1_total_market_evidence_2026_12_03_r14_complete_total_context`.
+The one pure calibration is
+`nfl_learned_total_context_2026_12_03_r1_complete_exposure`;
+exact runtime head `aa2a5105c9a3c9b8c7e5308afe2a70985f5bc593361419d97a77e62ba7897d91`, scientific parent `c789508cec853cce83600adb0eb8a3423ac69c77fee8e9644e27ee03ac318574`.
+Exact current lifecycle identifiers:
+
+- `nfl_v1_daily_edge_model_2026_12_03_r60_complete_total_context`
+- `nfl_v1_daily_edge_calibration_2026_12_03_r59_complete_total_context`
+- `nfl_v1_daily_edge_decision_2026_12_03_r69_complete_total_context`
+- `nfl_v1_grade_policy_2026_12_03_r69_complete_total_context`
+- `nfl_v1_member_release_2026_12_03_r67_complete_total_context`
+- `nfl_weekly_member_fixture_2026_12_03_r83_complete_total_context`
+- `nfl_forward_member_snapshot_2026_12_03_r76_complete_total_context`
+- `nfl_forward_evidence_collector_2026_12_03_r39_complete_total_context`
+- `nfl_forward_evidence_writer_2026_12_03_r127_complete_total_context`
+
+The authoritative exports remain in their existing modules; the artifact is
+`lib/services/football/modelArtifacts/nflLearnedTotalContextR1.json`.
+
+The original R11 independent law and R7 factual reader run first. Original paid
+player projections, nonexecuting retail paired prices and complete confirmed
+weather/exposure feed one fitted native Total marginal. Full coefficient and
+calibration uncertainty are integrated. Margin/winner stay exact; unknown
+projection/weather/source retains the complete incumbent with an explicit
+receipt. No time-to-tip switch or changed grade/price/stake thresholds. Factual
+R7 Total constraints/coherence are explicitly upstream of the calibration,
+never falsely claimed as achieved by its final law. Only the existing leased
+`prediction_pipeline:nfl` writer and existing target stabilization can author it.
+No new provider request, writer, timer or history rewrite.
+
+C89 unrestricted early-horizon behavior failed; C90 is an adaptive complete-input
+revision with unchanged numeric coefficients. Opened later27 directions
+11–15–1→13–13–1 with proper-score gains in both portions, three promoted Leans
+2–1/+0.904762 units, five demotions, actionables17→15/Best6→5. Whole-actionable
+return remains negative (−8.328291→−2.414875 units). Same27 early horizons retain
+16–11 with better proper scores; actionables23→21/Best4→1. December3 board
+Total actionables12→11/Best1→1 at13:37UTC, then Best3→2 on the
+latest16:07wave, with no current promotions. This is not an all-model
+accuracy or profitability claim. Detailed limitations and source pins:
+[release audit](model-audits/2026-12-03-nfl-complete-total-context.md).
+
+Preserve R59 and every older original lock/DTO/tuple/source literally.
+R11/R6/R7, known-starter prior and verified-injury fallbackR1 remain.
+Require full model/focused/type/lint/default+hostedbuild/actualPG/source-and-grade
+replay, fresh-base/no-overlap protected PR and ordinary deployed source/member/
+lease/lock proof before declaring release success. No added future-game/day
+waiting quota. Failed NBA/CBB Total candidates are not revived.
+
 ## December 2 full-game NFL verified injury fallback
 
 Prospective full-game family: model
