@@ -1,3 +1,4 @@
+import {CBB_TOTAL_OUTCOME_GRADE_RELEASE,CBB_TOTAL_OUTCOME_DECISION_RELEASE,assertCbbConditionalTotalStoredLaw} from '../../cbb/conditionalTotalOutcome';
 import {CBB_CONDITIONAL_OUTCOME_GRADE_RELEASE,CBB_CONDITIONAL_OUTCOME_DECISION_RELEASE,assertCbbConditionalStoredLaw} from "../../cbb/conditionalMarginOutcome";
 import {cbbProviderStoredSchoolMatches} from "@/lib/cbb/providerInstitutionIdentity";
 import {resolveCbbContextualOutcomeRelease,readCbbContextualOutcomeEvidence,type CbbReleasedOutcomeBoard} from "./cbbContextualOutcomeRuntime";
@@ -24,7 +25,7 @@ import {CBB_GAME_FORECAST_GRADE_RELEASE,CBB_GAME_OUTCOME_RELEASE} from "@/lib/cb
 import {normalCdf} from "@/lib/cbb/model";
 import { approvedCbbResultCorrectionFinal, CBB_PUBLISHED_RESULT_CORRECTION_MODEL_VERSION } from "./cbbPublishedResultCorrection";
 
-export const CBB_TRACKING_WRITER_RELEASE = "cbb_tracking_writer_2026_11_30_r44_conditional_margin" as const;
+export const CBB_TRACKING_WRITER_RELEASE = "cbb_tracking_writer_2026_12_03_r45_conditional_total" as const;
 /** Hash stored JSON independently of PostgreSQL jsonb object-key ordering. */
 export function cbbTrackingEvidenceSha256(record:CbbStoredMemberGame):string {
   const sorted=(value:unknown):unknown=>Array.isArray(value)?value.map(sorted)
@@ -47,7 +48,7 @@ export function cbbLockedModelRelease(board:{release:string;modelRelease?:string
 
 /** Resolve the release that actually owns the frozen public decision. */
 export function cbbLockedGradeRelease(board: { release: string; gradeRelease?: string }): string {
-  if(board.gradeRelease===CBB_CONDITIONAL_OUTCOME_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_BOARD_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_OWNED_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_EXECUTION_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PRICE_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_RESISTANCE_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PREVIOUS_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_GRADE_RELEASE)return board.gradeRelease;
+  if(board.gradeRelease===CBB_TOTAL_OUTCOME_GRADE_RELEASE||board.gradeRelease===CBB_CONDITIONAL_OUTCOME_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_BOARD_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_OWNED_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_EXECUTION_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PRICE_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_RESISTANCE_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_PREVIOUS_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_GRADE_RELEASE||board.gradeRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_GRADE_RELEASE)return board.gradeRelease;
   if(board.gradeRelease===CBB_GAME_FORECAST_GRADE_RELEASE)return board.gradeRelease;
   if (board.gradeRelease === CBB_PROVISIONAL_GRADE_RELEASE || board.gradeRelease === CBB_LEGACY_PROVISIONAL_GRADE_RELEASE || receivedMarketGradeReleases.includes(board.gradeRelease??"")) return board.gradeRelease!;
   if (board.gradeRelease !== undefined) throw new Error("CBB locked grade release is unknown");
@@ -76,7 +77,8 @@ export function assertCbbContextualLockedRecord(record:CbbStoredMemberGame){
  if(!stored||board.calibrationRelease!==release.calibrationRelease||!snapshot.lockedAt||memberGame.lockedAt!==snapshot.lockedAt||
   memberGame.external_id!==snapshot.gameId||memberGame.gameStartAt!==snapshot.startsAt||memberGame.projected?.home!==board.score.home||memberGame.projected?.away!==board.score.away)
   throw Error("CBB contextual frozen DTO/score/calibration mismatch");
- if(stored.decision.release===CBB_CONDITIONAL_OUTCOME_DECISION_RELEASE)assertCbbConditionalStoredLaw(stored.decision);
+ if(stored.decision.release===CBB_TOTAL_OUTCOME_DECISION_RELEASE)assertCbbConditionalTotalStoredLaw(stored.decision);
+ else if(stored.decision.release===CBB_CONDITIONAL_OUTCOME_DECISION_RELEASE)assertCbbConditionalStoredLaw(stored.decision);
  const d=stored.decision,law=d.numericalTrace.law,score=board.score,near=(a:number,b:number)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-10;
  const summary={home:law.homeMean,away:law.awayMean,margin:law.marginMean,total:law.totalMean,homeWinProbability:law.homeWinProbability};
  if((Object.keys(summary) as (keyof typeof summary)[]).some(k=>!near(summary[k],score[k]))||

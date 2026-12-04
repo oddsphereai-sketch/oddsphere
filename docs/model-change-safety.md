@@ -1,3 +1,9 @@
+## December3 CBB native Total R10 candidate
+
+Use the new registry/audit identifiers together. Preserve the exact R9 Margin/winner marginal and both non-Total decisions. One conditional native Total mixture owns scores, probabilities, actual price/grade decisions, parameter/location risk and compact receipts. Keep factual admission, true source clocks and market resistance. No new writer, provider calls, lease/cadence, grade thresholds, stake, forced promotion or future waiting quota.
+
+Report adaptive comparison59–65→66–58, tiny pooled probability gains, December2 proper-score regressions, unchanged one losing Lean/−1unit and today's0→0actionable board. Do not present repeated outcomes as pristine or claim a populated board/profitability. Preserve the single decimal-string artifact and exact original R9 hash/head compatibility pairs; never round or replace a legacy stored value. Unknown identities fail. Full source/native/price/risk/member/JSONB/lock proof, focused/model/type/lint/build/realPG and fresh-main protected expected-head/tree release plus ordinary production adoption are mandatory. No live change until verified.
+
 ## December3 NFL complete-source Total calibration candidate
 
 Follow the current registry's modelR60/calibrationR59/TotalmodelR14/

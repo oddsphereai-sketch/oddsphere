@@ -1,4 +1,12 @@
+## December3 CBB Total candidate R10 — not deployed
+
+Prospective `cbb_contextual_outcome_2026_12_03_r10_conditional_total`, matching covariance/evidenceR10, decisionR18/gradeR17, pipelineR62/adapterR43/trackingwriterR45. Authoritative native Total artifact/law/risk/reference/decisionR1 and full method: [release audit](model-audits/2026-12-03-cbb-conditional-total.md). Scientific head32011637…; exact canonical runtime head96e283ed…. Existing R8 base and R9 Margin, moneyline/Spread decisions, market/source/price/resistance/stake rules and sole leased writer remain. Old records retain their exact original family and numeric payload. No forced plays or new waiting quota.
+
+Adaptive124-game comparison59–65→66–58 with very small pooled proper-score gains and December2 proper-score regressions. Actionables1→1, same losing Lean, −1unit unchanged; no actionable promotions/demotions. Today's24-game slate actions0→0. Do not describe this as actionable profitability or all accuracy fixed. All full-engineering/protected-release/ordinary adoption checks remain mandatory. R9 stays the live version until production is independently verified.
+
 ## December3 NFL complete-source Total residual calibration
+
+Released in protected PR1171, production commit `4e59a205ba4835f63b15cd962ed1fbccad3ee269`. Ordinary production source/member adoption and native/price/EV coherence verified on14games/42markets, three complete-input applications/eleven literal fallbacks; [release result](model-audits/2026-12-03-nfl-complete-total-context-release-result.md).
 
 Prospective full-game family: modelR60/calibrationR59/decision+policyR69/
 memberR67/fixtureR83/snapshotR76/collectorR39/writerR127, dated2026_12_03,
