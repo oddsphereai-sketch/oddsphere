@@ -1,7 +1,7 @@
 import { cbbProviderInstitutionName as canonicalCbbTeamName } from "./providerInstitutionIdentity";
 
 export const CBB_SHARP_SPLIT_MAPPING_RELEASE =
-  "cbb_sharp_split_mapping_2026_11_13_r8_verified_prairie_view" as const;
+  "cbb_sharp_split_mapping_2026_12_04_r9_verified_grambling" as const;
 
 export type CbbSplitTeamIdentity = {
   homeTeamDisplayName?: string | null;
@@ -13,6 +13,10 @@ export type CbbSplitTeamIdentity = {
 // Source-proven full names from the normal November 2 capture. Shared by
 // market capture, quote/split qualification and unlocked reader identity.
 const CBB_MARKET_FULL_NAME_ALIASES = new Map([
+  // Exact full participant names in the ordinary December4 source receipt;
+  // Grambling's official schedule confirms the neutral Tennessee State game.
+  ["Grambling St Tigers", "Grambling Tigers"],
+  ["Grambling State Tigers", "Grambling Tigers"],
   ["California Polytechnic Mustangs", "Cal Poly Mustangs"],
   ["Albany Great Danes", "UAlbany Great Danes"],
   ["Army Knights", "Army Black Knights"],
