@@ -1,0 +1,5 @@
+{
+  "encoding": "canonical-json-sha256-v1",
+  "sha256": "25bad6a1381021452ac449053e401c9555348856070943cc6f88d08c6151233c",
+  "body": "{\"availableBy\":\"2026-12-04T21:13:08.463598+00:00\",\"candidateHeadHash\":\"b3b6dcc15b263153ea868cab8f34393cb43061b956b63b8b533bbe2acd0d89de\",\"family\":\"joint_price_gaussian\",\"observationVariance\":403.45517099530224,\"qGlobal\":0.19960413080919306,\"release\":\"nba_price_aware_total_2026_12_04_r4_joint_feedback\",\"trainingDeltaMean\":1.2084168764196594,\"trainingPriceMean\":-0.00018261514419157829}"
+}

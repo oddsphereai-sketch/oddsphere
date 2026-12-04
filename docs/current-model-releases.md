@@ -1,3 +1,30 @@
+## December4 NBA price-aware Total R45
+
+Authoritative model/record `nba_professional_unified_2026_12_04_r45_price_aware_total`,
+marriage `nba_market_marriage_2026_12_04_r47_price_aware_total`.
+Active Total calibration `nba_price_aware_total_2026_12_04_r4_joint_feedback`,
+canonical runtime head `25bad6a1381021452ac449053e401c9555348856070943cc6f88d08c6151233c`,
+scientific head `b3b6dcc15b263153ea868cab8f34393cb43061b956b63b8b533bbe2acd0d89de`.
+[Authoritative native law](../lib/automodel/nba/nbaPriceAwareTotal.ts) and
+[sole active Total feedback path](../lib/services/nba/nbaPriceAwareTotalFeedback.ts).
+The joint three-coordinate Gaussian state learns global bias, independent/reference
+reliability and fair-price evidence with its complete covariance. One calibrated
+law owns mean, variance, all quoted-line probabilities and future feedback.
+The new derived bootstrap consumes218 genuine prior originals; no stored member
+forecast is replaced. Legacy TotalR3 and its codec remain literal historical
+implementations, not a second active writer or an alternative runtime selector.
+
+Keep pristine R15/rosterR2, factual readerR7 and the R43 independent-input epoch,
+MarginR2 plus conditional SpreadR1, gradeR31, prices/stakes/market selection,
+provider budgets/cadence and the sole sport-leased pipeline. New member receipts
+bind the exact fair price, source clock and head; old locks retain writer and
+reader precedence. Detailed adaptive comparisons, exact original-source checks,
+paired promotions/demotions and current-board counts remain private. No forced
+side/grade quota or new waiting period. Require full model/focused/type/lint/build/
+PostgreSQL/fresh-base/protected checks and ordinary production adoption before
+claiming this release live. Failed C111–C116 complete replacements stay inactive;
+C117 is a distinct price-evidence continuation, not the rejected scalar cutover.
+
 ## December4 NBA native conditional Margin R44
 
 Authoritative runtime model/record:

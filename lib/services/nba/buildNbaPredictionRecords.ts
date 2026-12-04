@@ -1,3 +1,4 @@
+import { assertNbaPriceAwareTotalMember } from "./nbaPriceAwareTotalMember";
 import {assertNbaConditionalMarginMember} from './nbaConditionalMarginMember';
 import {NBA_CONDITIONAL_MARGIN_RELEASE} from '../../automodel/nba/nbaConditionalMargin';
 /**
@@ -52,7 +53,7 @@ import {
 } from "../../config/officialTrackingStart";
 import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import type { NbaPrelockCaptureReceipt } from "./nbaPrelockMarketCapture";
-import { NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaTotalResidualState";
+import { NBA_PRICE_AWARE_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaPriceAwareTotal";
 import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginResidualState";
 
 /** Within this many minutes of tip-off, the lock seals the snapshot. */
@@ -497,6 +498,7 @@ export async function createNbaPredictionRecords(
         continue;
       }
       const conditionalMargin=assertNbaConditionalMarginMember(g);
+      assertNbaPriceAwareTotalMember(g);
       // Build the row payload from current pipeline intel. Used for
       // BOTH the insert path (new row) and the update path (pre-lock
       // refresh — keeps cards from going stale through the day).
@@ -517,7 +519,7 @@ export async function createNbaPredictionRecords(
         model_used: "nba_professional_unified",
         model_version: NBA_PREDICTION_RECORD_MODEL_VERSION,
         calibration_version: market === "spread"&&conditionalMargin?NBA_CONDITIONAL_MARGIN_RELEASE:market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
-          ? NBA_TOTAL_CALIBRATION_RELEASE
+          ? (g.grounding_audit?.total_calibration as { release?: string } | undefined)?.release ?? NBA_TOTAL_CALIBRATION_RELEASE
           : market !== "total" && (g.grounding_audit?.margin_calibration as { status?: string } | undefined)?.status === "applied"
             ? NBA_MARGIN_CALIBRATION_RELEASE : null,
         prediction_source: "nba_daily_edge",

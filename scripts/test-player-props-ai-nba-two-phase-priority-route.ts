@@ -40,9 +40,9 @@ function fixture(options:{due?:boolean;leaseWait?:number;intraday?:boolean;seedF
    loadNbaMarginCalibrationContext:async()=>{assert(held);events.push('margin-feedback-read');return{head:{release:'margin-fixture',hash:'fixture'},state:{at:start/1000},diagnostics:{applied:0}};},
    persistNbaMarginCalibrationContext:async(args:{writerRunId:string})=>{assert(held);assert.equal(args.writerRunId,'same-owner');events.push('margin-feedback-write');},
   },
-  '@/lib/services/nba/nbaTotalResidualFeedback':{
-   loadNbaTotalCalibrationContext:async()=>{assert(held);events.push('total-feedback-read');return{head:{release:'total-fixture',hash:'fixture'},state:{at:start/1000},diagnostics:{applied:0}};},
-   persistNbaTotalCalibrationContext:async(args:{writerRunId:string})=>{assert(held);assert.equal(args.writerRunId,'same-owner');events.push('total-feedback-write');},
+  '@/lib/services/nba/nbaPriceAwareTotalFeedback':{
+   loadNbaPriceAwareTotalContext:async()=>{assert(held);events.push('total-feedback-read');return{head:{release:'total-fixture',hash:'fixture'},state:{at:start/1000},diagnostics:{applied:0}};},
+   persistNbaPriceAwareTotalContext:async(args:{writerRunId:string})=>{assert(held);assert.equal(args.writerRunId,'same-owner');events.push('total-feedback-write');},
   },
   '@/lib/services/nba/refreshNbaTeamRatingsService':{NBA_TEAM_RATINGS_REFRESH_RELEASE:'fixture',refreshNbaTeamRatings:async()=>{events.push('ratings');return ratings;}},
   '@/lib/services/nba/refreshNbaLinesService':{refreshNbaLines:async()=>{throw Error('Unexpected independent line writer');},refreshNbaLineDates:async()=>{
