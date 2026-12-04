@@ -25,7 +25,7 @@ import {CBB_GAME_FORECAST_GRADE_RELEASE,CBB_GAME_OUTCOME_RELEASE} from "@/lib/cb
 import {normalCdf} from "@/lib/cbb/model";
 import { approvedCbbResultCorrectionFinal, CBB_PUBLISHED_RESULT_CORRECTION_MODEL_VERSION } from "./cbbPublishedResultCorrection";
 
-export const CBB_TRACKING_WRITER_RELEASE = "cbb_tracking_writer_2026_12_03_r45_conditional_total" as const;
+export const CBB_TRACKING_WRITER_RELEASE = "cbb_tracking_writer_2026_12_04_r46_verified_sources_runtime" as const;
 /** Hash stored JSON independently of PostgreSQL jsonb object-key ordering. */
 export function cbbTrackingEvidenceSha256(record:CbbStoredMemberGame):string {
   const sorted=(value:unknown):unknown=>Array.isArray(value)?value.map(sorted)

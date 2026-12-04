@@ -1,3 +1,4 @@
+import {CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE as R11_MODEL,CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256 as R11_OBJECT} from '../lib/services/cbb/cbbContextualOutcomeRuntime';
 import {applyCbbConditionalTotalOutcome,CBB_TOTAL_OUTCOME_MODEL_RELEASE,CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,CBB_TOTAL_OUTCOME_OBJECT_SHA256,assertCbbConditionalTotalStoredLaw} from '../lib/cbb/conditionalTotalOutcome';
 /** Synthetic native-law lifecycle. No fitted-model claim, network or real DB. */
 import assert from "node:assert/strict";
@@ -45,9 +46,10 @@ const alternateInput={...input,currentQuotes:[...targets,selectedPair]};alternat
 const alternateResult=applyCbbConditionalTotalOutcome({original:alternate,input:alternateInput,calibrationGames:110});assert.equal(alternateResult.marketDecisions[totalIndex].target!.sportsbook,'draftkings');assert.equal(alternateResult.marketDecisions[totalIndex].price,-110);
 const b=buildCbbContextualOutcomeBoard({decision,independent}),{contextualOutcomeDecision:stored,...context}=b.marketContext,
  {interpretation,finalScore,marketDecisions,...trace}=stored;
-const identity={gameId:9001,asOf,modelRelease:CBB_TOTAL_OUTCOME_MODEL_RELEASE,gradeRelease:b.gradeRelease,independentRelease:independent.release,artifactObjectSha256:CBB_TOTAL_OUTCOME_OBJECT_SHA256};
+const current=process.argv.includes("--r11"),modelRelease=current?R11_MODEL:CBB_TOTAL_OUTCOME_MODEL_RELEASE,objectSha256=current?R11_OBJECT:CBB_TOTAL_OUTCOME_OBJECT_SHA256;
+const identity={gameId:9001,asOf,modelRelease,gradeRelease:b.gradeRelease,independentRelease:independent.release,artifactObjectSha256:objectSha256};
 const evidence=encodeCbbContextualEvidence({identity,input,interpretation,finalScore,marketDecisions,trace:{release:CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,decision:trace,independent,coverage:null}});
-const board={...b,authority:"released_contextual_outcome",modelRelease:CBB_TOTAL_OUTCOME_MODEL_RELEASE,calibrationRelease:CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,
+const board={...b,authority:"released_contextual_outcome",modelRelease,calibrationRelease:CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,
  marketContext:{...context,contextualOutcomeEvidence:evidence,contextualOutcomeSummary:{release:CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,interpretationRelease:interpretation.release,decisionRelease:decision.release,
   artifact:decision.artifact,fixtureIdentity:decision.fixtureIdentity,independentInputSha256:decision.independentInputSha256,calibrationRelease:CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,
   calibrationMethodSha256:m.calibrationMethodSha256,workingForecast:decision.workingForecast,gradePolicy:decision.gradePolicy,evidenceBytes:{raw:evidence.uncompressedBytes,gzip:evidence.compressedBytes}}}} as CbbReleasedOutcomeBoard;
@@ -58,13 +60,13 @@ async function main(){try{
  await writeCbbMemberGame({game,candidate:board,homeLogo:null,awayLogo:null,now:asOf,marketQuotes:targets},db);
  const locked=(await writeCbbMemberGame({game,candidate:null,homeLogo:null,awayLogo:null,now:lock},db)).record;
  assert.equal(writes,2);assertCbbContextualLockedRecord(locked);const bytes=JSON.stringify(locked);
- const newer={...board,score:{...board.score,home:NaN}};
+ const newer={...board,modelRelease:current?CBB_TOTAL_OUTCOME_MODEL_RELEASE:R11_MODEL,score:{...board.score,home:NaN}};
  assert.equal((await writeCbbMemberGame({game,candidate:newer,homeLogo:null,awayLogo:null,now:"2026-12-04T23:01:00Z"},db)).written,false);
  assert.equal(JSON.stringify(value),bytes);assert.deepEqual(cbbMemberGameForReader(locked,{...game,status:"post",status_state:"final",home_score:80,away_score:70}).markets,locked.memberGame.markets);
  const rows:Record<string,unknown>[]=[],fixture={id:501,external_id:9001,game_date:startsAt,slate_date:"2026-12-04",home_team:{external_id:71,display_name:game.home_team.full_name},away_team:{external_id:72,display_name:game.visitor_team.full_name}};
  const tracking={from:(table:string)=>table==="games"?{select:()=>{const q={eq:()=>q,maybeSingle:async()=>({data:fixture,error:null})};return q;}}:{select:()=>{const q={eq:()=>q,then:(resolve:(r:unknown)=>unknown)=>resolve({data:rows,error:null})};return q;},insert:async(row:Record<string,unknown>)=>{rows.push(structuredClone(row));return{error:null};}}} as unknown as Parameters<typeof writeLockedCbbTracking>[1];
  assert.equal(await writeLockedCbbTracking(locked,tracking),3);assert.equal(await writeLockedCbbTracking(locked,tracking),0);
- assert(rows.every(r=>r.model_version===CBB_TOTAL_OUTCOME_MODEL_RELEASE&&r.calibration_version===CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE&&r.model_used==="cbb_contextual_outcome_r10"));assert.equal(JSON.stringify(locked),bytes);
+ assert(rows.every(r=>r.model_version===modelRelease&&r.calibration_version===CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE&&r.model_used===(current?"cbb_contextual_outcome_r11":"cbb_contextual_outcome_r10")));assert.equal(JSON.stringify(locked),bytes);
  const tampered=structuredClone(locked),tb=tampered.snapshot.board as CbbReleasedOutcomeBoard,body=structuredClone(decodeCbbContextualEvidence(tb.marketContext.contextualOutcomeEvidence,tb.marketContext.contextualOutcomeEvidence.identity).evidence);
  (body.trace as {decision:{numericalTrace:{conditionalMargin:{fitHeadSha256:string}}}}).decision.numericalTrace.conditionalMargin.fitHeadSha256="0".repeat(64);
  tb.marketContext.contextualOutcomeEvidence=encodeCbbContextualEvidence(body);assert.throws(()=>assertCbbContextualLockedRecord(tampered),/complete native family receipt/);
@@ -75,7 +77,7 @@ async function main(){try{
  const wrongLine=structuredClone(decision);wrongLine.marketDecisions[2].target!.line=150;assert.throws(()=>assertCbbConditionalTotalStoredLaw(wrongLine),/stored contract/);
  const own={...margin,gameId:10883370};assert.throws(()=>applyCbbConditionalTotalOutcome({original:own,input:{...input,independent:{...input.independent,gameId:own.gameId}},calibrationGames:110}),/disjoint available/);
  const early={...margin,asOf:'2026-12-03T10:00:00Z'};assert.throws(()=>applyCbbConditionalTotalOutcome({original:early,input:{...input,asOf:early.asOf},calibrationGames:110}),/available frozen head/);
-console.log("PASS R10 complete native family, ML/Spread invariants, card/lock/tracking round-trip, writer+reader precedence, malformed head/moments/probability/clock refusals; zero real IO");
+console.log(`PASS ${current?"R11":"R10"} complete native family, ML/Spread invariants, card/lock/tracking round-trip, writer+reader precedence, malformed head/moments/probability/clock refusals; zero real IO`);
 }finally{globalThis.fetch=priorFetch;}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

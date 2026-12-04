@@ -1,7 +1,7 @@
 import { canonicalCbbTeamName } from "./dataset";
 import type {CbbGame,CbbTeam} from "./types";
 
-export const CBB_PROVIDER_IDENTITY_RELEASE = "cbb_provider_identity_2026_11_13_r9_verified_prairie_view" as const;
+export const CBB_PROVIDER_IDENTITY_RELEASE = "cbb_provider_identity_2026_12_04_r10_verified_grambling" as const;
 
 // Provider spellings of named institutions, never mascot or substring guesses.
 // Keep State and Saint distinct and preserve ambiguous schools (USC, Miami).

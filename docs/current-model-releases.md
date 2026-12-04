@@ -1,3 +1,18 @@
+## December4 CBB verified Grambling sources and native-grid runtime R11
+
+Prospective `cbb_contextual_outcome_2026_12_04_r11_verified_sources_runtime`;
+R10 statistical calibration/evidence and native heads remain unchanged,
+decisionR18/gradeR17, pipelineR63/adapterR44/trackingwriterR46/daily-runtimeR6.
+Exact full-name aliases restore backup-source qualification for Grambling;
+bounded per-game native-grid reuse addresses repeat570-second cron timeouts
+without skipping settlement, extending budgets or changing predictions/grades.
+Provider identityR10/split mappingR9 and the R10 native object bind the new
+runtime object hash. Old R10 and earlier locked families retain their exact
+objects and reader precedence. No forced plays or new waiting period.
+[Scope, qualification and release requirements](model-audits/2026-12-04-cbb-grambling-source-runtime.md).
+R10 was deployed through PR1172 at865c8a1; current repeat-cron health is under
+repair. R11 requires protected checks and ordinary production completion proof.
+
 ## December3 CBB Total candidate R10 — not deployed
 
 Prospective `cbb_contextual_outcome_2026_12_03_r10_conditional_total`, matching covariance/evidenceR10, decisionR18/gradeR17, pipelineR62/adapterR43/trackingwriterR45. Authoritative native Total artifact/law/risk/reference/decisionR1 and full method: [release audit](model-audits/2026-12-03-cbb-conditional-total.md). Scientific head32011637…; exact canonical runtime head96e283ed…. Existing R8 base and R9 Margin, moneyline/Spread decisions, market/source/price/resistance/stake rules and sole leased writer remain. Old records retain their exact original family and numeric payload. No forced plays or new waiting quota.
