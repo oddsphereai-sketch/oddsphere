@@ -19,6 +19,7 @@ import { resolveNbaNamedBookPosture, resolveNbaConsequencePosture } from "./nbaN
 import { readNbaPricedMarketMovement, type NbaPriceCoordinateLaw } from "./nbaPricedMarketMovement";
 import { NBA_MARKET_CONSEQUENCE_RELEASE, reconcileNbaMarketConsequence, type NbaMarketConsequenceContext } from "./nbaMarketConsequence";
 import { predictNbaCalibratedTotal, type NbaTotalCalibrationHead, type NbaTotalResidualState } from "../../automodel/nba/nbaTotalResidualState";
+import { predictNbaPriceAwareTotal, type NbaPriceAwareTotalHead, type NbaPriceAwareTotalState } from "../../automodel/nba/nbaPriceAwareTotal";
 import type { NbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
 import { predictNbaCalibratedMargin, nbaMarginIndependentDeviationSlope, type NbaMarginCalibrationHead, type NbaMarginResidualState } from "../../automodel/nba/nbaMarginResidualState";
 import type { NbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
@@ -111,6 +112,9 @@ export function buildNbaProfessionalCandidate(args: {
   totalCalibration?: {
     head: NbaTotalCalibrationHead; state: NbaTotalResidualState;
     evaluatedAt: string; reference: NbaTotalCalibrationReference;
+  } | {
+    head: NbaPriceAwareTotalHead; state: NbaPriceAwareTotalState;
+    evaluatedAt: string; reference: NbaTotalCalibrationReference;
   };
   marginCalibration?: {
     head: NbaMarginCalibrationHead; state: NbaMarginResidualState;
@@ -187,13 +191,22 @@ export function buildNbaProfessionalCandidate(args: {
     movementQualified: spreadEvidence.length > 0, movementApplied: consequence.marginApplied,
     totalMovementQualified: totalEvidence.length > 0, totalMovementApplied: consequence.totalApplied,
     marketApplied: { margin: consequence.marginApplied, total: consequence.totalApplied } } : baselineFinal;
-  const totalCalibration = args.totalCalibration === undefined ? null : {
-    ...predictNbaCalibratedTotal({ head: args.totalCalibration.head, state: args.totalCalibration.state,
-      baseTotal: baseFinal.total, referenceMean: args.totalCalibration.reference.mean, evaluatedAt: args.totalCalibration.evaluatedAt }),
-    reference: args.totalCalibration.reference,
+  const totalInput = args.totalCalibration;
+  const jointTotal = totalInput !== undefined && "family" in totalInput.head;
+  const totalProjection = totalInput === undefined ? null : jointTotal
+    ? predictNbaPriceAwareTotal({head:totalInput.head as NbaPriceAwareTotalHead,state:totalInput.state as NbaPriceAwareTotalState,
+        baseTotal:baseFinal.total,referenceMean:totalInput.reference.mean,referenceFairOver:totalInput.reference.fairOver,evaluatedAt:totalInput.evaluatedAt,
+        mode:args.conditionalMarginMode === "shadow_past" ? "shadow_past" : "future"})
+    : predictNbaCalibratedTotal({head:totalInput.head as NbaTotalCalibrationHead,state:totalInput.state as NbaTotalResidualState,
+        baseTotal:baseFinal.total,referenceMean:totalInput.reference.mean,evaluatedAt:totalInput.evaluatedAt});
+  const totalSlope = totalProjection !== null && "independentDeviationSlope" in totalProjection
+    ? totalProjection.independentDeviationSlope : totalInput === undefined ? 0 : (totalInput.head as NbaTotalCalibrationHead).beta;
+  const totalCalibration = totalProjection === null ? null : {
+    ...totalProjection,
+    reference: totalInput!.reference,
     baseReaderRelease: baseFinal.release,
     baseReaderTotal: baseFinal.total,
-    readerTotalContribution: args.totalCalibration.head.beta * (baseFinal.total - independent.total),
+    readerTotalContribution: totalSlope * (baseFinal.total - independent.total),
   };
   const marginCalibration = args.marginCalibration === undefined ? null : {
     ...predictNbaCalibratedMargin({ head: args.marginCalibration.head, state: args.marginCalibration.state,

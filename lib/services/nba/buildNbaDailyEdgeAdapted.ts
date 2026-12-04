@@ -126,9 +126,11 @@ import { isNbaAuthoritativeSportsbook } from "./nbaMarketSourceEligibility";
 import { loadNbaConsumerMemberLineHistory } from "./nbaConsumerMemberLineHistory";
 import { nbaIndependentInputFingerprint } from "./nbaIndependentKnowledge";
 import { loadNbaMarketKnowledgeStates } from "./nbaMarketKnowledgeStore";
-import { loadNbaTotalCalibrationContext, type NbaTotalCalibrationContext } from "./nbaTotalResidualFeedback";
+import { loadNbaPriceAwareTotalContext as loadNbaTotalCalibrationContext, type NbaPriceAwareTotalContext } from "./nbaPriceAwareTotalFeedback";
+import type { NbaTotalCalibrationContext as NbaLegacyTotalCalibrationContext } from "./nbaTotalResidualFeedback";
+type NbaTotalCalibrationContext = NbaPriceAwareTotalContext | NbaLegacyTotalCalibrationContext;
 import { selectNbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
-import { NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaTotalResidualState";
+import { NBA_PRICE_AWARE_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaPriceAwareTotal";
 import { loadNbaMarginCalibrationContext, type NbaMarginCalibrationContext } from "./nbaMarginResidualFeedback";
 import { selectNbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
 import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginResidualState";
@@ -507,7 +509,7 @@ export async function buildNbaDailyEdgePipeline(
       const distribution = professionalArtifact.distribution!;
       const reference = selectNbaTotalCalibrationReference({ context,
         law: { marginSigma: distribution.marginSigma, totalSigma: distribution.totalSigma } });
-      return reference === null ? undefined : { head: totalCalibrationContext.head, state: totalCalibrationContext.state,
+      return reference === null ? undefined : { ...totalCalibrationContext,
         evaluatedAt: readerEvaluatedAt, reference };
     };
     const marginCalibration = (context: Parameters<typeof totalCalibration>[0]) => {
