@@ -1,3 +1,4 @@
+import {createNbaConditionalMarginLaw,type NbaConditionalMarginReceipt} from './nbaConditionalMargin';
 /**
  * Phase 7C — NBA v1 distribution layer.
  *
@@ -53,6 +54,7 @@ function clamp01(p: number): number {
 // ─────────────────────────────────────────────────────────────
 
 export type NbaMarketProbabilities = {
+  conditional_margin_used?:NbaConditionalMarginReceipt;
   /** P(home wins) — derived from projected home margin and margin SD. */
   ml_home_win_prob: number;
   /** P(away wins) = 1 - ml_home_win_prob. */
@@ -72,7 +74,7 @@ export type NbaMarketProbabilities = {
   total_sd_used: number;
   /** Full margin-distribution state required for exact-line recomputation. */
   margin_distribution_used: {
-    family: "normal_residual" | "two_component_normal_mixture";
+    family: "normal_residual" | "two_component_normal_mixture" | "winner_conditioned_normal_mixture";
     core_sigma_multiplier: number;
     tail_weight: number;
     tail_sigma_multiplier: number;
@@ -80,6 +82,7 @@ export type NbaMarketProbabilities = {
 };
 
 export type NbaDistributionInput = {
+  conditional_margin?:NbaConditionalMarginReceipt;
   /** Projected home_score - away_score from the model. */
   projected_home_margin: number;
   /** Projected home_score + away_score from the model. */
@@ -148,9 +151,11 @@ export function computeNbaMarketProbabilities(
     (input.sd_inflations?.limited_books ?? 0);
   const marginSd = input.margin_sd_base + inflation;
   const totalSd = input.total_sd_base + inflation;
+  const native=input.conditional_margin?createNbaConditionalMarginLaw(input.conditional_margin):null;
+  if(native&&(!native.meanWinnerCoherent||Math.abs(native.mean-input.projected_home_margin)>1e-9))throw Error('NBA conditional native projection differs from its complete law');
 
   // ML: P(home margin > 0) = 1 - F_margin(0 - projected).
-  const mlHome = clamp01(
+  const mlHome = native?.survival(0) ?? clamp01(
     1 - marginResidualCdf(
       0 - input.projected_home_margin,
       marginSd,
@@ -166,7 +171,7 @@ export function computeNbaMarketProbabilities(
   let spreadHomeCover: number | null = null;
   let spreadAwayCover: number | null = null;
   if (input.market_spread_home !== null) {
-    spreadHomeCover = clamp01(
+    spreadHomeCover = native?.survival(-input.market_spread_home) ?? clamp01(
       1 - marginResidualCdf(
         -input.market_spread_home - input.projected_home_margin,
         marginSd,
@@ -187,6 +192,7 @@ export function computeNbaMarketProbabilities(
   }
 
   return {
+    ...(input.conditional_margin?{conditional_margin_used:{...input.conditional_margin}}:{}),
     ml_home_win_prob: mlHome,
     ml_away_win_prob: mlAway,
     spread_home_cover_prob: spreadHomeCover,
@@ -195,7 +201,7 @@ export function computeNbaMarketProbabilities(
     total_under_prob: totalUnder,
     margin_sd_used: marginSd,
     total_sd_used: totalSd,
-    margin_distribution_used: input.margin_residual_mixture === undefined
+    margin_distribution_used: input.conditional_margin?{family:"winner_conditioned_normal_mixture",core_sigma_multiplier:input.conditional_margin.coreSigmaMultiplier,tail_sigma_multiplier:input.conditional_margin.tailSigmaMultiplier,tail_weight:input.conditional_margin.tailWeight}:input.margin_residual_mixture === undefined
       ? {
           family: "normal_residual",
           core_sigma_multiplier: 1,

@@ -1,3 +1,40 @@
+## December4 NBA native conditional Margin R44
+
+Authoritative runtime model/record:
+`nba_professional_unified_2026_12_04_r44_conditional_margin`;
+marriage `nba_market_marriage_2026_12_04_r46_conditional_margin`.
+Native Spread calibration `nba_conditional_margin_2026_12_04_r1_source_disagreement`,
+scientific head `07f6794356e1824bf526e829582144a18b755e6d3d413da1766893e8d2d90fe2`,
+canonical runtime object `e294907bee6b0e848611f3e51879a67562a5b1063859fa3137a890110e61da53`.
+The complete native family is winner-conditioned, not a Gaussian reconstructed
+from its mean/variance. Every exact-line reader receives its original parent
+coordinates and pinned receipt. [Authoritative native implementation](../lib/automodel/nba/nbaConditionalMargin.ts). Detailed qualification remains private.
+
+R15 pristine score/rosterR2/factual readerR7, parent MarginR2/head918b7bf2…,
+TotalR3/head31c46cc7…, gradeR31, actual quote/price/stake rules and the sole
+sport-leased writer remain. Preserve the original R43 pristine-input fingerprint
+epoch; a downstream calibration must not invent new factual market information.
+Explicit whole-parent fallback preserves ML and Total contracts if execution
+resolution changes them, or the conditional law lacks valid complete inputs.
+Only applied Spread rows use conditional calibrationR1; ML, Total and fallback
+rows retain their exact original calibration identities. Old R43 and every prior
+locked public/native payload retain literal writer and reader precedence.
+
+All comparison results and promotions/demotions/current-board counts are retained
+in the owner's private evidence archive. They are adaptive comparisons, with
+counterfactual and actual locked cohorts reported separately. No forced plays,
+threshold relaxation, new provider request, second writer, cadence change or
+future-day waiting quota. C103 Total calibration failed and remains inactive;
+this release does not change TotalR3. Require all focused/model/type/lint/build/
+PostgreSQL/protected fresh-base checks and ordinary production adoption before
+claiming deployment success.
+
+CBB R11 is deployed in PR1173 at `ae85b92dbf9750ac5927caf0df7ca3eb1477b900`.
+Its ordinary job563638 completed publication and grading in339.746seconds under
+the570-second limit; all275 rolling rows adopted R11, today's18games had54priced
+markets, native/member checks passed, and four original R9 locks retained exact
+stored hashes. The statistical R10 heads and grade rules remain unchanged.
+
 ## December4 CBB verified Grambling sources and native-grid runtime R11
 
 Prospective `cbb_contextual_outcome_2026_12_04_r11_verified_sources_runtime`;

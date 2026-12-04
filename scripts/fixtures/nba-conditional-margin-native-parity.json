@@ -1,0 +1,175 @@
+{
+  "meaning": "Authored synthetic coordinates; independent SciPy Normal CDF and analytic truncated first/second moments. No real games, prices or result labels.",
+  "rows": [
+    {
+      "parentMean": 6,
+      "parentVariance": 180,
+      "referenceMean": 3,
+      "homeWinProbability": 0.7205283882434029,
+      "mean": 3.8118607245616403,
+      "variance": 123.26204827625585,
+      "contracts": [
+        {
+          "threshold": -24,
+          "survival": 0.9885917022828861
+        },
+        {
+          "threshold": -10.5,
+          "survival": 0.9547095292043052
+        },
+        {
+          "threshold": 0,
+          "survival": 0.7205283882434029
+        },
+        {
+          "threshold": 0.5,
+          "survival": 0.692973273722756
+        },
+        {
+          "threshold": 7,
+          "survival": 0.26215730692046524
+        },
+        {
+          "threshold": 20,
+          "survival": 0.04953896636789335
+        }
+      ]
+    },
+    {
+      "parentMean": -8,
+      "parentVariance": 160,
+      "referenceMean": -4,
+      "homeWinProbability": 0.20690421861775252,
+      "mean": -5.079665808769251,
+      "variance": 108.71185288294254,
+      "contracts": [
+        {
+          "threshold": -24,
+          "survival": 0.9644909817531472
+        },
+        {
+          "threshold": -10.5,
+          "survival": 0.8164584528368338
+        },
+        {
+          "threshold": 0,
+          "survival": 0.20690421861775252
+        },
+        {
+          "threshold": 0.5,
+          "survival": 0.18371597164694267
+        },
+        {
+          "threshold": 7,
+          "survival": 0.0494022041188546
+        },
+        {
+          "threshold": 20,
+          "survival": 0.01160894712967459
+        }
+      ]
+    },
+    {
+      "parentMean": 1,
+      "parentVariance": 200,
+      "referenceMean": -2,
+      "homeWinProbability": 0.5371840376326478,
+      "mean": 0.04379964649821003,
+      "variance": 142.1362632166926,
+      "contracts": [
+        {
+          "threshold": -24,
+          "survival": 0.9765485643813525
+        },
+        {
+          "threshold": -10.5,
+          "survival": 0.9068429276352737
+        },
+        {
+          "threshold": 0,
+          "survival": 0.5371840376326479
+        },
+        {
+          "threshold": 0.5,
+          "survival": 0.4734812334225134
+        },
+        {
+          "threshold": 7,
+          "survival": 0.14609835224935905
+        },
+        {
+          "threshold": 20,
+          "survival": 0.03615284872628755
+        }
+      ]
+    },
+    {
+      "parentMean": 18,
+      "parentVariance": 320,
+      "referenceMean": 14,
+      "homeWinProbability": 0.8941543155218783,
+      "mean": 14.345263414221142,
+      "variance": 219.63619159445443,
+      "contracts": [
+        {
+          "threshold": -24,
+          "survival": 0.9911102003791182
+        },
+        {
+          "threshold": -10.5,
+          "survival": 0.9698980290651683
+        },
+        {
+          "threshold": 0,
+          "survival": 0.8941543155218783
+        },
+        {
+          "threshold": 0.5,
+          "survival": 0.889449711243162
+        },
+        {
+          "threshold": 7,
+          "survival": 0.7827617437232232
+        },
+        {
+          "threshold": 20,
+          "survival": 0.2332661579545491
+        }
+      ]
+    },
+    {
+      "parentMean": -14,
+      "parentVariance": 260,
+      "referenceMean": -11,
+      "homeWinProbability": 0.13627411425140357,
+      "mean": -10.997603019143886,
+      "variance": 183.81876050909804,
+      "contracts": [
+        {
+          "threshold": -24,
+          "survival": 0.9081411104338275
+        },
+        {
+          "threshold": -10.5,
+          "survival": 0.48822864077348777
+        },
+        {
+          "threshold": 0,
+          "survival": 0.13627411425140357
+        },
+        {
+          "threshold": 0.5,
+          "survival": 0.12198106543212588
+        },
+        {
+          "threshold": 7,
+          "survival": 0.04770277149409974
+        },
+        {
+          "threshold": 20,
+          "survival": 0.013954151813688115
+        }
+      ]
+    }
+  ]
+}

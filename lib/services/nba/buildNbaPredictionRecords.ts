@@ -1,3 +1,5 @@
+import {assertNbaConditionalMarginMember} from './nbaConditionalMarginMember';
+import {NBA_CONDITIONAL_MARGIN_RELEASE} from '../../automodel/nba/nbaConditionalMargin';
 /**
  * Phase 7H — NBA prediction_records writer.
  *
@@ -494,6 +496,7 @@ export async function createNbaPredictionRecords(
         });
         continue;
       }
+      const conditionalMargin=assertNbaConditionalMarginMember(g);
       // Build the row payload from current pipeline intel. Used for
       // BOTH the insert path (new row) and the update path (pre-lock
       // refresh — keeps cards from going stale through the day).
@@ -513,7 +516,7 @@ export async function createNbaPredictionRecords(
         odds_decimal: null,
         model_used: "nba_professional_unified",
         model_version: NBA_PREDICTION_RECORD_MODEL_VERSION,
-        calibration_version: market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
+        calibration_version: market === "spread"&&conditionalMargin?NBA_CONDITIONAL_MARGIN_RELEASE:market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
           ? NBA_TOTAL_CALIBRATION_RELEASE
           : market !== "total" && (g.grounding_audit?.margin_calibration as { status?: string } | undefined)?.status === "applied"
             ? NBA_MARGIN_CALIBRATION_RELEASE : null,

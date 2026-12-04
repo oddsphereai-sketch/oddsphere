@@ -1,4 +1,5 @@
 import { buildNbaMarketConsensus, type NbaBookLine } from "../../automodel/nba/nbaMarketConsensus";
+import {createNbaConditionalMarginLaw,NBA_CONDITIONAL_MARGIN_RELEASE,NBA_CONDITIONAL_MARGIN_OBJECT_SHA256,NBA_CONDITIONAL_MARGIN_HEAD,type NbaConditionalMarginReceipt} from '../../automodel/nba/nbaConditionalMargin';
 import { computeNbaMarketProbabilities, selectNbaSideFromProbability } from "../../automodel/nba/nbaDistribution";
 import {
   scoreNbaPortableModel,
@@ -118,6 +119,8 @@ export function buildNbaProfessionalCandidate(args: {
   };
   /** Offline incumbent contrast ONLY. The sole production writer never sets this. */
   retainLegacyScoreReconciliation?: boolean;
+  /** The sole pipeline authors future rows; shadow_past is offline only. */
+  conditionalMarginMode?:'future'|'shadow_past';
 }) {
   if (!args.artifact.distribution) {
     throw new Error("NBA professional candidate requires calibrated residual distribution state.");
@@ -203,11 +206,11 @@ export function buildNbaProfessionalCandidate(args: {
   };
   const total = totalCalibration?.mean ?? baseFinal.total, margin = marginCalibration?.mean ?? baseFinal.marginHome;
   if (marginCalibration !== null && Math.abs(margin) >= total) throw new Error("NBA calibrated Margin exceeds the Total");
-  const final = totalCalibration === null && marginCalibration === null ? baseFinal : { ...baseFinal,
+  let final = totalCalibration === null && marginCalibration === null ? baseFinal : { ...baseFinal,
     total, marginHome: margin, homeScore: (total + margin) / 2, awayScore: (total - margin) / 2,
     spreadResidual: consensus.spreadHome === null ? null : margin + consensus.spreadHome,
     totalResidual: consensus.totalLine === null ? null : total - consensus.totalLine };
-  const probabilities = computeNbaMarketProbabilities({
+  let probabilities = computeNbaMarketProbabilities({
     projected_home_margin: final.marginHome,
     projected_total: final.total,
     market_spread_home: consensus.spreadHome,
@@ -222,6 +225,35 @@ export function buildNbaProfessionalCandidate(args: {
           tail_sigma_multiplier: args.artifact.distribution.marginCalibration.tailSigmaMultiplier,
         },
   });
+  let conditionalMargin:{status:'applied'|'incumbent';release:typeof NBA_CONDITIONAL_MARGIN_RELEASE;reason:string;receipt?:NbaConditionalMarginReceipt;mean?:number;variance?:number;evaluatedAt?:string;parentHeadHash?:string}|null=null;
+  if(args.conditionalMarginMode){
+    let reason=marginCalibration===null?'parent_reference_unavailable':args.marginCalibration!.head.candidateHeadHash!==NBA_CONDITIONAL_MARGIN_HEAD.parentHeadSha256?'parent_head_differs':
+      args.conditionalMarginMode==='future'&&Date.parse(marginCalibration.evaluatedAt)<Date.parse(NBA_CONDITIONAL_MARGIN_HEAD.availableBy)?'head_not_available':null;
+    const mixture=args.artifact.distribution.marginCalibration;
+    if(!mixture||mixture.coreSigmaMultiplier!==.85||mixture.tailSigmaMultiplier!==2.5||mixture.tailWeight!==.15)reason='parent_native_mixture_unavailable';
+    if(reason===null&&marginCalibration&&mixture){
+      // The existing exact-line member reader derives its original Margin
+      // from the two authored team scores. Preserve that literal ML mass,
+      // including its floating-point subtraction, before changing the mean.
+      const parentReader=computeNbaMarketProbabilities({projected_home_margin:final.homeScore-final.awayScore,projected_total:total,market_spread_home:null,market_total:null,
+        margin_sd_base:probabilities.margin_sd_used,total_sd_base:probabilities.total_sd_used,margin_residual_mixture:{core_sigma_multiplier:mixture.coreSigmaMultiplier,tail_sigma_multiplier:mixture.tailSigmaMultiplier,tail_weight:mixture.tailWeight}});
+      const receipt:NbaConditionalMarginReceipt={release:NBA_CONDITIONAL_MARGIN_RELEASE,objectSha256:NBA_CONDITIONAL_MARGIN_OBJECT_SHA256,parentMean:marginCalibration.mean,parentVariance:marginCalibration.variance,referenceMean:marginCalibration.referenceMean,
+        homeWinProbability:parentReader.ml_home_win_prob,coreSigmaMultiplier:mixture.coreSigmaMultiplier,tailSigmaMultiplier:mixture.tailSigmaMultiplier,tailWeight:mixture.tailWeight};
+      if(!(receipt.homeWinProbability>0&&receipt.homeWinProbability<1))reason="unresolved_parent_winner_mass";
+      else{
+      const law=createNbaConditionalMarginLaw(receipt);
+      if(!law.meanWinnerCoherent||Math.abs(law.mean)>=total)reason='whole_native_mean_coherence_fallback';
+      else{
+        final={...final,marginHome:law.mean,homeScore:(total+law.mean)/2,awayScore:(total-law.mean)/2,spreadResidual:consensus.spreadHome===null?null:law.mean+consensus.spreadHome};
+        const norm=(1-mixture.tailWeight)*mixture.coreSigmaMultiplier**2+mixture.tailWeight*mixture.tailSigmaMultiplier**2;
+        probabilities=computeNbaMarketProbabilities({projected_home_margin:law.mean,projected_total:total,market_spread_home:consensus.spreadHome,market_total:consensus.totalLine,
+          margin_sd_base:Math.sqrt(law.variance/norm),total_sd_base:probabilities.total_sd_used,margin_residual_mixture:{core_sigma_multiplier:mixture.coreSigmaMultiplier,tail_sigma_multiplier:mixture.tailSigmaMultiplier,tail_weight:mixture.tailWeight},conditional_margin:receipt});
+        conditionalMargin={status:'applied',release:NBA_CONDITIONAL_MARGIN_RELEASE,reason:'complete_native_conditional_source_disagreement',receipt,mean:law.mean,variance:law.variance,evaluatedAt:marginCalibration.evaluatedAt,parentHeadHash:marginCalibration.headHash};
+      }
+      }
+    }
+    if(reason!==null)conditionalMargin={status:'incumbent',release:NBA_CONDITIONAL_MARGIN_RELEASE,reason};
+  }
   const independentPicks = {
     moneyline: independent.marginHome >= 0 ? "home" as const : "away" as const,
     spread: consensus.spreadHome === null
@@ -260,6 +292,7 @@ export function buildNbaProfessionalCandidate(args: {
     independent,
     ...(totalCalibration === null ? {} : { totalCalibration }),
     ...(marginCalibration === null ? {} : { marginCalibration }),
+    ...(conditionalMargin===null?{}:{conditionalMargin}),
     consensus,
     openingSpread,
     marketReader: args.marketReader ?? null,
