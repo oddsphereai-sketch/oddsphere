@@ -78,6 +78,17 @@ const GL16=[
 ];
 const ERROR_INTERPRETATION="Unconditioned Gaussian tail bounds are analytic. Conditional mass/moment bounds assume the separately reported quadrature error estimates bound the conditioning-mass error; no certified interval-arithmetic bound is claimed.";
 
+type ReusableGrid={grid:ReturnType<ReturnType<typeof createCbbContextualScoreLaw>["pmf"]>;evaluations:number;quadratureErrorEstimate:number};
+let activeGridReuse:{entries:Map<string,ReusableGrid>;cells:number;hits:number}|undefined;
+/** One synchronous game evaluation only. Exact inputs, numerical budgets and
+ * pre-grid integration state must agree. Frozen grids and their original
+ * numerical receipts are reused; no cross-game or retained provider cache. */
+export function withCbbScoreLawGridReuse<T>(evaluate:()=>T,receipt?:(r:{hits:number;grids:number;cells:number})=>void):T{
+ const previous=activeGridReuse,scope={entries:new Map<string,ReusableGrid>(),cells:0,hits:0};
+ activeGridReuse=scope;
+ try{return evaluate();}finally{activeGridReuse=previous;receipt?.({hits:scope.hits,grids:scope.entries.size,cells:scope.cells});scope.entries.clear();}
+}
+
 export function createCbbContextualScoreLaw(latent:CbbContextualLatentGaussian,options:CbbScoreLawNumerics={}){
  const frozen={...latent};
  if(!Object.values(frozen).every(Number.isFinite)||!(latent.marginSd>0&&latent.totalSd>0)||Math.abs(latent.correlation)>=1)
@@ -181,6 +192,14 @@ export function createCbbContextualScoreLaw(latent:CbbContextualLatentGaussian,o
  let cachedGrid:Grid|null=null;
  function pmf():Grid{
   if(cachedGrid)return cachedGrid;
+  const scope=activeGridReuse,key=scope?JSON.stringify([frozen,config,evaluations,quadratureErrorEstimate],(_key,value)=>Object.is(value,-0)?"negative_zero":value):null;
+  const reused=key===null?undefined:scope?.entries.get(key);
+  if(reused){
+   // Preserve the exact logical integration receipt, including its summation
+   // state, so later strips/moments are identical to an uncached calculation.
+   cachedGrid=reused.grid;evaluations=reused.evaluations;quadratureErrorEstimate=reused.quadratureErrorEstimate;
+   scope!.hits++;return cachedGrid;
+  }
   const hmin=Math.max(0,Math.floor(hm-hs*zLimit-.5)),hmax=Math.max(0,Math.ceil(hm+hs*zLimit+.5));
   const amin=Math.max(0,Math.floor(am-as*zLimit-.5)),amax=Math.max(0,Math.ceil(am+as*zLimit+.5));
   if(Math.max(hmax,amax)>config.maxGridScore||(hmax-hmin+1)*(amax-amin+1)>config.maxGridCells)
@@ -201,6 +220,9 @@ export function createCbbContextualScoreLaw(latent:CbbContextualLatentGaussian,o
    quadratureErrorEstimate:qError,normalizerErrorEstimate:nError,summationRoundoffUpperBound,
    errorInterpretation:ERROR_INTERPRETATION,
    bounds:Object.freeze({homeMin:hmin,homeMax:hmax,awayMin:amin,awayMax:amax})});
+  if(scope&&key!==null&&scope.entries.size<32&&scope.cells+cells.length<=500_000){
+   scope.entries.set(key,{grid:cachedGrid,evaluations,quadratureErrorEstimate});scope.cells+=cells.length;
+  }
   return cachedGrid;
  }
  function probabilities(market:"moneyline"|"spread"|"total",line:number|null=null){

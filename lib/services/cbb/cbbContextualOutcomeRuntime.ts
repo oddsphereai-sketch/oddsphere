@@ -1,3 +1,7 @@
+import {withCbbScoreLawGridReuse} from '../../cbb/contextualScoreLawResearch';
+import {createHash} from 'node:crypto';
+import {CBB_PROVIDER_IDENTITY_RELEASE} from '../../cbb/providerInstitutionIdentity';
+import {CBB_SHARP_SPLIT_MAPPING_RELEASE} from '../../cbb/exactSplitIdentity';
 import {isKnownCbbR9ObjectSha256,isKnownCbbR9NumericReceipt} from '../../cbb/conditionalMarginNumericReceipt';
 import {CBB_TOTAL_OUTCOME_MODEL_RELEASE,CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,CBB_TOTAL_OUTCOME_DECISION_RELEASE,CBB_TOTAL_OUTCOME_GRADE_RELEASE,CBB_TOTAL_OUTCOME_OBJECT_SHA256,CBB_TOTAL_OUTCOME_RELEASE_MANIFEST,applyCbbConditionalTotalOutcome} from '../../cbb/conditionalTotalOutcome';
 import {CBB_CONDITIONAL_TOTAL_AVAILABLE_BY} from '../../cbb/conditionalTotalLaw';
@@ -24,7 +28,10 @@ import {CBB_STORED_RECEIPT_VALIDATION_RELEASE} from "../../cbb/storedConfidenceR
 export const CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE="cbb_contextual_outcome_2026_11_18_r8_grouped_native_residual" as const;
 export const CBB_CONTEXTUAL_OUTCOME_R8_CALIBRATION_RELEASE="cbb_contextual_covariance_2026_11_18_r8_disjoint_grouped_native" as const;
 export const CBB_CONTEXTUAL_OUTCOME_R8_EVIDENCE_RELEASE="cbb_contextual_outcome_evidence_2026_11_18_r8_grouped_native_residual" as const;
-export const CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE=CBB_TOTAL_OUTCOME_MODEL_RELEASE;
+export const CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE='cbb_contextual_outcome_2026_12_04_r11_verified_sources_runtime' as const;
+// Literal R11 receipt remains immutable when future source releases advance.
+export const CBB_CONTEXTUAL_R11_SOURCE_MANIFEST=Object.freeze({base:CBB_TOTAL_OUTCOME_OBJECT_SHA256,providerIdentity:'cbb_provider_identity_2026_12_04_r10_verified_grambling',splitMapping:'cbb_sharp_split_mapping_2026_12_04_r9_verified_grambling',runtime:'bounded_exact_native_grid_reuse_r1'});
+export const CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256=createHash('sha256').update(JSON.stringify(CBB_CONTEXTUAL_R11_SOURCE_MANIFEST)).digest('hex');
 export const CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE=CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE;
 export const CBB_CONTEXTUAL_OUTCOME_EVIDENCE_RELEASE=CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE;
 /** Genuine economic Total and retained Margin component-bound artifact, pinned exactly. */
@@ -33,7 +40,7 @@ function activeManifest():CbbPrivateOutcomeManifest|null{return CBB_CONTEXTUAL_O
 export function cbbContextualOutcomeReadinessMetadata(){
  const manifest=activeManifest();
  return manifest?{status:"pinned" as const,storedReceiptValidation:CBB_STORED_RECEIPT_VALIDATION_RELEASE,model:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,calibration:CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE,
-  engine:manifest.engineRelease,objectSha256:CBB_TOTAL_OUTCOME_OBJECT_SHA256,baseObjectSha256:manifest.modelObjectSha256,conditionalFamily:CBB_TOTAL_OUTCOME_RELEASE_MANIFEST,availableBy:CBB_CONDITIONAL_TOTAL_AVAILABLE_BY}:
+  engine:manifest.engineRelease,objectSha256:CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256,baseObjectSha256:manifest.modelObjectSha256,conditionalFamily:CBB_TOTAL_OUTCOME_RELEASE_MANIFEST,availableBy:CBB_CONDITIONAL_TOTAL_AVAILABLE_BY}:
  {status:"pending" as const,storedReceiptValidation:CBB_STORED_RECEIPT_VALIDATION_RELEASE,model:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,calibration:CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE,
   engine:CBB_GROUPED_OUTCOME_RELEASE,objectSha256:null,availableBy:null};
 }
@@ -41,10 +48,10 @@ export const CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE="cbb_contextual_outcome
 /** One immutable authority for current and historical contextual identities.
  * Legacy entries decode stored decisions only; they never load or run a model. */
 type ContextualRelease={
- readonly modelRelease:typeof CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE|typeof CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE|typeof CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE|"cbb_contextual_outcome_2026_11_06_r7_economic_total_retained_margin"|typeof CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE;
+ readonly modelRelease:typeof CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE|typeof CBB_TOTAL_OUTCOME_MODEL_RELEASE|typeof CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE|typeof CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE|"cbb_contextual_outcome_2026_11_06_r7_economic_total_retained_margin"|typeof CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE;
  readonly calibrationRelease:typeof CBB_CONTEXTUAL_OUTCOME_CALIBRATION_RELEASE|typeof CBB_CONDITIONAL_OUTCOME_CALIBRATION_RELEASE|typeof CBB_CONTEXTUAL_OUTCOME_R8_CALIBRATION_RELEASE|"cbb_contextual_covariance_2026_11_06_r7_economic_total_retained_margin"|"cbb_contextual_covariance_2026_11_05_r1";
  readonly evidenceRelease:typeof CBB_CONTEXTUAL_OUTCOME_EVIDENCE_RELEASE|typeof CBB_CONDITIONAL_OUTCOME_EVIDENCE_RELEASE|typeof CBB_CONTEXTUAL_OUTCOME_R8_EVIDENCE_RELEASE|"cbb_contextual_outcome_evidence_2026_11_06_r7_economic_total_retained_margin"|"cbb_contextual_outcome_evidence_2026_11_05_r1";
- readonly modelUsed:"cbb_contextual_outcome_r1"|"cbb_contextual_outcome_r7"|"cbb_contextual_outcome_r8"|"cbb_contextual_outcome_r9"|"cbb_contextual_outcome_r10";readonly manifest:CbbPrivateOutcomeManifest;
+ readonly modelUsed:"cbb_contextual_outcome_r1"|"cbb_contextual_outcome_r7"|"cbb_contextual_outcome_r8"|"cbb_contextual_outcome_r9"|"cbb_contextual_outcome_r10"|"cbb_contextual_outcome_r11";readonly manifest:CbbPrivateOutcomeManifest;
 };
 const candidateManifest=activeManifest();
 const contextualReleases:readonly ContextualRelease[]=Object.freeze([
@@ -59,7 +66,7 @@ const contextualReleases:readonly ContextualRelease[]=Object.freeze([
  Object.freeze({modelRelease:CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE,
   calibrationRelease:CBB_CONTEXTUAL_OUTCOME_R8_CALIBRATION_RELEASE,evidenceRelease:CBB_CONTEXTUAL_OUTCOME_R8_EVIDENCE_RELEASE,
   modelUsed:"cbb_contextual_outcome_r8" as const,manifest:Object.freeze(releaseManifest as CbbPrivateOutcomeManifest)}),
- ...(candidateManifest?[Object.freeze({modelRelease:CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE,calibrationRelease:CBB_CONDITIONAL_OUTCOME_CALIBRATION_RELEASE,evidenceRelease:CBB_CONDITIONAL_OUTCOME_EVIDENCE_RELEASE,modelUsed:"cbb_contextual_outcome_r9" as const,manifest:candidateManifest}),Object.freeze({modelRelease:CBB_TOTAL_OUTCOME_MODEL_RELEASE,calibrationRelease:CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,evidenceRelease:CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,modelUsed:"cbb_contextual_outcome_r10" as const,manifest:candidateManifest})]:[]),
+ ...(candidateManifest?[Object.freeze({modelRelease:CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE,calibrationRelease:CBB_CONDITIONAL_OUTCOME_CALIBRATION_RELEASE,evidenceRelease:CBB_CONDITIONAL_OUTCOME_EVIDENCE_RELEASE,modelUsed:"cbb_contextual_outcome_r9" as const,manifest:candidateManifest}),Object.freeze({modelRelease:CBB_TOTAL_OUTCOME_MODEL_RELEASE,calibrationRelease:CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,evidenceRelease:CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,modelUsed:"cbb_contextual_outcome_r10" as const,manifest:candidateManifest}),Object.freeze({modelRelease:CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE,calibrationRelease:CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,evidenceRelease:CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,modelUsed:"cbb_contextual_outcome_r11" as const,manifest:candidateManifest})]:[]),
 ]);
 export function resolveCbbContextualOutcomeRelease(modelRelease:string|undefined){
  return contextualReleases.find(release=>release.modelRelease===modelRelease)??null;
@@ -75,7 +82,8 @@ function same(a:unknown,b:unknown):boolean{if(a===b)return true;if(!a||!b||typeo
 
 /** Exported for reproducible offline integration tests. The actual writer uses
  * only loadCbbContextualOutcomeRuntime's immutable checked-in manifest. */
-export function createCbbContextualOutcomeRuntime(args:{manifest:CbbPrivateOutcomeManifest;loaded:Loaded;mode?:"future"|"retrospective_development";family?:"r8"|"r9"|"r10"}){
+export function createCbbContextualOutcomeRuntime(args:{manifest:CbbPrivateOutcomeManifest;loaded:Loaded;mode?:"future"|"retrospective_development";family?:"r8"|"r9"|"r10"|"r11"}){
+ if(args.family==='r11'&&(CBB_PROVIDER_IDENTITY_RELEASE!==CBB_CONTEXTUAL_R11_SOURCE_MANIFEST.providerIdentity||CBB_SHARP_SPLIT_MAPPING_RELEASE!==CBB_CONTEXTUAL_R11_SOURCE_MANIFEST.splitMapping))throw Error('CBB R11 source qualification differs from its pinned release');
  const manifest=Object.freeze({...args.manifest}),{loaded}=args,mode=args.mode??"future";
  if(!("models" in loaded.model))throw Error("CBB active runtime requires the pinned grouped native outcome artifact");
  const model=freezeCbbContextualForecastArtifact(loaded.model as CbbGroupedOutcomeArtifact),calibration=structuredClone(loaded.calibration);
@@ -85,19 +93,19 @@ export function createCbbContextualOutcomeRuntime(args:{manifest:CbbPrivateOutco
   loaded.modelJSONSha256!==manifest.modelJSONSha256||loaded.calibrationJSONSha256!==manifest.calibrationJSONSha256||loaded.availableBy!==manifest.availableBy)
   throw Error("CBB released contextual model differs from the pinned manifest");
  assertCbbContextualForecastCalibrationBinding({artifact:model,calibration,asOf:manifest.availableBy,mode:"future"});
- const evaluate=({input,independent,targets,executionCandidates,coverage}:Evaluation)=>{
+ const evaluateUncached=({input,independent,targets,executionCandidates,coverage}:Evaluation)=>{
   const originalDecision=forecastCbbOutcomeDecision({artifact:model,input,calibration,targets,executionCandidates,mode,fixtureIdentity:{homeId:independent.homeId,awayId:independent.awayId}});
   const r9=args.family!=="r8";
   const marginDecision=r9?applyCbbConditionalMarginOutcome({original:originalDecision,input,executionCandidates,calibrationGames:model.calibrationGameIds.length}):originalDecision;
-  const r10=args.family==='r10';
+  const r11=args.family==='r11',r10=args.family==='r10'||r11;
   const decision=r10?applyCbbConditionalTotalOutcome({original:marginDecision as ReturnType<typeof applyCbbConditionalMarginOutcome>,input,executionCandidates,calibrationGames:model.calibrationGameIds.length}):marginDecision;
-  const modelRelease=r10?CBB_TOTAL_OUTCOME_MODEL_RELEASE:r9?CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE:CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE;
+  const modelRelease=r11?CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE:r10?CBB_TOTAL_OUTCOME_MODEL_RELEASE:r9?CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE:CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE;
   const calibrationRelease=r10?CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE:r9?CBB_CONDITIONAL_OUTCOME_CALIBRATION_RELEASE:CBB_CONTEXTUAL_OUTCOME_R8_CALIBRATION_RELEASE;
   const evidenceRelease=r10?CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE:r9?CBB_CONDITIONAL_OUTCOME_EVIDENCE_RELEASE:CBB_CONTEXTUAL_OUTCOME_R8_EVIDENCE_RELEASE;
   const board=buildCbbContextualOutcomeBoard({decision,independent}),{contextualOutcomeDecision:stored,...marketContext}=board.marketContext;
   const {interpretation,finalScore,marketDecisions,...trace}=stored;
   const identity:CbbContextualEvidenceIdentity={gameId:board.gameId,asOf:board.asOf,modelRelease,
-   gradeRelease:board.gradeRelease,independentRelease:independent.release,artifactObjectSha256:r10?CBB_TOTAL_OUTCOME_OBJECT_SHA256:r9?CBB_CONDITIONAL_OUTCOME_OBJECT_SHA256:manifest.modelObjectSha256};
+   gradeRelease:board.gradeRelease,independentRelease:independent.release,artifactObjectSha256:r11?CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256:r10?CBB_TOTAL_OUTCOME_OBJECT_SHA256:r9?CBB_CONDITIONAL_OUTCOME_OBJECT_SHA256:manifest.modelObjectSha256};
   const contextualOutcomeEvidence=encodeCbbContextualEvidence({identity,input,interpretation,finalScore,marketDecisions,
    trace:{release:evidenceRelease,decision:trace,independent,coverage:coverage??null} satisfies StoredTrace});
   return {...board,authority:"released_contextual_outcome" as const,modelRelease,
@@ -108,7 +116,8 @@ export function createCbbContextualOutcomeRuntime(args:{manifest:CbbPrivateOutco
     calibrationMethodSha256:manifest.calibrationMethodSha256,workingForecast:decision.workingForecast,gradePolicy:decision.gradePolicy,
     evidenceBytes:{raw:contextualOutcomeEvidence.uncompressedBytes,gzip:contextualOutcomeEvidence.compressedBytes}}}};
  };
- return {release:args.family==="r10"?CBB_TOTAL_OUTCOME_MODEL_RELEASE:args.family==="r8"?CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE:CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE,availableBy:args.family==="r10"?CBB_CONDITIONAL_TOTAL_AVAILABLE_BY:args.family==="r8"?manifest.availableBy:CBB_CONDITIONAL_OUTCOME_AVAILABLE_BY,artifactObjectSha256:args.family==="r10"?CBB_TOTAL_OUTCOME_OBJECT_SHA256:args.family==="r8"?manifest.modelObjectSha256:CBB_CONDITIONAL_OUTCOME_OBJECT_SHA256,evaluate};
+ const evaluate=(evaluation:Evaluation)=>args.family==="r11"?withCbbScoreLawGridReuse(()=>evaluateUncached(evaluation)):evaluateUncached(evaluation);
+ return {release:args.family==="r11"?CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE:args.family==="r10"?CBB_TOTAL_OUTCOME_MODEL_RELEASE:args.family==="r8"?CBB_CONTEXTUAL_OUTCOME_R8_MODEL_RELEASE:CBB_CONDITIONAL_OUTCOME_MODEL_RELEASE,availableBy:args.family==="r10"||args.family==="r11"?CBB_CONDITIONAL_TOTAL_AVAILABLE_BY:args.family==="r8"?manifest.availableBy:CBB_CONDITIONAL_OUTCOME_AVAILABLE_BY,artifactObjectSha256:args.family==="r11"?CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256:args.family==="r10"?CBB_TOTAL_OUTCOME_OBJECT_SHA256:args.family==="r8"?manifest.modelObjectSha256:CBB_CONDITIONAL_OUTCOME_OBJECT_SHA256,evaluate};
 }
 /** Stored family boards retain their own immutable released identities. */
 type ActiveOutcomeBoard=ReturnType<ReturnType<typeof createCbbContextualOutcomeRuntime>["evaluate"]>;
@@ -125,7 +134,7 @@ export function loadCbbContextualOutcomeRuntime(){
  if(!defaultRuntime){
   const download=createCbbOutcomeArtifactDownload({supabaseURL:process.env.NEXT_PUBLIC_SUPABASE_URL??"",serviceRoleKey:process.env.SUPABASE_SERVICE_ROLE_KEY??""});
   const load=createCbbPrivateOutcomeArtifactLoader(manifest,download);
-  const pending=load().then(loaded=>createCbbContextualOutcomeRuntime({manifest,loaded,family:"r10"}));
+  const pending=load().then(loaded=>createCbbContextualOutcomeRuntime({manifest,loaded,family:"r11"}));
   defaultRuntime=pending;pending.catch(()=>{if(defaultRuntime===pending)defaultRuntime=undefined;});
  }
  return defaultRuntime;
@@ -147,17 +156,17 @@ export function readCbbContextualOutcomeEvidence(board:StoredBoard){
  const declaredObject=(context as {contextualOutcomeEvidence?:{identity?:{artifactObjectSha256?:unknown}}}).contextualOutcomeEvidence?.identity?.artifactObjectSha256;
  if(release.modelUsed==='cbb_contextual_outcome_r9'&&!isKnownCbbR9ObjectSha256(declaredObject))throw Error('CBB R9 original object identity unknown');
  const identity:CbbContextualEvidenceIdentity={gameId:board.gameId,asOf:board.asOf,modelRelease:release.modelRelease,gradeRelease:storedGrade,
-  independentRelease:original.release,artifactObjectSha256:release.modelUsed==="cbb_contextual_outcome_r10"?CBB_TOTAL_OUTCOME_OBJECT_SHA256:release.modelUsed==="cbb_contextual_outcome_r9"?declaredObject as string:manifest.modelObjectSha256};
+  independentRelease:original.release,artifactObjectSha256:release.modelUsed==="cbb_contextual_outcome_r11"?CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256:release.modelUsed==="cbb_contextual_outcome_r10"?CBB_TOTAL_OUTCOME_OBJECT_SHA256:release.modelUsed==="cbb_contextual_outcome_r9"?declaredObject as string:manifest.modelObjectSha256};
  const decoded=decodeCbbContextualEvidence(context.contextualOutcomeEvidence,identity).evidence,trace=decoded.trace as StoredTrace;
  if(trace.release!==release.evidenceRelease||!same(trace.independent,original)||!same(decoded.finalScore,board.score))throw Error("CBB contextual stored evidence differs from the public score or original input");
  const decision={...trace.decision,interpretation:decoded.interpretation,finalScore:decoded.finalScore,marketDecisions:decoded.marketDecisions} as CbbOutcomeDecision;
  const allowedDecisions:readonly string[]=release.modelRelease===CBB_CONTEXTUAL_OUTCOME_LEGACY_MODEL_RELEASE?
-  [CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_LEGACY_DECISION_RELEASE]:release.modelUsed==="cbb_contextual_outcome_r10"?[CBB_TOTAL_OUTCOME_DECISION_RELEASE]:release.modelUsed==="cbb_contextual_outcome_r9"?[CBB_CONDITIONAL_OUTCOME_DECISION_RELEASE]:release.modelUsed==="cbb_contextual_outcome_r8"?[CBB_OUTCOME_DECISION_RELEASE]:[CBB_CONTEXTUAL_OUTCOME_OWNED_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_EXECUTION_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_PRICE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_RESISTANCE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_PREVIOUS_DECISION_RELEASE];
+  [CBB_CONTEXTUAL_OUTCOME_LEGACY_RISK_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_LEGACY_DECISION_RELEASE]:release.modelUsed==="cbb_contextual_outcome_r10"||release.modelUsed==="cbb_contextual_outcome_r11"?[CBB_TOTAL_OUTCOME_DECISION_RELEASE]:release.modelUsed==="cbb_contextual_outcome_r9"?[CBB_CONDITIONAL_OUTCOME_DECISION_RELEASE]:release.modelUsed==="cbb_contextual_outcome_r8"?[CBB_OUTCOME_DECISION_RELEASE]:[CBB_CONTEXTUAL_OUTCOME_OWNED_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_EXECUTION_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_PRICE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_RESISTANCE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_CONFIDENCE_DECISION_RELEASE,CBB_CONTEXTUAL_OUTCOME_PREVIOUS_DECISION_RELEASE];
  if(!allowedDecisions.includes(decision.release))throw Error("CBB contextual stored decision does not belong to its model release");
  if(decision.artifact.objectSha256!==manifest.modelObjectSha256||decision.artifact.release!==manifest.engineRelease||
   decision.artifact.methodSha256!==manifest.methodSha256||decision.calibration.forecastArtifactObjectSha256!==manifest.modelObjectSha256||
   decision.calibration.calibrationMethodSha256!==manifest.calibrationMethodSha256)throw Error("CBB contextual stored artifact or calibration differs from the release manifest");
- if(release.modelUsed==="cbb_contextual_outcome_r9"||release.modelUsed==="cbb_contextual_outcome_r10"){
+ if(release.modelUsed==="cbb_contextual_outcome_r9"||release.modelUsed==="cbb_contextual_outcome_r10"||release.modelUsed==="cbb_contextual_outcome_r11"){
   if(decision.release!==CBB_CONDITIONAL_OUTCOME_DECISION_RELEASE&&decision.release!==CBB_TOTAL_OUTCOME_DECISION_RELEASE)throw Error("CBB conditional decision family mismatch");
   if(decision.release===CBB_TOTAL_OUTCOME_DECISION_RELEASE&&(!same(decision.numericalTrace.conditionalTotal,CBB_TOTAL_OUTCOME_RELEASE_MANIFEST)||decision.mode==="future"&&Date.parse(decision.asOf)<Date.parse(CBB_CONDITIONAL_TOTAL_AVAILABLE_BY)))throw Error("CBB R10 Total family receipt differs");
   const c=decision.numericalTrace.conditionalMargin;
