@@ -1,3 +1,23 @@
+## December4 NBA native Margin lock coherence R3
+
+Active lock validation is `nba_lock_coherence_2026_12_04_r3_native_margin_contract`.
+[Authoritative gate](../lib/services/nba/nbaLockCoherence.ts) uses the captured
+conditional Margin R1 distribution at the actual executable Spread contract.
+A conditional mixture can place its mean and median on different sides of a
+line; the old point-mean check could block a correctly authored native pick.
+Require complete matching original native receipts, parent bindings, clocks,
+DTO probabilities, exact contract side/line and common score tuple. Corrupt or
+incomplete native evidence stays blocked and cannot fall back to Gaussian math.
+The original nonconditional gate remains exact for its original family.
+
+Model R45, Total R4, conditional Spread R1, all projections/probabilities/picks/
+prices/grades/stakes, source budgets/cadence and sole leased writer stay unchanged.
+This repairs future lock admission only, with zero formula-driven promotions or
+demotions. Original locked payloads retain literal writer/reader precedence;
+no lock time is backdated and no historical member record is corrected. Detailed
+same-source evidence remains private. Full focused/model/type/lint/build/realPG,
+fresh-base protected release and ordinary lock/member verification are required.
+
 ## December4 NBA price-aware Total R45
 
 Authoritative model/record `nba_professional_unified_2026_12_04_r45_price_aware_total`,
