@@ -487,10 +487,11 @@ function exactLineProbability(opts: {
 } | null {
   const candidate = opts.prediction as NbaAutoModelOutput & {
     v1_probabilities?: {
+      conditional_margin_used?:import('../../automodel/nba/nbaConditionalMargin').NbaConditionalMarginReceipt;
       margin_sd_used: number;
       total_sd_used: number;
       margin_distribution_used?: {
-        family: "normal_residual" | "two_component_normal_mixture";
+        family: "normal_residual" | "two_component_normal_mixture" | "winner_conditioned_normal_mixture";
         core_sigma_multiplier: number;
         tail_weight: number;
         tail_sigma_multiplier: number;
@@ -500,6 +501,7 @@ function exactLineProbability(opts: {
   };
   if (!candidate.v1_probabilities) return null;
   const probabilities = computeNbaMarketProbabilities({
+    conditional_margin:candidate.v1_probabilities.conditional_margin_used,
     projected_home_margin: opts.prediction.predicted_home_score - opts.prediction.predicted_away_score,
     projected_total: opts.prediction.predicted_total,
     market_spread_home: opts.spreadHome,

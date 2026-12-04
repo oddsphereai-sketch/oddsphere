@@ -4,7 +4,9 @@ import frozen from './modelArtifacts/nbaConditionalMarginR1';
 export const NBA_CONDITIONAL_MARGIN_RELEASE='nba_conditional_margin_2026_12_04_r1_source_disagreement' as const;
 export const NBA_CONDITIONAL_MARGIN_OBJECT_SHA256='e294907bee6b0e848611f3e51879a67562a5b1063859fa3137a890110e61da53' as const;
 if(createHash('sha256').update(JSON.stringify(frozen)).digest('hex')!==NBA_CONDITIONAL_MARGIN_OBJECT_SHA256)throw Error('NBA conditional Margin artifact differs');
-export const NBA_CONDITIONAL_MARGIN_HEAD=Object.freeze({...frozen,points:Object.freeze(frozen.points.map((p:number[])=>Object.freeze([...p])))});
+type FrozenHead={release:string;scientificHeadSha256:string;availableBy:string;parentHeadSha256:string;parameters:number[];covariance:number[][];points:number[][];calibrationIds:number[]};
+const artifact=frozen as FrozenHead;
+export const NBA_CONDITIONAL_MARGIN_HEAD=Object.freeze({...artifact,parameters:Object.freeze([...artifact.parameters]),covariance:Object.freeze(artifact.covariance.map(p=>Object.freeze([...p]))),calibrationIds:Object.freeze([...artifact.calibrationIds]),points:Object.freeze(artifact.points.map(p=>Object.freeze([...p])))});
 export type NbaConditionalMarginReceipt={release:typeof NBA_CONDITIONAL_MARGIN_RELEASE;objectSha256:string;parentMean:number;parentVariance:number;referenceMean:number;homeWinProbability:number;coreSigmaMultiplier:number;tailSigmaMultiplier:number;tailWeight:number};
 const LOG2=Math.log(2),LOG_GAMMA_HALF=.5723649429247001;
 function logTail(x:number):number{
@@ -18,7 +20,7 @@ function logTail(x:number):number{
 function logSum(values:readonly number[]){const max=Math.max(...values);return max===-Infinity?max:max+Math.log(values.reduce((s,v)=>s+Math.exp(v-max),0));}
 export function createNbaConditionalMarginLaw(receipt:NbaConditionalMarginReceipt){
  const r={...receipt};
- if(r.release!==NBA_CONDITIONAL_MARGIN_RELEASE||r.objectSha256!==NBA_CONDITIONAL_MARGIN_OBJECT_SHA256||![r.parentMean,r.parentVariance,r.referenceMean,r.homeWinProbability,r.coreSigmaMultiplier,r.tailSigmaMultiplier,r.tailWeight].every(Number.isFinite)||!(r.parentVariance>0&&r.coreSigmaMultiplier>0&&r.tailSigmaMultiplier>0&&r.tailWeight>0&&r.tailWeight<1&&r.homeWinProbability>0&&r.homeWinProbability<1))throw Error('NBA conditional native family receipt invalid');
+ if(r.coreSigmaMultiplier!==.85||r.tailSigmaMultiplier!==2.5||r.tailWeight!==.15||r.release!==NBA_CONDITIONAL_MARGIN_RELEASE||r.objectSha256!==NBA_CONDITIONAL_MARGIN_OBJECT_SHA256||![r.parentMean,r.parentVariance,r.referenceMean,r.homeWinProbability,r.coreSigmaMultiplier,r.tailSigmaMultiplier,r.tailWeight].every(Number.isFinite)||!(r.parentVariance>0&&r.coreSigmaMultiplier>0&&r.tailSigmaMultiplier>0&&r.tailWeight>0&&r.tailWeight<1&&r.homeWinProbability>0&&r.homeWinProbability<1))throw Error('NBA conditional native family receipt invalid');
  const weights=[1-r.tailWeight,r.tailWeight],ratios=[r.coreSigmaMultiplier,r.tailSigmaMultiplier],norm=weights.reduce((s,w,j)=>s+w*ratios[j]**2,0),win=r.homeWinProbability;
  const components=(NBA_CONDITIONAL_MARGIN_HEAD.points as readonly (readonly number[])[]).map(([b,g,t])=>{
   const mean=r.parentMean+5*b+g*(r.parentMean-r.referenceMean),scales=ratios.map(x=>Math.sqrt(r.parentVariance/norm)*x*Math.exp(t));
@@ -30,7 +32,7 @@ export function createNbaConditionalMarginLaw(receipt:NbaConditionalMarginReceip
    secondNegative+=w*((mean*mean+sd*sd)*negative-mean*sd*phi);secondPositive+=w*((mean*mean+sd*sd)*positive+mean*sd*phi);
   }
   const expectation=(1-win)*firstNegative/Math.exp(logNegative)+win*firstPositive/Math.exp(logPositive),secondMoment=(1-win)*secondNegative/Math.exp(logNegative)+win*secondPositive/Math.exp(logPositive);
-  return {mean,scales,logNegative,logPositive,expectation,secondMoment};
+  return Object.freeze({mean,scales:Object.freeze(scales),logNegative,logPositive,expectation,secondMoment});
  });
  const mean=components.reduce((s,c)=>s+c.expectation,0)/components.length,secondMoment=components.reduce((s,c)=>s+c.secondMoment,0)/components.length,variance=secondMoment-mean*mean;
  if(!Number.isFinite(mean)||!Number.isFinite(variance)||variance<=0)throw Error('NBA conditional native moments unresolved');
@@ -44,5 +46,5 @@ export function createNbaConditionalMarginLaw(receipt:NbaConditionalMarginReceip
   },0)/components.length;
   if(!Number.isFinite(value)||value<0||value>1)throw Error('NBA conditional native probability unresolved');return value;
  }
- return {receipt:Object.freeze(r),mean,variance,meanWinnerCoherent,survival,cdf:(threshold:number)=>1-survival(threshold),components};
+ return {receipt:Object.freeze(r),mean,variance,meanWinnerCoherent,survival,cdf:(threshold:number)=>1-survival(threshold),components:Object.freeze(components)};
 }

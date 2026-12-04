@@ -1,3 +1,5 @@
+import {NBA_INDEPENDENT_INPUT_RELEASE} from '../../automodel/nba/nbaChampionRuntime';
+import {nbaConditionalMarginRetainsOtherContracts} from './nbaConditionalMarginContinuation';
 import {createNbaRequestRosterLoader} from "./nbaRequestRoster";
 import {markNbaReaderBuildFailure, type NbaReaderBuildPhase} from "./nbaReaderBuildPhase";
 import {readNbaSplitEvidence} from "./nbaSplitEvidenceRead";
@@ -214,6 +216,10 @@ export async function buildNbaDailyEdgePipeline(
     /** Request-local read-only context; null is an explicit incumbent audit. */
     totalCalibrationContextLoader?: () => Promise<NbaTotalCalibrationContext | null>;
     marginCalibrationContextLoader?: () => Promise<NbaMarginCalibrationContext | null>;
+    /** Offline incumbent contrast; no production writer supplies this. */
+    retainLegacyConditionalMargin?: boolean;
+    /** Offline original-source replay only. */
+    conditionalMarginMode?: "future"|"shadow_past";
   } = {},
 ): Promise<NbaDailyEdgePipelineResult> {
   let buildPhase: NbaReaderBuildPhase = "feature_sources";
@@ -514,7 +520,8 @@ export async function buildNbaDailyEdgePipeline(
       return reference === null ? undefined : { head: marginCalibrationContext.head, state: marginCalibrationContext.state,
         evaluatedAt: readerEvaluatedAt, reference, homeTeam: s.home_team.abbreviation, awayTeam: s.away_team.abbreviation };
     };
-    const previewCandidate = buildNbaProfessionalCandidate({
+    const makePreview = (conditionalMarginMode?: "future"|"shadow_past") => buildNbaProfessionalCandidate({
+      conditionalMarginMode,
       artifact: professionalArtifact,
       featureRow: portableFeatureRow,
       lines,
@@ -524,6 +531,7 @@ export async function buildNbaDailyEdgePipeline(
       totalCalibration: totalCalibration(referenceContext),
       marginCalibration: marginCalibration(referenceContext),
     });
+    const previewCandidate=makePreview();
     const executionBooks = (c: typeof previewCandidate): NbaExecutionExclusions => {
       const book = (market: "moneyline" | "spread" | "total", side: "home" | "away" | "over" | "under" | null, line: number | null) => {
         if (market !== "moneyline" && side !== null) {
@@ -541,7 +549,7 @@ export async function buildNbaDailyEdgePipeline(
         spread: book("spread", c.picks.spread, c.consensus.spreadHome === null ? null : c.picks.spread === "home" ? c.consensus.spreadHome : -c.consensus.spreadHome),
         total: book("total", c.picks.total, c.consensus.totalLine) };
     };
-    const resolvedExecution = resolveNbaExecutionFixedPoint({ initial: previewCandidate, executionBooks,
+    const resolveExecution = (conditionalMarginMode?: "future"|"shadow_past") => resolveNbaExecutionFixedPoint({ initial: conditionalMarginMode?makePreview(conditionalMarginMode):previewCandidate, executionBooks,
       evaluate: (executionExclusions, disabledMarkets) => {
       const reader = buildNbaProfessionalMarketReader({
       evaluatedAt: readerEvaluatedAt,
@@ -555,6 +563,7 @@ export async function buildNbaDailyEdgePipeline(
       excludedSportsbooksByMarket: executionExclusions,
     });
       return buildNbaProfessionalCandidate({
+      conditionalMarginMode,
       artifact: professionalArtifact,
       featureRow: portableFeatureRow,
       lines,
@@ -566,7 +575,7 @@ export async function buildNbaDailyEdgePipeline(
       marginCalibration: marginCalibration({ ...referenceContext, excludedSportsbooksByMarket: executionExclusions, disabledMarkets }),
       marketContext: {
         eventId: String(s.game_external_id), evaluatedAt: readerEvaluatedAt,
-        inputFingerprint: nbaIndependentInputFingerprint({ modelRelease: NBA_MODEL_RELEASE,
+        inputFingerprint: nbaIndependentInputFingerprint({ modelRelease: NBA_INDEPENDENT_INPUT_RELEASE,
           artifactRelease: professionalArtifact.release, featureRelease: professionalArtifact.featureRelease, rosterRelease: rosterRegime.audit.release,
           features: portableFeatureRow, independentMargin: selectedIndependent.marginHome, independentTotal: selectedIndependent.total,
           residualLaw: previewCandidate.priceLaw,
@@ -581,13 +590,9 @@ export async function buildNbaDailyEdgePipeline(
       },
       });
     } });
-    const candidate = resolvedExecution.candidate;
-    const reader = candidate.marketReader!;
-    const pred = applyNbaProfessionalCandidate({
-      baseline,
-      candidate,
-      retainLegacyInjuryCap: options.retainLegacyInjuryCap,
-    });
+    const conditionalMode=options.retainLegacyConditionalMargin?undefined:options.conditionalMarginMode??"future";
+    const parentResolution=resolveExecution();
+    const proposedResolution=conditionalMode?resolveExecution(conditionalMode):parentResolution;
     const splitsRow = matchSplitsRow(
       splits,
       s.home_team.abbreviation,
@@ -598,18 +603,22 @@ export async function buildNbaDailyEdgePipeline(
       s.home_team.abbreviation,
       s.away_team.abbreviation,
     );
-    const dto = buildNbaDailyEdgeGameDto({
-      snapshot: s,
-      prediction: pred,
-      provenance: prov,
-      lines,
-      splitsRow,
-      opportunities: gameOpps,
-      spreadReaderStats: buildNbaSpreadReaderStats(featureRow),
-      retainLegacyGradeEconomics: options.retainLegacyGradeEconomics,
-      retainLegacyMoneylineEvidenceGrade: options.retainLegacyMoneylineEvidenceGrade,
-      includeR21GradePolicyAudit: options.includeR21GradePolicyAudit,
-    });
+    const authorDto=(selected:typeof parentResolution.candidate)=>{
+      const pred=applyNbaProfessionalCandidate({baseline,candidate:selected,retainLegacyInjuryCap:options.retainLegacyInjuryCap});
+      const dto=buildNbaDailyEdgeGameDto({snapshot:s,prediction:pred,provenance:prov,lines,splitsRow,opportunities:gameOpps,
+        spreadReaderStats:buildNbaSpreadReaderStats(featureRow),retainLegacyGradeEconomics:options.retainLegacyGradeEconomics,
+        retainLegacyMoneylineEvidenceGrade:options.retainLegacyMoneylineEvidenceGrade,includeR21GradePolicyAudit:options.includeR21GradePolicyAudit});
+      return {pred,dto};
+    };
+    const parentAuth=authorDto(parentResolution.candidate);
+    const proposedAuth=proposedResolution===parentResolution?parentAuth:authorDto(proposedResolution.candidate);
+    // A new execution/reference fixed point cannot silently change the original
+    // winner or Total contract. Preserve the whole original family on a change.
+    const retained=nbaConditionalMarginRetainsOtherContracts(parentAuth.dto,proposedAuth.dto);
+    const resolvedExecution=retained?proposedResolution:parentResolution;
+    const candidate = resolvedExecution.candidate;
+    const reader = candidate.marketReader!;
+    const {pred,dto}=retained?proposedAuth:parentAuth;
     dto.grounding_audit = {
       release: NBA_MARKET_MARRIAGE_RELEASE,
       source_read_release: NBA_READER_PUBLICATION_RELEASE,
@@ -617,6 +626,7 @@ export async function buildNbaDailyEdgePipeline(
         status: totalCalibrationContext ? "unavailable_reference" : "incumbent_audit", fallback: "unchanged_base_r7_forecast" },
       margin_calibration: candidate.marginCalibration ?? { release: NBA_MARGIN_CALIBRATION_RELEASE,
         status: marginCalibrationContext ? "unavailable_reference" : "incumbent_audit", fallback: "unchanged_base_r7_forecast" },
+      ...(conditionalMode?{conditional_margin_calibration:retained?candidate.conditionalMargin??null:{status:"incumbent",reason:"original_winner_or_total_contract_changed"}}:{}),
       reader_read_coverage: readerReadCoverage,
       independent_primary: false,
       independent_role: "pristine_forecast_input_to_joint_market_decision",
