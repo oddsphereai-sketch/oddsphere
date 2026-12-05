@@ -3,7 +3,6 @@
 import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {CbbRecoveredMarketContext} from "@/app/lab/components/daily-edge/CbbRecoveredMarketContext";
-import {CbbRefreshStatus} from "@/app/lab/components/daily-edge/CbbRefreshStatus";
 import {SoccerThreeWayForecast} from "@/app/lab/components/SoccerThreeWayForecast";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -639,7 +638,6 @@ export default function ActualDailyEdgePreview({
       <SlateHeader snapshot={displaySnapshot} sport={sport} onSportChange={switchSport} onSportPrefetch={prefetchSport} sample={embeddedSample} soccerCompetition={soccerCompetition} weeklySlate={renderedWeeklySlate} cbbBoardDate={cbbBoardDate} reviewMode={reviewMode} activePreviewSports={activePreviewSports} sportActivity={sportActivity} />
 
       {sport === "cbb" && cbbDays.length > 0 ? <CbbDateNavigation days={cbbDays} selectedDate={cbbBoardDate} onChange={changeCbbBoardDate} /> : null}
-      {sport === "cbb" ? <CbbRefreshStatus progress={displaySnapshot.cbbRefreshProgress}/> : null}
 
       {displaySnapshot.uclBoardContinuity ? <p role="status" className="rounded-lg border border-amber-300/15 bg-amber-400/[0.04] px-4 py-3 text-xs text-amber-100/80">Last published {formatTimestamp(displaySnapshot.uclBoardContinuity.capturedAt)} · Forecast and market refresh delayed. Prices and play grades below retain their saved observation times.</p> : null}
 
