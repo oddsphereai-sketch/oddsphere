@@ -1,3 +1,16 @@
+## December5 CBB bounded publication and settlement-first runtime
+
+Prospective operational pipelineR64/daily-runtimeR7/refresh-progressR1. ModelR11,
+R10 statistical calibration/evidence, decisionR18/gradeR17 and native laws remain
+unchanged. The same leased writer reserves publication time, rotates oldest
+current-day evaluations, preserves deferred DTOs/timestamps, publishes visible
+partial progress and settles original results before expensive model work.
+Non-success member HTTP reads fail the health audit. No new writer/cadence,
+provider request, forecast formula, grade or stake change. Original locks and
+release-specific readers retain exact precedence. See
+[outage evidence and gates](model-audits/2026-12-05-cbb-publication-settlement-resilience.md).
+Actual production adoption and bounded-cycle/reader proof are required.
+
 ## December4 NBA native Margin lock coherence R3
 
 Active lock validation is `nba_lock_coherence_2026_12_04_r3_native_margin_contract`.
