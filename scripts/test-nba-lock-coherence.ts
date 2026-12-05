@@ -1,10 +1,19 @@
+import {createNbaConditionalMarginLaw,NBA_CONDITIONAL_MARGIN_HEAD,NBA_CONDITIONAL_MARGIN_RELEASE,NBA_CONDITIONAL_MARGIN_OBJECT_SHA256} from '../lib/automodel/nba/nbaConditionalMargin';
+import {computeNbaMarketProbabilities} from '../lib/automodel/nba/nbaDistribution';
 import {NBA_MARGIN_CALIBRATION_HEAD as parentRuntimeHead} from "../lib/services/nba/nbaMarginResidualFeedback";
 import type {NbaConditionalMarginReceipt} from "../lib/automodel/nba/nbaConditionalMargin";
 import {assertNbaConditionalMarginMember} from "../lib/services/nba/nbaConditionalMarginMember";
 import assert from "node:assert/strict";
 import { NBA_PREDICTION_RECORD_RELEASE } from "../lib/automodel/nba/nbaChampionRuntime";
 import { assessNbaLockCoherence, type NbaLockRow } from "../lib/services/nba/nbaLockCoherence";
-import { resolveExistingNbaPredictionRecords } from "../lib/services/nba/buildNbaPredictionRecords";
+// The resolver is pure; its writer module initializes the DB client on import.
+// Load it only after isolated placeholders are set. These tests make no DB calls.
+process.env.NEXT_PUBLIC_SUPABASE_URL ??= "http://127.0.0.1:1";
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= "isolated-lock-test";
+process.env.SUPABASE_SERVICE_ROLE_KEY ??= "isolated-lock-test";
+
+async function main() {
+const { resolveExistingNbaPredictionRecords } = await import("../lib/services/nba/buildNbaPredictionRecords");
 
 const snapshot = {
   predicted_home_score: 118.4,
@@ -69,8 +78,6 @@ console.log("NBA lock-coherence tests passed");
 
 // The native mixture's mean and 50th percentile need not coincide. A valid
 // executable side between them must use the captured native CDF at that line.
-import {createNbaConditionalMarginLaw,NBA_CONDITIONAL_MARGIN_HEAD,NBA_CONDITIONAL_MARGIN_RELEASE,NBA_CONDITIONAL_MARGIN_OBJECT_SHA256} from '../lib/automodel/nba/nbaConditionalMargin';
-import {computeNbaMarketProbabilities} from '../lib/automodel/nba/nbaDistribution';
 const total=230.5,parentMean=-3,parentVariance=210,norm=.85*.85*.85+.15*2.5*2.5,sigmaBase=Math.sqrt(parentVariance/norm);
 const winner=computeNbaMarketProbabilities({projected_home_margin:parentMean,projected_total:total,market_spread_home:null,market_total:null,margin_sd_base:sigmaBase,total_sd_base:20,margin_residual_mixture:{core_sigma_multiplier:.85,tail_sigma_multiplier:2.5,tail_weight:.15}}).ml_home_win_prob;
 const receipt:NbaConditionalMarginReceipt={release:NBA_CONDITIONAL_MARGIN_RELEASE,objectSha256:NBA_CONDITIONAL_MARGIN_OBJECT_SHA256,parentMean,parentVariance,referenceMean:-1.5,homeWinProbability:winner,coreSigmaMultiplier:.85,tailSigmaMultiplier:2.5,tailWeight:.15};
@@ -98,3 +105,6 @@ const missingCapture=nativeRows.map(r=>({...r,snapshot_json:{...nativeSnapshot,n
 const wrongSide=nativeRows.map(r=>r.market==='spread'?{...r,pick:spreadSide==='home'?'away':'home',line_value:-spreadLine}:r);assert.deepEqual(assessNbaLockCoherence({gameIds:[3],rows:wrongSide}).blockedGameIds,[3]);
 assert.deepEqual(assessNbaLockCoherence({gameIds:[3],rows:nativeRows.map(r=>({...r,locked_at:evaluatedAt}))}).blockedGameIds,[3]);assert.equal(JSON.stringify(nativeRows),originalNative);
 console.log('Native NBA lock: exact mixture CDF versus point mean, complete original receipt/parent binding, wrong side/line/probability/hash/clock/missing-capture refusals, immutable originals and unchanged legacy path passed. Synthetic only.');
+
+}
+void main().catch(error => { console.error(error); process.exitCode = 1; });
