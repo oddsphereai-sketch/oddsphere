@@ -1,3 +1,12 @@
+## December5 CBB rolling-slate fairness follow-up
+
+Operational pipelineR65/progressR2 orders original capture age before the current-day
+tie preference. R64's day-first policy could indefinitely starve later slates.
+Preserve every numerical release, source/lease/cadence/budget, original deferred
+DTO and locked public record. No promotion/demotion, quota or stake change.
+Require finite full-rolling-slate rotation, original lock writer/reader tests,
+full model/type/lint/build and fresh-base protected production verification.
+
 ## December5 CBB bounded publication and settlement-first runtime
 
 PipelineR64/daily-runtimeR7/refresh-progressR1 address repeat570-second evaluation
