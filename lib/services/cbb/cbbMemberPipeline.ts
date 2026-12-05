@@ -43,8 +43,9 @@ import {forecastCbbFullDivisionOneBatch} from "@/lib/cbb/fullDivisionOneForecast
 import {buildCbbGameForecastBoard} from "@/lib/cbb/gameForecastBoard";
 import type {CbbProvisionalBoard} from "@/lib/cbb/provisionalLifecycle";
 import {canRebuildCbbUnlockedOrientation} from "./cbbUnlockedOrientation";
+import {CBB_REFRESH_PROGRESS_RELEASE,CBB_EVALUATION_BUDGET_MS,orderCbbRefreshWork} from "./cbbRefreshProgress";
 
-export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_04_r63_verified_sources_runtime" as const;
+export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_05_r64_bounded_publication" as const;
 /** Book/contract choice only. No prior projection, probability or grade runs. */
 export function selectCbbContextualPipelineTargets(quotes:CbbQuote[]):CbbQuote[]{
   const boardBook=chooseCbbSupportedTargetBook(quotes);
@@ -63,10 +64,12 @@ const eligibleFixture=(game:CbbGame)=>expandedFixture(game)?cbbDivisionOneFixtur
 export async function refreshCbbMemberBoard(args:{anchorDate:string;season:number;now?:string;bdlKey:string;owlsKey:string;theOddsApiKey?:string;
   theOddsApiReader?:typeof fetchCbbTheOddsApiCurrent;
   loadContextualRuntime?:()=>Promise<Pick<CbbContextualOutcomeRuntime,"evaluate">>;
+  runtimeClock?:()=>number;evaluationBudgetMs?:number;
   trainingGames:CbbTrainingGame[];crossTrainingGames?:CrossDivisionGame[];nowClock?:()=>string;db?:typeof supabase;provider?:CbbBallDontLieClient;owls?:OwlsInsightClient;
   fetcher?:typeof fetch;loadSchedule?:typeof loadCbbRollingSchedule;canonicalHistoryReader?:typeof readCbbCanonicalReaderHistory;
   fallbackOdds?:CbbOdds[];saveSnapshot?:typeof upsertLabResponseSnapshot;syncFixtures?:(games:CbbGame[])=>Promise<unknown>}){
-  const started=Date.now();
+  const runtimeClock=args.runtimeClock??Date.now,started=runtimeClock(),evaluationBudgetMs=args.evaluationBudgetMs??CBB_EVALUATION_BUDGET_MS;
+  if(!Number.isFinite(evaluationBudgetMs)||evaluationBudgetMs<0||evaluationBudgetMs>CBB_EVALUATION_BUDGET_MS)throw Error("Invalid CBB evaluation budget");
   const trace=(stage:string)=>console.info(`[cbb-member-pipeline] release=${CBB_MEMBER_PIPELINE_RELEASE} stage=${stage} elapsed_ms=${Date.now()-started}`);
   trace("start");
   const db=args.db??(await import("@/lib/db/supabase")).supabase;
@@ -274,11 +277,12 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   const contextualRows=completeForecasts.filter(row=>row.coverage?.kind!=="cross_division"&&row.coverage?.kind!=="d1_newcomer");
   // One checked private artifact per eligible batch, never a per-game provider
   // or database request. Load/evaluation failure precedes every member write.
-  const contextualRuntime=contextualRows.length?await(args.loadContextualRuntime??loadCbbContextualOutcomeRuntime)():null;
+  const contextualRuntime=contextualRows.length&&runtimeClock()-started<evaluationBudgetMs?await(args.loadContextualRuntime??loadCbbContextualOutcomeRuntime)():null;
   trace("contextual_runtime_ready");
   const contextualInputCounts={evaluated:0,continued:0,migrated:0,unpriced:0,noWagerDomain:0};
   const boardCandidates=new Map<number,CbbProvisionalBoard>();
-  for(const row of completeForecasts){
+  const deferredEvaluations:number[]=[];
+  for(const row of orderCbbRefreshWork(completeForecasts,args.anchorDate,prior,at=>computeSlateDate("cbb",at))){
     try{
     const quotes=namedById.get(row.game.id)?.quotes??[],previous=cbbContextAtFixtureClock(prior.get(row.game.id)?.snapshot??null,row.game.date);
     // These original score domains remain forecast-only. Empty targets avoid
@@ -288,6 +292,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
       contextualInputCounts.noWagerDomain++;
       boardCandidates.set(row.game.id,buildCbbGameForecastBoard(row.forecast,row.coverage,[]));continue;
     }
+    if(runtimeClock()-started>=evaluationBudgetMs){deferredEvaluations.push(row.game.id);continue;}
     if(!contextualRuntime)throw Error("CBB contextual runtime missing for complete incumbent");
     const retained=previous?readCbbContextualOutcomeEvidence(previous.board):null;
     const legacy=previous?.board.marketContext.verifiedMarketRead;
@@ -313,6 +318,10 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
       problems.push(`${row.game.id}:numerical_evaluation_unavailable:${error.message}`);
       providerWarnings.push(`CBB numerical evaluation unavailable; prior retained when present (${row.game.id})`);
     }
+  }
+  if(deferredEvaluations.length){
+    providerWarnings.push(`CBB refresh continuing: ${deferredEvaluations.length} evaluations deferred; original published predictions retained`);
+    trace("evaluation_budget_reserved_publication");
   }
   const publishableGames=sourceGames.filter(game=>{
     const previous=prior.get(game.id);
@@ -417,6 +426,8 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   if(problems.some(problem=>problem.includes("prelock_snapshot_missing")))throw new Error(`CBB board cannot publish after a missed lock: ${problems.join(",")}`);
   if(memberGames.length!==publishableGames.length)throw new Error(`CBB member board lost exact games: ${problems.join(",")}`);
   const response=cbbDailyEdgeResponse(args.anchorDate,memberGames,asOf);
+  if(deferredEvaluations.length)response.cbbRefreshProgress={release:CBB_REFRESH_PROGRESS_RELEASE,evaluated:contextualInputCounts.evaluated,deferred:deferredEvaluations.length,
+    retained:deferredEvaluations.filter(id=>prior.has(id)).length};
   const publishedIds=new Set(memberGames.map(game=>game.external_id));
   response.cbbScheduleCoverage={
     eligibleGameIds:[...byId.values()].filter(game=>dates.includes(computeSlateDate("cbb",game.date))&&
@@ -432,6 +443,6 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     scheduleOnly:candidateGames.length-memberGames.length,missingIdentity,missingLogosOnSchedule,
     written,locked,held,missingLogos,trackingInserted,problems,unpublishedIncomplete,ownerApprovedExclusions,providerWarnings,
     canonicalHistory:{release:canonicalHistory.release,complete:canonicalHistory.complete,price:canonicalHistory.price,split:canonicalHistory.split,elapsedMs:canonicalHistory.elapsedMs},
-    contextualInputCounts,
+    contextualInputCounts,refreshProgress:{release:CBB_REFRESH_PROGRESS_RELEASE,budgetMs:evaluationBudgetMs,deferredEvaluations},
     providerCalls:provider.calls,owlsCalls:2};
 }

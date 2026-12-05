@@ -12,7 +12,7 @@ import { sweepCbbPregameLocks } from "@/lib/services/cbb/cbbPregameLockSweep";
 import { writeApprovedCbbResultCorrections, CBB_PUBLISHED_RESULT_CORRECTION_RELEASE } from "@/lib/services/cbb/cbbPublishedResultCorrection";
 
 export const dynamic = "force-dynamic";
-const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_04_r6_verified_sources_runtime";
+const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_05_r7_settlement_first_bounded_publication";
 const CBB_DAILY_REFRESH_LEASE_MINUTES = 10;
 // The observed R51 publication used ~515s before the existing seven-date
 // settlement postlude. Retain 30s below the unchanged ten-minute sport lease.
@@ -52,6 +52,16 @@ export async function GET(request: Request): Promise<Response> {
         api_calls_made: seeded.reduce((sum, row) => sum + row.providerCalls + (row.games ? 2 : 0), 0),
         details: { release: CBB_FIXTURE_SEED_RELEASE, seeded, predictionPublication: false } };
     }
+    // Results for original locks must complete even if today's numerical
+    // evaluation later fails or exhausts its function budget.
+    const approvedResultCopies = await writeApprovedCbbResultCorrections(supabase);
+    const graded = [];
+    for (const slateDate of Array.from({length:7},(_,i)=>addDaysToSlate(today,i-6))) {
+      const result = await gradePredictionsForSlate({sport:"cbb",slateDate,apply:true,supabase,source:"auto_score_ingest"});
+      if (result.errors.length) throw new Error(`CBB tracking settlement failed: ${result.errors.map(e=>e.reason).join("; ")}`);
+      graded.push({date:slateDate,settled:result.upsertedCount});
+    }
+    trace("tracking_settlement_complete");
     const owlsKey = process.env.OWLS_INSIGHT_API_KEY;
     if (!owlsKey) throw new Error("OWLS_INSIGHT_API_KEY missing for CBB member writer");
     const training = await refreshCbbCurrentTraining({season,anchorDate:today,apiKey,now:now.toISOString()});
@@ -67,13 +77,6 @@ export async function GET(request: Request): Promise<Response> {
         }
       }});
     trace("member_board_complete");
-    const approvedResultCopies = await writeApprovedCbbResultCorrections(supabase);
-    const graded = [];
-    for (const slateDate of Array.from({length:7},(_,i)=>addDaysToSlate(today,i-6))) {
-      const result = await gradePredictionsForSlate({sport:"cbb",slateDate,apply:true,supabase,source:"auto_score_ingest"});
-      if (result.errors.length) throw new Error(`CBB tracking settlement failed: ${result.errors.map(e=>e.reason).join("; ")}`);
-      graded.push({date:slateDate,settled:result.upsertedCount});
-    }
     const conflicts=[...new Set([...seeded.flatMap(row=>row.preservedLockedConflicts),
       ...board.problems.filter(p=>p.includes("locked_provider_conflict_preserved")).map(p=>Number(p.split(":")[0]))])]
       .filter(id=>!board.ownerApprovedExclusions.includes(id));

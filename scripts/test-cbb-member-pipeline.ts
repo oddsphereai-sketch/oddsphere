@@ -198,6 +198,15 @@ async function main(){
   const conflictedEvidence=readCbbContextualOutcomeEvidence((stored.get(`cbb::member-game::${game.id}`) as typeof firstRead).snapshot.board)!;
   assert.ok(conflictedEvidence.input.sourceStateEvidence.priceQuarantines.some(q=>q.book==="pinnacle"&&q.market==="spread"&&q.sourceAt==="2026-10-29T22:20:00Z"),"The actual rejected current source frame must reach the new input");
   assert.ok(!conflictedEvidence.input.currentQuotes.some(q=>q.sportsbook==="pinnacle"&&q.market==="spread"),"Older retained source cannot replace an arrived conflicting current frontier");
+  const beforeBudget=JSON.stringify([...stored]),beforeBudgetTracking=JSON.stringify(tracked),beforeEvaluations=testRuntime.evaluations.length;
+  const bounded=await refreshCbbMemberBoard({loadContextualRuntime,anchorDate:"2026-10-29",season:2026,now:"2026-10-29T22:30:00Z",bdlKey:"test",owlsKey:"test",
+    evaluationBudgetMs:0,runtimeClock:()=>0,trainingGames:[],provider,owls,db,fetcher,loadSchedule:async()=>schedule,saveSnapshot});
+  assert.deepEqual(bounded.refreshProgress.deferredEvaluations,[game.id]);
+  assert.equal(bounded.published,1,"an exhausted evaluation budget still publishes the complete prior board");
+  assert.equal(testRuntime.evaluations.length,beforeEvaluations,"no new score/grade is manufactured after the budget");
+  assert.equal(JSON.stringify([...stored]),beforeBudget,"deferral preserves every original per-game capture, probability, grade, price and timestamp");
+  assert.equal(JSON.stringify(tracked),beforeBudgetTracking);
+  assert.deepEqual((published as DailyEdgeResponse).cbbRefreshProgress?.retained,1,"partial refresh is visible to the member reader");
   const atLock=await refreshCbbMemberBoard({loadContextualRuntime,anchorDate:"2026-10-29",season:2026,now:"2026-11-01T13:30:00Z",bdlKey:"test",owlsKey:"test",
     trainingGames:[],provider,owls,db,fetcher,loadSchedule:async()=>schedule,saveSnapshot});
   assert.equal(atLock.locked,1);assert.equal(atLock.trackingInserted,3);

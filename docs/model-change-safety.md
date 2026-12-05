@@ -1,3 +1,19 @@
+## December5 CBB bounded publication and settlement-first runtime
+
+PipelineR64/daily-runtimeR7/refresh-progressR1 address repeat570-second evaluation
+kills. ModelR11/calibrationR10/decisionR18/gradeR17 remain exact. Keep the sole
+600-second sport lease and source budget/cadence. Reserve publication time:
+execute whole games within a300-second allocation, rotate today's oldest
+captures, retain deferred original DTOs/timestamps, publish visible partial
+progress and settle the unchanged seven dates before training/forecasting.
+No approximate law, synthetic market, hidden board flattening or re-stamped old
+forecast. Zero formula-driven actionable promotions/demotions or stake changes.
+Reject503/no-data in the health audit. Recovery grades only pending/missing
+originals under the same lease and preserves all locks/existing settled results.
+Require focused fairness/budget/settlement/health and literal writer/reader tests,
+full model/type/lint/build, protected fresh-base checks and actual normal-cycle/
+live coverage before declaring success.
+
 ## December3 CBB native Total R10 candidate
 
 Use the new registry/audit identifiers together. Preserve the exact R9 Margin/winner marginal and both non-Total decisions. One conditional native Total mixture owns scores, probabilities, actual price/grade decisions, parameter/location risk and compact receipts. Keep factual admission, true source clocks and market resistance. No new writer, provider calls, lease/cadence, grade thresholds, stake, forced promotion or future waiting quota.

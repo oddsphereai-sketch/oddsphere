@@ -5,6 +5,7 @@ import {
 } from "@/lib/services/dailyEdgeDeepAudit";
 import type { DailyEdgeResponse } from "@/app/lab/lib/labTypes";
 import type { Sport } from "@/lib/types/domain/Sport";
+import {readDailyEdgeAuditResponse} from "@/lib/services/dailyEdgeAuditResponse";
 
 export const maxDuration = 60;
 
@@ -71,7 +72,7 @@ async function loadAuditBoard(sport: Sport, origin: string): Promise<unknown> {
 
   const { GET: dailyEdgeGet } = await import("@/app/api/lab/daily-edge/route");
   const response = await dailyEdgeGet(new Request(`${origin}/api/lab/daily-edge?sport=${sport}`));
-  return response.json();
+  return readDailyEdgeAuditResponse(response);
 }
 
 export async function GET(request: Request): Promise<Response> {

@@ -1295,6 +1295,7 @@ export type DailyEdgeResponse = {
   /** Exact last-published member tuples restored from durable writer captures. */
   uclBoardContinuity?: { release: string; capturedAt: string };
   cbbScheduleCoverage?: { eligibleGameIds: number[]; modelEligibleGameIds: number[] };
+  cbbRefreshProgress?: {release:string;evaluated:number;deferred:number;retained:number};
   games: DailyEdgeGameDto[];
 };
 

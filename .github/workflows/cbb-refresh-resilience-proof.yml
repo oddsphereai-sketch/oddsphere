@@ -1,0 +1,37 @@
+name: CBB refresh resilience proof
+on:
+  pull_request:
+    paths:
+      - 'lib/services/cbb/**'
+      - 'app/api/cron/cbb-daily-refresh/**'
+      - 'app/api/internal/daily-edge-deep-audit/**'
+      - 'lib/services/dailyEdgeAuditResponse.ts'
+      - 'app/lab/components/daily-edge/CbbRefreshStatus.tsx'
+      - 'scripts/test-cbb-refresh-progress.tsx'
+      - 'scripts/test-cbb-settlement-first.ts'
+      - 'scripts/test-cbb-member-pipeline*'
+      - '.github/workflows/cbb-refresh-resilience-proof.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  cbb-refresh-resilience-proof:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+      SUPABASE_SERVICE_ROLE_KEY: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Settlement, bounded publication and frozen records
+        run: |
+          node --import tsx scripts/test-cbb-settlement-first.ts
+          node --import tsx scripts/test-cbb-refresh-progress.tsx
+          node --import tsx scripts/test-cbb-member-pipeline.ts
+          node --import tsx scripts/test-cbb-member-pipeline-clocks.ts
+          node --import tsx scripts/test-cbb-member-store.ts
+          node --import tsx scripts/test-cbb-tracking-writer.ts
