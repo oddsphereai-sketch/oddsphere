@@ -41,3 +41,18 @@ writer/reader, settlement-before-failure and503-health tests; full model/type/li
 build; fresh-main/no-overlap/protected PR; actual production, normal bounded-cycle
 reader coverage and complete December4 tracking proof. Rollback scheduling only;
 never undo genuine settlement or mutate any original locked record.
+
+## Production recovery and rolling fairness follow-up
+
+PR1177 production1fff9b56… published today's113 covered games in normal job569289
+in376.765seconds. It completed64 native evaluations, retained193 original published
+rolling games and explicitly exposed partial progress. All54 December4 original
+records settled29–25; member Tracking rendered ML14–4/Total6–12/Spread9–9.
+
+Follow-up base1fff9b56ee1c2b427d09fd99659ce3b053cc1c06. PipelineR65/progressR2
+orders original capture age across all slates, with today preferred for ties.
+R64's strict day-first priority could perpetually re-evaluate today's113 games
+without reaching future slates. The new regression simulates257 games with64-game
+allocations and proves every game is visited within five cycles. This changes
+only work order, preserving all original values until a whole ordinary evaluation
+completes. No new source request/writer/cadence, lock mutation or model change.

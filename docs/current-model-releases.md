@@ -22,6 +22,19 @@ Require actual writer/insert/update/cutoff-race and legacy reader proofs, full
 model/focused/type/lint/build/PostgreSQL tests, fresh-main protected publication,
 and ordinary live writer/reader/source/lock verification.
 
+## December5 CBB rolling-slate refresh fairness
+
+Pipeline `cbb_member_pipeline_2026_12_05_r65_rolling_fair_publication` and progress
+`cbb_refresh_progress_2026_12_05_r2_rolling_fair_publication` supersede operational
+R64/R1. Order whole-game work by original capture age across all published slates;
+current day wins equal-age ties. R64 current-day-first rotation could indefinitely
+starve future games when today alone exceeds the allocation. Keep the300-second
+allocation, daily runtimeR7 settlement-first, sole sport lease, provider cadence,
+ModelR11/calibrationR10/decisionR18/gradeR17, literal deferred payloads and locks.
+No quota, new writer, source call, numerical or stake change. A257-game/64-per-cycle
+simulation must visit every game within five cycles. Full gates and ordinary
+production release/rotation proof remain required.
+
 ## December5 CBB bounded publication and settlement-first runtime
 
 Prospective operational pipelineR64/daily-runtimeR7/refresh-progressR1. ModelR11,
