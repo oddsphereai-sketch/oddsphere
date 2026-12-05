@@ -1,3 +1,27 @@
+## December5 NBA prospective pregame record boundary
+
+Authoring release `nba_prediction_record_writer_2026_12_05_r1_pregame_boundary`
+is stamped by the existing NBA prediction-record writer. Only observed pregame
+source clocks committed before scheduled tip may create or refresh a forecast.
+The writer rechecks the clock after pipeline work and before each mutation.
+Neither normal tracking refresh nor deferred-lock mode can reconstruct a missed
+lock using post-tip prices or fallback projections. Missing/invalid/future source
+clocks fail explicitly; existing unlocked originals remain unchanged for review.
+All original locked records retain precedence before new authoring validation.
+Future R1 captures also use member preservation
+`nba_retained_pregame_member_2026_12_05_r1_exact_unsealed_capture`: after tip,
+a complete matching pregame tuple retains its exact captured card even if its
+lock was missed. No lock timestamp is invented. Older unsealed records are not
+reinterpreted; incomplete or conflicting new evidence blocks publication.
+
+ModelR45, TotalR4, SpreadR1 and lock validatorR3 remain authoritative. Valid
+pregame predictions, probabilities, source/price selection, grades and stakes
+remain unchanged, with zero formula-driven promotions or demotions. No new
+writer, provider call, cadence, lease or historical correction is introduced.
+Require actual writer/insert/update/cutoff-race and legacy reader proofs, full
+model/focused/type/lint/build/PostgreSQL tests, fresh-main protected publication,
+and ordinary live writer/reader/source/lock verification.
+
 ## December5 CBB rolling-slate refresh fairness
 
 Pipeline `cbb_member_pipeline_2026_12_05_r65_rolling_fair_publication` and progress

@@ -107,6 +107,7 @@ import {
 import { loadNbaProfessionalCurrentState } from "./nbaProfessionalGameInputs";
 import {
   applyNbaLockedMemberSnapshotPrecedence,
+  applyNbaRetainedPregameSnapshotPrecedence,
   readNbaLockedUnresolvedScheduleCards,
   resolveApprovedNbaLegacyLockedEvidenceRecovery,
   type NbaLockedMemberRecord,
@@ -703,8 +704,7 @@ export async function buildNbaDailyEdgePipeline(
       .select("game_id,market,locked_at,snapshot_json")
       .eq("sport", "nba")
       .eq("slate_date", date)
-      .in("game_id", (gameRows ?? []).map((game) => game.id))
-      .not("locked_at", "is", null);
+      .in("game_id", (gameRows ?? []).map((game) => game.id));
     if (error) throw new Error(`NBA locked member snapshot lookup failed: ${error.message}`);
     lockedRows = (data ?? []) as NbaLockedMemberRecord[];
   }
@@ -713,9 +713,16 @@ export async function buildNbaDailyEdgePipeline(
     dbIdByExternalId: externalToDbId,
     rows: lockedRows,
   });
+  const retainedPregame = applyNbaRetainedPregameSnapshotPrecedence({
+    games: lockedMemberSnapshots.games, dbIdByExternalId: externalToDbId,
+    rows: lockedRows, now: new Date(),
+  });
+  for (const [id, member] of retainedPregame.memberGamesByExternalId) {
+    if (!lockedMemberSnapshots.memberGamesByExternalId.has(id)) lockedMemberSnapshots.memberGamesByExternalId.set(id, member);
+  }
   const unresolvedLocks = await readNbaLockedUnresolvedScheduleCards({ client: supabase, externalIds: [...unresolvedExternalIds] });
   for (const member of unresolvedLocks.memberGames) lockedMemberSnapshots.memberGamesByExternalId.set(member.external_id, member);
-  const games = [...lockedMemberSnapshots.games, ...unresolvedLocks.games];
+  const games = [...retainedPregame.games, ...unresolvedLocks.games];
   const lockedExternalIds = new Set(lockedRows.flatMap((row) => {
     if (row.locked_at === null) return [];
     const externalId = dbIdToExt.get(row.game_id);

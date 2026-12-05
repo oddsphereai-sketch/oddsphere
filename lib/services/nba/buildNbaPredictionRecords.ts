@@ -21,14 +21,12 @@ import {NBA_CONDITIONAL_MARGIN_RELEASE} from '../../automodel/nba/nbaConditional
  *     subsequent passes SKIP it. The lock captures the snapshot
  *     members saw at T-60 / tip-off; we never re-mutate it after lock.
  *
- * Lock timing (V1 approximation):
- *   • Set `locked_at = now()` when tip is within `LOCK_MINUTES_BEFORE_TIP`
- *     of now, or already past. With the existing tracking-refresh cron
- *     cadence (every 2hr) and NBA's 7-8pm tip-offs, this gives
- *     "locked within 2hr of tip", which is operationally close enough
- *     to MLB's T-60 dedicated lock cron for V1. A proper NBA pregame
- *     sweep at ~5min cadence is a Phase 2 enhancement; the bones for
- *     it (lock-aware upsert + locked_at column) are in place today.
+ * Authoring boundary:
+ *   • Only a genuinely pregame source, committed before scheduled tip, may
+ *     create or refresh a forecast. A missed lock cannot authorize a postgame
+ *     recomputation or a fabricated late pregame lock.
+ *   • Existing locked rows remain opaque. The minute sweep performs the final
+ *     T-60 refresh, verifies the captured native contract, and seals that tuple.
  *
  * Sport-safety:
  *   • Never queries / writes MLB rows.
@@ -58,6 +56,8 @@ import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginRes
 
 /** Within this many minutes of tip-off, the lock seals the snapshot. */
 const LOCK_MINUTES_BEFORE_TIP = 60;
+
+import { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure } from "./nbaPredictionRecordAuthoring";
 
 /** Model version tag — must be stable across passes for the unique key
  * to dedupe properly. v0 is the active NBA model (nbaAutoModelV1). */
@@ -196,7 +196,7 @@ function shouldBeLocked(tipIsoUtc: string | null, now: Date): boolean {
   const tipMs = new Date(tipIsoUtc).getTime();
   if (!Number.isFinite(tipMs)) return false;
   const lockBoundaryMs = tipMs - LOCK_MINUTES_BEFORE_TIP * 60 * 1000;
-  return now.getTime() >= lockBoundaryMs;
+  return now.getTime() >= lockBoundaryMs && now.getTime() < tipMs;
 }
 
 export function buildNbaSnapshotEvidenceMetadata(opts: {
@@ -415,7 +415,7 @@ export async function createNbaPredictionRecords(
   const now = new Date();
   const nowIso = now.toISOString();
   const toInsert: PredictionRecordRow[] = [];
-  const toUpdate: Array<{ id: number; payload: Partial<PredictionRecordRow> }> = [];
+  const toUpdate: Array<{ id: number; gameId: number; payload: Partial<PredictionRecordRow> }> = [];
 
   for (const g of games) {
     const game_id = dbIdByExternalId.get(g.game_external_id);
@@ -497,6 +497,13 @@ export async function createNbaPredictionRecords(
         });
         continue;
       }
+      const authoringFailure = nbaRecordAuthoringFailure({
+        tip: g.tip_iso_utc, sourceAsOf: nbaDto.as_of, now: new Date(),
+      });
+      if (authoringFailure) {
+        result.errors.push({ game_id, market, reason: `NBA pregame-only writer: ${authoringFailure}` });
+        continue;
+      }
       const conditionalMargin=assertNbaConditionalMarginMember(g);
       assertNbaPriceAwareTotalMember(g);
       // Build the row payload from current pipeline intel. Used for
@@ -552,6 +559,7 @@ export async function createNbaPredictionRecords(
         locked_at: lockNow ? nowIso : null,
         published_at: nbaDto.as_of,
         snapshot_json: {
+          nba_prediction_record_writer_release: NBA_PREDICTION_RECORD_WRITER_RELEASE,
           ...buildSnapshot({
             dto: nbaDto,
             gameDto: g,
@@ -613,7 +621,7 @@ export async function createNbaPredictionRecords(
           published_at: row.published_at,
           snapshot_json: snapshotWithProvenance,
         };
-        toUpdate.push({ id: existing.id, payload: updatePayload });
+        toUpdate.push({ id: existing.id, gameId: game_id, payload: updatePayload });
         result.proposed.push({
           game_id,
           external_id: g.game_external_id,
@@ -668,10 +676,16 @@ export async function createNbaPredictionRecords(
 
   // Apply INSERTs as a single batch. Small slate size (NBA Finals = 1
   // game; reg season peaks ~15 games × 3 markets = 45 rows max).
-  if (toInsert.length > 0) {
+  const commitEligible = (gameId: number, tip: string | null | undefined, sourceAsOf: string | null | undefined) => {
+    const failure = nbaRecordAuthoringFailure({ tip, sourceAsOf, now: new Date() });
+    if (failure) result.errors.push({ game_id: gameId, market: "commit", reason: `NBA pregame-only writer: ${failure}` });
+    return failure === null;
+  };
+  const eligibleInserts = toInsert.filter(row => commitEligible(row.game_id, row.game_date, row.published_at));
+  if (eligibleInserts.length > 0) {
     const { error: insErr, count } = await opts.supabase
       .from("prediction_records")
-      .insert(toInsert, { count: "exact" });
+      .insert(eligibleInserts, { count: "exact" });
     if (insErr) {
       result.errors.push({
         game_id: null,
@@ -679,13 +693,14 @@ export async function createNbaPredictionRecords(
         reason: insErr.message,
       });
     } else {
-      result.insertedCount = count ?? toInsert.length;
+      result.insertedCount = count ?? eligibleInserts.length;
     }
   }
 
   // Apply UPDATEs row-by-row keyed on id. Each row is a different game
   // so per-row failures don't taint the batch.
   for (const u of toUpdate) {
+    if (!commitEligible(u.gameId, u.payload.game_date, u.payload.published_at)) continue;
     const { data: updated, error: upErr } = await opts.supabase
       .from("prediction_records")
       .update(u.payload)
