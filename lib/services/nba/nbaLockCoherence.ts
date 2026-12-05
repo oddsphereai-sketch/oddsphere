@@ -1,7 +1,10 @@
 import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
+import { createNbaConditionalMarginLaw, type NbaConditionalMarginReceipt } from "../../automodel/nba/nbaConditionalMargin";
+import { assertNbaConditionalMarginMember } from "./nbaConditionalMarginMember";
+import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
 
 export const NBA_LOCK_COHERENCE_RELEASE =
-  "nba_lock_coherence_2026_10_15_r2_unified_score_tuple" as const;
+  "nba_lock_coherence_2026_12_04_r3_native_margin_contract" as const;
 
 export type NbaLockRow = {
   game_id: number;
@@ -18,6 +21,10 @@ type NbaLockSnapshot = {
   predicted_away_score?: number;
   predicted_total?: number;
   predicted_spread_home?: number;
+  nba_game_dto_at_capture?: NbaDailyEdgeGameDto;
+  nba_grounding_audit?: { conditional_margin_calibration?: {
+    status?: string; receipt?: NbaConditionalMarginReceipt;
+  } };
   displayed_context_markets?: {
     spread?: {
       displayed_at_lock?: boolean;
@@ -30,6 +37,46 @@ type NbaLockSnapshot = {
 
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical) : v && typeof v === "object"
+  ? Object.fromEntries(Object.entries(v).sort(([a],[b]) => a.localeCompare(b)).map(([k,x]) => [k,canonical(x)])) : v;
+const same = (a: unknown,b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+function nativeReceipt(snapshot: NbaLockSnapshot | null) {
+  return snapshot?.nba_grounding_audit?.conditional_margin_calibration;
+}
+function hasNativeMargin(snapshot: NbaLockSnapshot | null) {
+  const raw = nativeReceipt(snapshot), dto = snapshot?.nba_game_dto_at_capture?.grounding_audit?.conditional_margin_calibration as {status?:string;receipt?:unknown} | undefined;
+  return raw?.status === "applied" || raw?.receipt !== undefined || dto?.status === "applied" || dto?.receipt !== undefined;
+}
+
+/** A conditional mixture's mean is not its median. Admit the exact captured
+ * executable contract through its original native CDF, never a replacement
+ * Gaussian or a newly recomputed forecast. Malformed native receipts fail closed. */
+function nativePicksCoherent(decoded: {row:NbaLockRow;snapshot:NbaLockSnapshot|null}[]): boolean {
+  const first = decoded[0].snapshot!, native = nativeReceipt(first);
+  if (native?.status !== "applied" || !native.receipt) return false;
+  const law = createNbaConditionalMarginLaw(native.receipt);
+  if (!law.meanWinnerCoherent) return false;
+  return decoded.every(({row,snapshot}) => {
+    const dto = snapshot?.nba_game_dto_at_capture;
+    if (!snapshot || !dto || !same(nativeReceipt(snapshot),native) ||
+        !same(dto.grounding_audit?.conditional_margin_calibration,native) || !assertNbaConditionalMarginMember(dto) ||
+        Math.abs(dto.projection.home_score-snapshot.predicted_home_score!) > 1e-9 ||
+        Math.abs(dto.projection.away_score-snapshot.predicted_away_score!) > 1e-9 ||
+        Math.abs(dto.projection.total-snapshot.predicted_total!) > 1e-9 ||
+        Math.abs(law.mean-snapshot.predicted_spread_home!) > 1e-9 ||
+        Math.abs(law.mean-(snapshot.predicted_home_score!-snapshot.predicted_away_score!)) > 1e-9) return false;
+    const market = row.market === "moneyline" ? "ml" : row.market;
+    if (market !== "ml" && market !== "spread" && market !== "total") return false;
+    const contract = dto.intelligence[market];
+    if (row.pick !== contract.pick_side || row.line_value !== (market === "ml" ? null : contract.consensus_line)) return false;
+    if (market === "total") return row.pick === (row.line_value === null || snapshot.predicted_total! >= row.line_value ? "over" : "under");
+    if (row.pick !== "home" && row.pick !== "away") return false;
+    if (market === "spread" && !finite(row.line_value)) return false;
+    const home = law.survival(market === "ml" ? 0 : row.pick === "home" ? -row.line_value! : row.line_value!);
+    return (row.pick === "home" ? home : 1-home) >= .5;
+  });
 }
 
 export function assessNbaLockCoherence(opts: {
@@ -80,6 +127,16 @@ export function assessNbaLockCoherence(opts: {
     if (!releaseCoherent || !first) {
       blockedGameIds.push(gameId);
       errors.push(`game_id=${gameId}: NBA score/release tuple is incoherent`);
+      continue;
+    }
+    if (decoded.some(({snapshot}) => hasNativeMargin(snapshot))) {
+      let coherent = false;
+      try { coherent = nativePicksCoherent(decoded); } catch { /* Invalid original native evidence stays blocked. */ }
+      if (coherent) coherentGameIds.push(gameId);
+      else {
+        blockedGameIds.push(gameId);
+        errors.push(`game_id=${gameId}: NBA native Margin contract/receipt is incoherent`);
+      }
       continue;
     }
     const margin = first.predicted_home_score! - first.predicted_away_score!;
