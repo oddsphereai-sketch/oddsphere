@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {cbbPublicBookHistory} from "../lib/services/cbb/cbbPublicBookHistory";
+import type {PredictionMarketBookTrail} from "../app/lab/lib/predictionMarketDisplay";
+import type {ComparisonQuote} from "../lib/services/dailyEdge/predictionMarketBookComparison";
+const at=Date.parse("2026-12-07T22:47:33Z"),stored:PredictionMarketBookTrail={sportsbook:"draftkings",line:-1.5,points:[[at,112/212,-112]],locked:false,marketHistory:[[at,-112,-1.5]]};
+const row=(offset:number,line:number|null,american:number,extra:Partial<ComparisonQuote>={}):ComparisonQuote=>({sportsbook:"draftkings",market:"spread",side:"home",line,american,at:new Date(at-offset).toISOString(),...extra});
+const rows=[row(3600000,-2.5,-113),row(1800000,-1.5,-110),row(-1000,-1.5,-130),row(600000,-1.5,-120,{sportsbook:"fanduel"}),row(1200000,1.5,-115,{side:"away"}),row(900000,-1.5,-105,{market:"total"})];
+const original=JSON.stringify({stored,rows}),out=cbbPublicBookHistory(stored,rows,"spread","home");
+assert.deepEqual(out.marketHistory,[[at-3600000,-113,-2.5],[at-1800000,-110,-1.5],[at,-112,-1.5]]);
+assert.deepEqual(out.points.map(p=>[p[0],p[2]]),[[at-1800000,-110],[at,-112]]);assert.equal(out.opening,undefined);assert.equal(out.sportsbook,"draftkings");
+assert.deepEqual(out.points.at(-1),stored.points.at(-1));assert.equal(out.line,stored.line);
+assert.deepEqual(cbbPublicBookHistory(stored,[row(0,-1.5,-130)],"spread","home").points.at(-1),stored.points.at(-1),"original terminal wins same-time conflict");
+const ambiguous=cbbPublicBookHistory(stored,[row(1000,-1.5,-110),row(1000,-2.5,-110),row(2000,-1.5,-109)],"spread","home");assert.ok(ambiguous.ambiguousLineTimes?.includes(at-1000));assert.ok(!ambiguous.marketHistory?.some(p=>p[0]===at-1000));
+const locked={...stored,locked:true};assert.strictEqual(cbbPublicBookHistory(locked,rows,"spread","home"),locked,"original frozen chart always wins");assert.equal(JSON.stringify({stored,rows}),original);
+console.log("PASS CBB public history: real earlier exact-book quotes and point changes, unchanged current contract/price/time, no fabricated opening, side/market/future/conflict rejection and literal locked precedence");

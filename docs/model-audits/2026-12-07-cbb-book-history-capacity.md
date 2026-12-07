@@ -29,3 +29,11 @@ pre-lock source receipts and cannot replace an original locked value.
 Coverage census: 304 canonical fixtures across December 7–13; all 243 supported
 D1-versus-D1 matchups were present. The other 61 are excluded by the existing
 cross-division rule. No coverage or predictive qualification rule is changed.
+
+The public-tracker route also bypassed its existing cached canonical quote reader.
+For unlocked CBB only, reuse that same bounded SELECT path and admit earlier
+exact-book/market/side observations through the published terminal timestamp.
+Keep all point changes on line history and only the current threshold on the
+price curve. Original timestamp ties win, conflicting source times are rejected,
+no opener is invented, and locked charts keep literal precedence. No new source
+provider, collector or prediction input; other sports keep their original path.
