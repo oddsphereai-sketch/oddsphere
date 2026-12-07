@@ -180,7 +180,9 @@ export async function refreshPredictionMarketDisplayFeed(sport: PredictionMarket
   interleaved.sort((a,b)=>(priority.get(a.ticker)??10_000)-(priority.get(b.ticker)??10_000));
   const [captured,bookCapture]=await Promise.all([
     backfillKalshiDisplayHistory({...winners,rows:interleaved}),
-    games?captureOwlsBookDisplayHistory(priorBooks,games,sport,new OwlsInsightClient(key,{timeoutMs:1500}),Date.now(),response&&"rateLimit" in response?response.rateLimit.remainingMonth:null,priorArchive).catch(()=>null):Promise.resolve(null),
+    games?captureOwlsBookDisplayHistory(priorBooks,games,sport,new OwlsInsightClient(key,{timeoutMs:1500}),Date.now(),response&&"rateLimit" in response?response.rateLimit.remainingMonth:null,priorArchive).catch(error=>{
+      warnings.push(`book history: capture failed; prior retained (${error instanceof Error?error.message:"unknown error"})`);return null;
+    }):Promise.resolve(null),
   ]);
   if(bookCapture){
     warnings.push(...bookCapture.warnings);
