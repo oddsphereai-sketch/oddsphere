@@ -15,9 +15,10 @@ import { CBB_MARKET_TRACKING_RELEASE } from "@/lib/cbb/marketDisplayIdentity";
 export const BOOK_DISPLAY_HISTORY_RELEASE="owls_book_display_history_2026_10_29_r1";
 /** Algorithm identity only: existing feed/schema and frozen payloads stay valid. */
 export const BOOK_DISPLAY_COMPACTION_RELEASE="book_display_compaction_2026_11_03_r2_balanced_extrema";
+export const CBB_BOOK_HISTORY_RETENTION_RELEASE="cbb_book_history_retention_2026_12_07_r1_expire_before_capture";
 type Quote=[number,number,number|null]; // original epoch, American price, point line
 export type BookDisplayEntry={event:number;start:string;away:string;home:string;kind:string;side:string;book:string;providerEventId:string;checkedAt:string;opening:Quote|null;quotes:Quote[];observedQuotes?:true;ambiguousOpening?:true;ambiguousTimes?:number[];ambiguousHistory?:true};
-export type BookDisplayFeed={release:typeof BOOK_DISPLAY_HISTORY_RELEASE;sport:PredictionMarketSport;fetchedAt:string;eventsAt:string;events:RawOwlsOddsEvent[];rows:BookDisplayEntry[];budget?:{day:string;history:number;discovery:number};cbbTrackingRelease?:typeof CBB_MARKET_TRACKING_RELEASE};
+export type BookDisplayFeed={release:typeof BOOK_DISPLAY_HISTORY_RELEASE;sport:PredictionMarketSport;fetchedAt:string;eventsAt:string;events:RawOwlsOddsEvent[];rows:BookDisplayEntry[];budget?:{day:string;history:number;discovery:number};cbbTrackingRelease?:typeof CBB_MARKET_TRACKING_RELEASE;cbbRetentionRelease?:typeof CBB_BOOK_HISTORY_RETENTION_RELEASE};
 const object=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const number=(v:unknown):number|null=>v===null||v===undefined||v===""||typeof v==="boolean"||!Number.isFinite(Number(v))?null:Number(v);
 const implied=(a:number)=>a>0?100/(100+a):-a/(100-a);
@@ -239,7 +240,12 @@ export async function captureOwlsBookDisplayHistory(previous:BookDisplayFeed|nul
       else warnings.push("book history: discovery unavailable; retained");
     }catch{warnings.push("book history: discovery unavailable; retained");}
   }
-  const observed=accumulateCbbPublishedQuotes({release:BOOK_DISPLAY_HISTORY_RELEASE,sport,fetchedAt:new Date(now).toISOString(),eventsAt,events,rows:previous?.rows??[],budget},games,archive,now);
+  // Expire the same retired live-cache rows before admission. At capacity,
+  // appending first throws before the old post-admission expiry can run and
+  // leaves every later fixture stuck on yesterday's cache indefinitely.
+  // Frozen member payloads and the separate pre-lock archive are untouched.
+  const retained=sport==="cbb"?(previous?.rows??[]).filter(e=>Date.parse(e.start)>now-86_400_000):previous?.rows??[];
+  const observed=accumulateCbbPublishedQuotes({release:BOOK_DISPLAY_HISTORY_RELEASE,sport,fetchedAt:new Date(now).toISOString(),eventsAt,events,rows:retained,budget},games,archive,now);
   const rows=new Map(observed.rows.filter(e=>Date.parse(e.start)>now-86_400_000).map(e=>[identity(e),e]));
   const targets:Array<Omit<BookDisplayEntry,"opening"|"quotes"|"checkedAt">>=[];
   const providerSides=new Map<string,string>();
@@ -285,5 +291,5 @@ export async function captureOwlsBookDisplayHistory(previous:BookDisplayFeed|nul
       else warnings.push(`book history: ${target.event}/${target.kind} unavailable; retained`);
     }catch{warnings.push(`book history: ${target.event}/${target.kind} request failed; retained`);}
   }
-  return {feed:{...observed,rows:[...rows.values()].sort((a,b)=>a.start.localeCompare(b.start)).slice(0,sport==="cbb"?3000:450)},requests,warnings};
+  return {feed:{...observed,...(sport==="cbb"?{cbbRetentionRelease:CBB_BOOK_HISTORY_RETENTION_RELEASE}:{}),rows:[...rows.values()].sort((a,b)=>a.start.localeCompare(b.start)).slice(0,sport==="cbb"?3000:450)},requests,warnings};
 }

@@ -108,6 +108,13 @@ async function main(){
  let calls=0;const client=new OwlsInsightClient("fixture-only",{fetchImpl:async()=>{calls++;throw Error("no upstream allowed");}});
  const captured=await captureOwlsBookDisplayHistory(books,[game],"cbb",client,now,null,archive);
  assert.equal(calls,0);assert.equal(captured.requests,0);assert.equal(captured.feed.rows.length,6,"exhausted history budget cannot stop ordinary observed tracking");
+ const retired=Array.from({length:2996},(_,i)=>({...feed.rows[0],event:10000+i,start:iso(now-2*86_400_000)}));
+ const fullPrior={...books,rows:retired};const fullBytes=JSON.stringify(fullPrior),archiveBytes=JSON.stringify(archive);
+ const resumed=await captureOwlsBookDisplayHistory(fullPrior,[game],"cbb",client,now,null,archive);
+ assert.equal(resumed.feed.rows.length,6,"retired rows expire before the 3000-row admission bound, so capture can resume");
+ assert.equal(resumed.requests,0,"retention repair cannot add a provider request");
+ assert.equal(JSON.stringify(fullPrior),fullBytes,"the previous source receipt is not mutated");
+ assert.equal(JSON.stringify(archive),archiveBytes,"original pre-lock history stays byte-identical");
  const archived=capturePredictionMarketPrelock(null,[game],"cbb",winners,[contracts],captured.feed,now);
  assert.equal(archived.rows.find(r=>r.kind==="spread")?.market?.eventTicker,spreadEvent,"future pre-lock capture shares verified matching");
  const busy=Array.from({length:119},(_,i)=>({...game,id:`cbb-${i}`,external_id:i+1}));

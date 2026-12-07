@@ -1,3 +1,4 @@
+import {cbbPublicBookHistory} from "../cbb/cbbPublicBookHistory";
 import {unstable_cache} from "next/cache";
 import {supabase} from "@/lib/db/supabase";
 import {selectPredictionMarketBook,normalizePredictionMarketBookPin,type ComparisonQuote} from "./predictionMarketBookComparison";
@@ -20,7 +21,10 @@ export async function readPublicTrackerBook(game:DailyEdgeGameDto,kind:string,si
  const stored=publicMarketDisplayBook(market);if(!stored)return null;
  const feed=await readPredictionMarketBookHistory(feedSport).catch(()=>null);
  const entry=feed?.rows.find(e=>e.event===game.external_id&&Date.parse(e.start)===Date.parse(game.gameStartAt??"")&&e.away===game.awayTeam&&e.home===game.homeTeam&&e.kind===kind&&e.side===side&&e.book===stored.sportsbook);
- return publicMarketDisplayHistory(stored,entry?bookDisplayTrail(entry,stored.line??null,stored.points.at(-1)![0]):null);
+ const history=publicMarketDisplayHistory(stored,entry?bookDisplayTrail(entry,stored.line??null,stored.points.at(-1)![0]):null)!;
+ if(feedSport!=="cbb")return history;
+ const rows=await cachedQuotes("cbb",game.external_id,game.gameStartAt??"",kind,side).catch(()=>[] as ComparisonQuote[]);
+ return cbbPublicBookHistory(history,rows,kind,side);
 }
 
 /** Bounded SELECTs of already-collected observations. No provider requests,

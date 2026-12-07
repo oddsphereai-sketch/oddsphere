@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'lib/services/cbb/**'
+      - 'lib/providers/owls/owlsBookDisplayHistory.ts'
+      - 'lib/services/dailyEdge/predictionMarketDisplayFeed.ts'
+      - 'lib/services/dailyEdge/predictionMarketBookRead.ts'
+      - 'scripts/test-cbb-public-book-history.ts'
+      - 'scripts/test-cbb-continuous-market-tracking.ts'
       - 'app/api/cron/cbb-daily-refresh/**'
       - 'app/api/internal/daily-edge-deep-audit/**'
       - 'lib/services/dailyEdgeAuditResponse.ts'
@@ -29,6 +34,8 @@ jobs:
       - run: npm ci
       - name: Settlement, bounded publication and frozen records
         run: |
+          node --import tsx scripts/test-cbb-continuous-market-tracking.ts
+          node --import tsx scripts/test-cbb-public-book-history.ts
           node --import tsx scripts/test-cbb-settlement-first.ts
           node --import tsx scripts/test-cbb-refresh-progress.tsx
           node --import tsx scripts/test-cbb-member-pipeline.ts
