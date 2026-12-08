@@ -16,6 +16,6 @@ export function publicMarketInitialBook(game:Pick<DailyEdgeGameDto,"lockState"|"
   !first.sportsbook||first.sportsbook!==market.currentPriceSportsbook||
   first.american!==market.currentPriceAmerican||first.line!==(market.line??null)||
   !Number.isFinite(first.american)||Math.abs(first.american)<100||
-  !Number.isFinite(observed)||!Number.isFinite(provider)||provider>observed||observed>now)return original;
+  !Number.isFinite(observed)||!Number.isFinite(provider)||provider>now||observed>now)return original;
  return publicMarketDisplayBook({...market,oddsTrail:[{...first,label:"current"}]});
 }

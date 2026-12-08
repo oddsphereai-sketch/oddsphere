@@ -1,17 +1,19 @@
+import {publicMarketInitialBook} from "@/app/lab/lib/publicMarketInitialQuote";
 /** Auxiliary DISPLAY receipts only. Never writes/reconstructs a member lock. */
 import type {DailyEdgeGameDto} from "@/app/lab/lib/labTypes";
 import {predictionMarketLockBoundary,selectedPredictionMarketOutcome,type PredictionMarketBookTrail} from "@/app/lab/lib/predictionMarketDisplay";
 import {readerHistoryContractSelection,resolveReaderContract,type ContractFeed,type ReaderMarketMatch} from "./predictionMarketContracts";
 import {matchPredictionMarketGame,type PredictionMarketFeed,type PredictionMarketSport} from "./owlsPredictionMarkets";
 import {bookDisplayTrail,type BookDisplayFeed} from "./owlsBookDisplayHistory";
-import {publicMarketDisplayBook,publicMarketDisplayHistory} from "@/app/lab/lib/publicMarketDisplayTrail";
+import {publicMarketDisplayHistory} from "@/app/lab/lib/publicMarketDisplayTrail";
 import {marketDisplayGameIdentity} from "@/lib/cbb/marketDisplayIdentity";
 
+export const PREDICTION_MARKET_INITIAL_QUOTE_CAPTURE_RELEASE="prediction_market_initial_quote_capture_2026_12_08_r1";
 export const PREDICTION_MARKET_PRELOCK_RELEASE="prediction_market_prelock_display_2026_10_29_r1";
 export const PREDICTION_MARKET_RETENTION_RELEASE="prediction_market_retention_2026_11_30_r3_all_sport_current_tuples";
 type PrelockFrame={event:number;start:string;away:string;home:string;key:"moneyline"|"total"|"first_inning";pick:string;kind:string;side:string;line:number|null;capturedAt:number;market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null};
 export type PrelockReceipt=PrelockFrame&{checkpoints?:PrelockFrame[]};
-export type PrelockFeed={release:typeof PREDICTION_MARKET_PRELOCK_RELEASE;retentionRelease?:string;sport:PredictionMarketSport;rows:PrelockReceipt[]};
+export type PrelockFeed={release:typeof PREDICTION_MARKET_PRELOCK_RELEASE;retentionRelease?:string;initialQuoteCaptureRelease?:string;sport:PredictionMarketSport;rows:PrelockReceipt[]};
 const identity=(r:Pick<PrelockReceipt,"event"|"start"|"key"|"pick"|"side"|"line">)=>JSON.stringify([r.event,Date.parse(r.start),r.key,r.pick,r.side,r.line]);
 
 /** Same sole five-minute capture. No new upstream requests, no model input.
@@ -29,7 +31,7 @@ export function capturePredictionMarketPrelock(previous:PrelockFeed|null,games:D
    const kind=key==="moneyline"?"moneyline":selection?.kind,side=selection?.side??outcome?.side??(label===game.homeTeam.toUpperCase()?"home":label===game.awayTeam.toUpperCase()?"away":label==="DRAW"?"draw":null);
    if(!kind||!side)continue;
    const line=selection?.line??null,market=selection?resolveReaderContract(contracts.find(c=>c.kind===selection.kind)??null,match,selection,now):match;
-   const storedBook=publicMarketDisplayBook(game.markets[key]);
+   const storedBook=publicMarketInitialBook(game,game.markets[key],now);
    const publishedBook=storedBook?.sportsbook??game.markets[key].movementReferenceSportsbook??game.markets[key].oddsTrail?.filter(s=>s.label==="current"&&s.sportsbook).sort((a,b)=>Date.parse(b.observedAt??"")-Date.parse(a.observedAt??""))[0]?.sportsbook;
    const candidates=books?.rows.filter(e=>e.event===game.external_id&&Date.parse(e.start)===Date.parse(game.gameStartAt!)&&e.away===game.awayTeam&&e.home===game.homeTeam&&e.kind===kind&&e.side===side&&Date.parse(e.checkedAt)<=now)??[];
    const entry=candidates.find(e=>e.book===publishedBook?.trim().toLowerCase())??(storedBook?undefined:candidates[0]);
@@ -52,7 +54,7 @@ export function capturePredictionMarketPrelock(previous:PrelockFeed|null,games:D
    rows.set(identity(next),{...next,market:market??prior?.market??null,book:book??prior?.book??null,...(retained.length?{checkpoints:retained}:{})});
   }
  }
- return {release:PREDICTION_MARKET_PRELOCK_RELEASE,retentionRelease:PREDICTION_MARKET_RETENTION_RELEASE,sport,rows:retainPrelockRows([...rows.values()],games,sport,now)};
+ return {release:PREDICTION_MARKET_PRELOCK_RELEASE,retentionRelease:PREDICTION_MARKET_RETENTION_RELEASE,initialQuoteCaptureRelease:PREDICTION_MARKET_INITIAL_QUOTE_CAPTURE_RELEASE,sport,rows:retainPrelockRows([...rows.values()],games,sport,now)};
 }
 
 /** A large slate changes thresholds throughout the week. Sorting by

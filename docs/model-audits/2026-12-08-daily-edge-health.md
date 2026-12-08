@@ -49,3 +49,27 @@ malformed/mismatch controls, DTO immutability, legacy locked-reader precedence
 and source-only chart rendering. Required chart suites, model-change suite,
 member-store writer/reader tests, types/lint/build, fresh-main protected release
 and actual production verification precede declaring the repair complete.
+
+## Future first-quote lock continuity
+
+Follow-up base: 7962af6231829f9b0da4afd324bdfaebd9b94155 (#1183).
+The final writer-path review found that displaying the first quote alone was
+insufficient: the existing pre-lock capture also used the strict legacy reader,
+and the EPL/UCL producer could freeze a one-point DTO with only the `first` role.
+
+The same capture now uses the guarded initial-quote reader. Newly generated
+EPL/UCL DTOs identify a sole actual current-line capture as current; the internal
+history cache retains its original first marker. Returned one-point stops are
+cloned so later cache role changes cannot mutate a previously published DTO.
+Only the role changes: original capture time, source, price, threshold and all
+model/grade fields remain exact. A later unchanged provider freshness clock is
+allowed without replacing the first real capture clock or inventing a second
+observation. New pre-lock feeds stamp the operational initial-capture release.
+Existing member locks and every old archive frame remain immutable and retain
+literal reader precedence. No provider request, new writer or prediction input.
+
+The regression proves both new writer and reader behavior through the future
+lock, stable unchanged-price observations, an actual later price move, original
+DTO/cache isolation, preservation of prior archive bytes and unchanged legacy
+first-only locked rendering. Existing EPL/UCL production/lock and chart suites
+remain required alongside types, lint, build and protected live release gates.

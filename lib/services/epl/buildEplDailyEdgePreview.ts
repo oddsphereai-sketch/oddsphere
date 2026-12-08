@@ -267,6 +267,13 @@ function openingMoneylinePrice(rows: BdlEplOdds[], side: "home" | "draw" | "away
   return { price: row[priceField]!, sportsbook: row.vendor || null, observedAt: row.opened_at ?? row.updated_at ?? null };
 }
 
+export const EPL_INITIAL_QUOTE_TRAIL_RELEASE="epl_initial_quote_trail_2026_12_08_r1_future_current_receipt";
+/** New DTOs give a sole first capture its current role too. The history cache
+ * keeps its original first marker; locked stored member payloads are untouched. */
+function currentInitialQuoteTrail(trail:NonNullable<MarketEdgeDto["oddsTrail"]>):NonNullable<MarketEdgeDto["oddsTrail"]>{
+ return trail.length===1&&trail[0].label==="first"&&trail[0].source==="current_line"?[{...trail[0],label:"current"}]:[...trail];
+}
+
 export function trackedPrice(key: string, price: number | null, sportsbook: string | null, providerObservedAt: string | null, line: number | null, opening: OpeningPrice | null = null, capturedAt = new Date().toISOString()): MarketEdgeDto["oddsTrail"] {
   if (price === null) return [];
   rememberEarliestMarketQuote(key, { label: "current", american: price, line, sportsbook, source: "current_line", observedAt: capturedAt });
@@ -299,11 +306,11 @@ export function trackedPrice(key: string, price: number | null, sportsbook: stri
     trail.push({ label: prior ? "current" : "first", american: price, line, sportsbook, source: "current_line", observedAt });
     const bounded = boundedTrail(trail);
     priceHistory.set(scopedKey, bounded);
-    return [...bounded];
+    return currentInitialQuoteTrail(bounded);
   }
   // A provider freshness timestamp is not a price move. Freshness is carried
   // separately by currentPriceObservedAt, so the economic trail is unchanged.
-  return [...trail];
+  return currentInitialQuoteTrail(trail);
 }
 
 function display(value: number | null, digits = 1, suffix = ""): string {

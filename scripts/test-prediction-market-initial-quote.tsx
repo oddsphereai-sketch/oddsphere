@@ -11,6 +11,7 @@ const market={pick:"Over",line:2.5,currentPriceAmerican:-268,currentPriceSportsb
  oddsTrail:[{line:2.5,label:"first",source:"current_line",american:-268,observedAt:new Date(at).toISOString(),sportsbook:"pinnacle"}]} as unknown as MarketEdgeDto;
 const before=JSON.stringify({game,market});assert.equal(publicMarketDisplayBook(market),null,"legacy first-only rendering remains literal");
 const book=publicMarketInitialBook(game,market,now)!;assert.ok(book);assert.deepEqual(book.points,[[at,268/368,-268]]);assert.equal(book.opening,undefined);assert.equal(book.line,2.5);assert.equal(book.locked,false);
+assert.deepEqual(publicMarketInitialBook(game,{...market,currentPriceObservedAt:new Date(now).toISOString()},now)?.points,book.points,"a later unchanged provider freshness time cannot erase or retimestamp the real first capture");
 const html=renderToStaticMarkup(<PredictionMarketChart row={null} book={book} context={undefined} bookLabel="Over 2.5"/>);assert.match(html,/data-sportsbook-line="pinnacle"/);assert.match(html,/single quote/);assert.doesNotMatch(html,/NaN|Infinity/);
 for(const lockState of ["locked","locking","missed"] as const)assert.equal(publicMarketInitialBook({...game,lockState},market,now),null);
 assert.equal(publicMarketInitialBook({...game,lockedAt:new Date(at).toISOString()},market,now),null);
