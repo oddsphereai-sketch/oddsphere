@@ -1,3 +1,19 @@
+## December8 CBB exact integral reuse R12
+
+Prospective `cbb_contextual_outcome_2026_12_08_r12_exact_integral_reuse`,
+pipeline `cbb_member_pipeline_2026_12_08_r66_exact_integral_reuse` and daily
+runtime `cbb_daily_refresh_runtime_2026_12_08_r8_exact_integral_reuse`.
+R12 adds bounded per-game normalization and exact-contract integral reuse keyed
+by complete original parameters, configuration and numerical state. The R11
+source manifest, R10 calibration/native heads, decision R18, grade R17,
+source/price rules and all statistical calculations remain exact. R11's
+literal release/hash and every prior locked family retain reader precedence.
+No cadence, provider budget, board coverage, evaluation budget, stake, lease,
+writer, tracking, member copy or layout change. Same-input complete decision
+and numerical-receipt equality, paired CPU proof, focused/full gates and
+ordinary production release/coverage/lock/cron proof are required before
+claiming a live cost reduction. See [audit](model-audits/2026-12-08-cbb-exact-integral-reuse.md).
+
 ## December5 NBA prospective pregame record boundary
 
 Authoring release `nba_prediction_record_writer_2026_12_05_r1_pregame_boundary`

@@ -12,7 +12,7 @@ import { sweepCbbPregameLocks } from "@/lib/services/cbb/cbbPregameLockSweep";
 import { writeApprovedCbbResultCorrections, CBB_PUBLISHED_RESULT_CORRECTION_RELEASE } from "@/lib/services/cbb/cbbPublishedResultCorrection";
 
 export const dynamic = "force-dynamic";
-const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_05_r7_settlement_first_bounded_publication";
+const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_08_r8_exact_integral_reuse";
 const CBB_DAILY_REFRESH_LEASE_MINUTES = 10;
 // The observed R51 publication used ~515s before the existing seven-date
 // settlement postlude. Retain 30s below the unchanged ten-minute sport lease.
