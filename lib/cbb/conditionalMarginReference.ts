@@ -1,6 +1,6 @@
 /** C18 ancillary source transport. It never updates a forecast or identifies
  * sharp bettors. Cross-line transport is an explicit native-marginal assumption. */
-import { createCbbJointSourceReferencePricer, type CbbSourceReferenceResult } from "./contextualSourceReferenceResearch";
+import { createCbbJointSourceReferencePricer, cbbNativeAdmissionMarket, type CbbSourceReferenceResult } from "./contextualSourceReferenceResearch";
 import type { CbbContextualConsumerQuote } from "./contextualForecastFeatures";
 import type { CbbQuote } from "./types";
 import { CbbScoreLawNumericalError, type CbbContextualLatentGaussian, type CbbScoreLawNumerics } from "./contextualScoreLawResearch";
@@ -9,17 +9,26 @@ import type { createCbbConditionalMarginLaw } from "./conditionalMarginLaw";
 export const CBB_CONDITIONAL_MARGIN_REFERENCE_RELEASE = "cbb_conditional_margin_reference_2026_11_30_r1_native_marginal" as const;
 type NativeLaw = ReturnType<typeof createCbbConditionalMarginLaw>;
 type Quote = CbbQuote & { orientationVerified?: boolean };
-export function createCbbConditionalMarginReference(args: { gameId: number; asOf: string;
-  baseLatent: CbbContextualLatentGaussian; nativeLaw: NativeLaw; numerics?: CbbScoreLawNumerics }) {
-  // Preserve the existing complete source/event/receipt/target checks. Its
-  // Gaussian cross-line numbers are NOT used as the new family's reference.
-  const originalAdmission = createCbbJointSourceReferencePricer({ gameId: args.gameId, asOf: args.asOf,
-    finalLatent: args.baseLatent, lawNumerics: args.numerics });
-  const marginal = args.nativeLaw.finiteMarginMarginal(), mass = marginal.capturedMass;
-  const error = args.nativeLaw.numerical.sourceError + args.nativeLaw.numerical.additionalErrorEstimate;
-  if (!(mass > error) || !Number.isFinite(mass)) throw new Error("C18 native reference marginal is unresolved");
-  const values = marginal.values, weights = marginal.probabilities.map(p => p / mass);
-  const cdf = (x: number) => {
+/** Prefix sums use the incumbent left-to-right additions exactly. The search
+ * only locates the completed integer bins; no interpolation or root changes. */
+export function createCbbMarginReferenceCdf(values: readonly number[], weights: readonly number[], exactPrefix = false) {
+  if (exactPrefix && values.length > 0 && values.every((v, i) => Number.isInteger(v) && (i === 0 || v > values[i - 1]))) {
+    const prefix = [0];
+    for (const weight of weights) prefix.push(prefix[prefix.length - 1] + weight);
+    return (x: number) => {
+      if (x <= values[0] - .5) return 0;
+      if (x >= values[values.length - 1] + .5) return 1;
+      let low = 0, high = values.length;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        if (x >= values[mid] + .5) low = mid + 1; else high = mid;
+      }
+      let sum = prefix[low];
+      if (low < values.length && x > values[low] - .5) sum += weights[low] * (x - (values[low] - .5));
+      return sum;
+    };
+  }
+  return (x: number) => {
     if (x <= values[0] - .5) return 0;
     if (x >= values[values.length - 1] + .5) return 1;
     let sum = 0;
@@ -29,6 +38,19 @@ export function createCbbConditionalMarginReference(args: { gameId: number; asOf
     }
     return sum;
   };
+}
+
+export function createCbbConditionalMarginReference(args: { gameId: number; asOf: string;
+  baseLatent: CbbContextualLatentGaussian; nativeLaw: NativeLaw; numerics?: CbbScoreLawNumerics }) {
+  // Preserve the existing complete source/event/receipt/target checks. Its
+  // Gaussian cross-line numbers are NOT used as the new family's reference.
+  const originalAdmission = createCbbJointSourceReferencePricer({ gameId: args.gameId, asOf: args.asOf,
+    finalLatent: args.baseLatent, lawNumerics: args.numerics, nativeAdmissionMarket:cbbNativeAdmissionMarket('spread') });
+  const marginal = args.nativeLaw.finiteMarginMarginal(), mass = marginal.capturedMass;
+  const error = args.nativeLaw.numerical.sourceError + args.nativeLaw.numerical.additionalErrorEstimate;
+  if (!(mass > error) || !Number.isFinite(mass)) throw new Error("C18 native reference marginal is unresolved");
+  const values = marginal.values, weights = marginal.probabilities.map(p => p / mass);
+  const cdf = createCbbMarginReferenceCdf(values, weights, cbbNativeAdmissionMarket('spread') === 'spread');
   const probabilities = (line: number, shift: number) => {
     if (!Number.isInteger(line * 2)) throw new CbbScoreLawNumericalError("C18 native source transport requires an integer/half-point contract");
     const threshold = -line, tie = cdf(.5 - shift) - cdf(-.5 - shift), conditioning = 1 - tie;

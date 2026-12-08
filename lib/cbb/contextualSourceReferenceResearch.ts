@@ -43,8 +43,14 @@ const implied=(price:number)=>price>0?100/(price+100):-price/(-price+100);
 const profit=(price:number)=>price>0?price/100:100/-price;
 const sign=(v:number)=>v>0?"positive" as const:v<0?"negative" as const:"zero" as const;
 const shapeAssumption="borrow_final_joint_latent_margin_total_scales_and_correlation; shift_only_native_market_location_keep_other_location_fixed; not_identified_by_source_odds";
+export const CBB_NATIVE_WORK_REUSE_RELEASE='cbb_native_work_reuse_2026_12_08_r1_admission_deferral_exact_prefix' as const;
+let nativeAdmissionReuse=false;
+/** Native reference families replace the Gaussian cross-line result. Keep
+ * every factual check and same-contract result; only defer discarded work. */
+export function withCbbNativeAdmissionReuse<T>(evaluate:()=>T):T{const previous=nativeAdmissionReuse;nativeAdmissionReuse=true;try{return evaluate();}finally{nativeAdmissionReuse=previous;}}
+export function cbbNativeAdmissionMarket(market:'spread'|'total'){return nativeAdmissionReuse?market:undefined;}
 
-export function createCbbJointSourceReferencePricer(args:{gameId:number;asOf:string;finalLatent:CbbContextualLatentGaussian;
+export function createCbbJointSourceReferencePricer(args:{gameId:number;asOf:string;finalLatent:CbbContextualLatentGaussian;nativeAdmissionMarket?:'spread'|'total';
  finalLaw?:Law;lawNumerics?:CbbScoreLawNumerics;rootNumerics?:{fairTolerance?:number;locationTolerance?:number;
  maxRootIterations?:number;maxBracketExpansions?:number;maxLawEvaluations?:number}}){
  if(!Number.isSafeInteger(args.gameId)||args.gameId<=0||!Number.isFinite(Date.parse(args.asOf)))throw Error("invalid reference event/cutoff");
@@ -163,6 +169,7 @@ export function createCbbJointSourceReferencePricer(args:{gameId:number;asOf:str
      assumptions:["same_contract_integer_push_borrowed_from_final_joint_law; not_identified_by_source_odds"]});
    }catch(error){if(!(error instanceof CbbScoreLawNumericalError))throw error;return done({...direct,reason:error.message});}
   }
+  if(args.nativeAdmissionMarket===source.market)return done({...base,reason:"native_cross_line_transport_pending"});
   const inversion=invert(source,fair);
   if(inversion.status!=="ok")return done({...base,reason:inversion.reason,assumptions:[shapeAssumption]});
   try{

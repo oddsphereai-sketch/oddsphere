@@ -1,4 +1,4 @@
-import {createCbbJointSourceReferencePricer,type CbbSourceReferenceResult} from './contextualSourceReferenceResearch';
+import {createCbbJointSourceReferencePricer,cbbNativeAdmissionMarket,type CbbSourceReferenceResult} from './contextualSourceReferenceResearch';
 import {CbbScoreLawNumericalError} from './contextualScoreLawResearch';
 import type {CbbQuote} from './types';
 import type {CbbContextualConsumerQuote} from './contextualForecastFeatures';
@@ -13,7 +13,7 @@ export function createCbbConditionalTotalReference(args: { gameId: number; asOf:
   // Preserve the existing complete source/event/receipt/target checks. Its
   // Gaussian cross-line numbers are NOT used as the new family's reference.
   const originalAdmission = createCbbJointSourceReferencePricer({ gameId: args.gameId, asOf: args.asOf,
-    finalLatent: args.baseLatent, lawNumerics: args.numerics });
+    finalLatent: args.baseLatent, lawNumerics: args.numerics, nativeAdmissionMarket:cbbNativeAdmissionMarket('total') });
   const marginal = args.nativeLaw.finiteTotalMarginal(), mass = marginal.capturedMass;
   const error = args.nativeLaw.numerical.sourceError + args.nativeLaw.numerical.additionalErrorEstimate;
   if (!(mass > error) || !Number.isFinite(mass)) throw new Error("C93 native reference marginal is unresolved");

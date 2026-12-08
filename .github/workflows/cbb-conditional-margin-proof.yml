@@ -9,6 +9,7 @@ on:
       - 'scripts/test-cbb-conditional-margin*.ts'
       - 'scripts/test-cbb-conditional-outcome*.ts'
       - 'scripts/test-cbb-conditional-total*.ts'
+      - 'scripts/test-cbb-native-work-reuse.ts'
       - 'scripts/test-cbb-native-grid-reuse.ts'
       - 'scripts/test-cbb-exact-integral-reuse.ts'
       - 'scripts/test-cbb-current-quote-orientation.ts'
@@ -39,8 +40,10 @@ jobs:
         run: node --import tsx scripts/test-cbb-contextual-outcome-locks.ts
       - name: Prove R9 complete family and immutable lifecycle
         run: node --import tsx scripts/test-cbb-conditional-outcome-locks.ts
-      - name: Prove exact computation reuse and R12/R11/R10 native locks
+      - name: Prove exact computation reuse and R14/R13/R12/R11/R10 native locks
         run: |
+          node --import tsx scripts/test-cbb-native-work-reuse.ts
+          node --import tsx scripts/test-cbb-conditional-total-locks.ts --r14
           node --import tsx scripts/test-cbb-current-quote-orientation.ts
           node --import tsx scripts/test-cbb-conditional-total-locks.ts --r13
           node --import tsx scripts/test-cbb-native-grid-reuse.ts

@@ -45,7 +45,7 @@ import type {CbbProvisionalBoard} from "@/lib/cbb/provisionalLifecycle";
 import {canRebuildCbbUnlockedOrientation} from "./cbbUnlockedOrientation";
 import {CBB_REFRESH_PROGRESS_RELEASE,CBB_EVALUATION_BUDGET_MS,orderCbbRefreshWork} from "./cbbRefreshProgress";
 
-export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_08_r67_native_quote_coherence" as const;
+export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_08_r68_exact_native_work_reuse" as const;
 /** Book/contract choice only. No prior projection, probability or grade runs. */
 export function selectCbbContextualPipelineTargets(quotes:CbbQuote[]):CbbQuote[]{
   const boardBook=chooseCbbSupportedTargetBook(quotes);

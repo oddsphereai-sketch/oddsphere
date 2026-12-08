@@ -1,3 +1,24 @@
+## December8 CBB exact native work reuse R14
+
+Prospective model `cbb_contextual_outcome_2026_12_08_r14_exact_native_work_reuse`,
+pipeline `cbb_member_pipeline_2026_12_08_r68_exact_native_work_reuse`, work release
+`cbb_native_work_reuse_2026_12_08_r1_admission_deferral_exact_prefix`.
+Keep R13 source qualification/quote coherence, R12 exact integral reuse, all
+fitted artifacts, R10 calibration/native Margin/Total heads, decision R18 and
+grade R17. The full native runtime defers predecessor Spread/Total decisions
+that both native heads completely replace, and skips their discarded Gaussian
+cross-line inversions after all original factual admission checks. Same-contract
+and foreign-market fallbacks remain exact. Margin source CDF uses identical
+left-to-right prefix additions and a bin search within the synchronous game
+scope. No changed probability, risk scenario, tolerance, root search, price,
+grade, stake, source, provider budget, cadence, coverage or leased writer.
+Original R13/R12 identities/hashes and all locked readers retain precedence.
+Compare every final field exactly, permitting only new release metadata and
+truthfully lower discarded-work counters. Require whole-priced-board parity,
+zero promotions/demotions, CPU proof, full gates, protected fresh-main release
+and ordinary live adoption/lease/coverage/lock checks. See
+[audit](model-audits/2026-12-08-prediction-cpu-efficiency.md).
+
 ## December8 CBB native quote orientation coherence R13
 
 Prospective model `cbb_contextual_outcome_2026_12_08_r13_native_quote_coherence`,
