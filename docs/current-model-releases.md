@@ -1,3 +1,18 @@
+## December8 shared exact settlement persistence
+
+Prospective operational `prediction_grade_persistence_2026_12_08_r1_exact_noops_bounded_batches`
+keeps the sole shared settlement service and every model/calibration/prediction
+family unchanged. Recompute from original records and fresh official scores on
+each run; avoid an upsert only when every outgoing field of an already-settled
+grade matches. Persist changed/new rows in ordered batches of at most100 with
+identical column sets, preserving omitted settlement timestamps and falling
+back to individual writes on batch failure. Existing-grade read failures block
+writes. CBB daily runtimeR9 reports checked/unchanged/written counts; modelR12,
+pipelineR66, cadence, coverage, source budgets and sport leases stay exact.
+Original locked records and settlement timestamps remain immutable. Require
+full-row replay, all-sport/real-SQL/failure proofs and ordinary live verification.
+See [audit](model-audits/2026-12-08-exact-grade-write-efficiency.md).
+
 ## December8 CBB exact integral reuse R12
 
 Prospective `cbb_contextual_outcome_2026_12_08_r12_exact_integral_reuse`,

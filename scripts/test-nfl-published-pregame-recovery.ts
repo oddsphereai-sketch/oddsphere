@@ -145,12 +145,14 @@ async function scopedGradingProof(): Promise<void> {
   const written: number[] = [];
   const client = { from(table: string) {
     let ids: number[] | undefined;
-    let write: Record<string, unknown> | undefined;
+    let write: Record<string, unknown> | Record<string, unknown>[] | undefined;
     const q = { select() { return q; }, eq() { return q; }, not() { return q; },
       in(_column: string, values: number[]) { ids = values; return q; },
-      upsert(value: Record<string, unknown>) { assert.equal(table, "prediction_grades"); write = value; return q; },
+      upsert(value: Record<string, unknown> | Record<string, unknown>[]) { assert.equal(table, "prediction_grades"); write = value; return q; },
       then(resolve: (r: unknown) => void) {
-        if (write) { const id = Number(write.prediction_record_id); written.push(id); grades.set(id, write); }
+        if (write) for (const row of Array.isArray(write) ? write : [write]) {
+          const id = Number(row.prediction_record_id); written.push(id); grades.set(id, row);
+        }
         resolve({ error: null, data: write ? null : table === "prediction_records"
           ? [...targets, foreign].filter(record => !ids || ids.includes(record.id))
           : table === "games" ? [{ id: 42, status: "final", home_score: 27, away_score: 10,

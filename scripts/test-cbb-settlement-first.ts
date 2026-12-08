@@ -12,6 +12,7 @@ async function main(){
   "@/lib/services/cbb/cbbMemberPipeline":{refreshCbbMemberBoard:async()=>{calls.push("forecast");throw Error("simulated slow/failed forecast");}},
   "@/lib/cbb/releases":{CBB_ACTIVATION:{predictionWrites:true}},
   "@/lib/services/predictionGradingService":{gradePredictionsForSlate:async(a:{slateDate:string;apply:boolean})=>{assert.equal(a.apply,true);calls.push(`grade:${a.slateDate}`);return{errors:[],upsertedCount:3};}},
+  "@/lib/services/predictionGradePersistence":{PREDICTION_GRADE_PERSISTENCE_RELEASE:"fixture"},
   "@/lib/db/supabase":{supabase:{}},
   "@/lib/services/cbb/cbbSettlementFixtureCatchup":{readCbbSettlementFixtureCatchupDates:async()=>[]},
   "@/lib/services/cbb/cbbPregameLockSweep":{sweepCbbPregameLocks:async()=>{calls.push("lock");return{locked:0,trackingInserted:0,problems:[]};}},

@@ -36,6 +36,7 @@ import { computeSlateDate } from "../dates/slateDate";
 import { filterCompleteUclLockManifestCohorts } from "./ucl/uclLockManifest";
 import { uclFrozenTrackingForecastSide } from "./ucl/uclTrackingForecastContinuity";
 import { approvedCbbResultCorrectionFinal } from "./cbb/cbbPublishedResultCorrection";
+import {PREDICTION_GRADE_PERSISTENCE_RELEASE,PREDICTION_GRADE_BATCH_SIZE,predictionGradeColumnShape,isUnchangedSettledPredictionGrade,persistPredictionGradeBatch} from './predictionGradePersistence';
 
 function staleWnbaSlateVoidGrade(
   record: PredictionRecordRow,
@@ -100,6 +101,7 @@ function isUnlockedWnbaRecordPublishedAfterStart(
 }
 
 export type GradingResult = {
+  persistenceRelease: typeof PREDICTION_GRADE_PERSISTENCE_RELEASE;
   sport: TrackedSport;
   slateDate: string;
   recordsLoaded: number;
@@ -111,6 +113,8 @@ export type GradingResult = {
     pending: number;
   };
   upsertedCount: number;
+  /** Fully recomputed settled payloads already identical in the database. */
+  unchangedCount: number;
   skippedPendingDowngrade: number;
   /** Settle-time CLV/closing-line captures written to snapshot_json (MLB ml/total). */
   clvCaptured: number;
@@ -229,11 +233,13 @@ export async function gradePredictionsForSlate(args: {
 }): Promise<GradingResult> {
   const { sport, slateDate, apply, supabase, source } = args;
   const result: GradingResult = {
+    persistenceRelease: PREDICTION_GRADE_PERSISTENCE_RELEASE,
     sport,
     slateDate,
     recordsLoaded: 0,
     computed: { wins: 0, losses: 0, pushes: 0, voids: 0, pending: 0 },
     upsertedCount: 0,
+    unchangedCount: 0,
     skippedPendingDowngrade: 0,
     clvCaptured: 0,
     errors: [],
@@ -360,21 +366,26 @@ export async function gradePredictionsForSlate(args: {
   const recordIds = records
     .map((r) => r.id)
     .filter((x): x is number => x !== undefined);
-  const { data: existingGrades } = await supabase
+  const { data: existingGrades, error: existingGradesError } = await supabase
     .from("prediction_grades")
-    .select("prediction_record_id, result, grade_notes")
+    .select("*")
     .in("prediction_record_id", recordIds);
-  const existingByRecordId = new Map<number, { result: string; notes: string | null }>(
-    ((existingGrades ?? []) as Array<{
-      prediction_record_id: number;
-      result: string;
-      grade_notes: string | null;
-    }>).map(
-      (g) => [g.prediction_record_id, { result: g.result, notes: g.grade_notes }],
-    ),
+  if(existingGradesError){
+    result.errors.push({prediction_record_id:undefined,reason:`existing grades fetch: ${existingGradesError.message}`});
+    return result;
+  }
+  const existingByRecordId = new Map<number, PredictionGradeRow>(
+    ((existingGrades ?? []) as PredictionGradeRow[]).map(g=>[g.prediction_record_id,g]),
   );
 
   const nowISO = new Date().toISOString();
+  const pendingGrades:PredictionGradeRow[]=[];
+  const flushGrades=async()=>{
+    const rows=pendingGrades.splice(0);
+    const persisted=await persistPredictionGradeBatch(supabase,rows);
+    result.upsertedCount+=persisted.written;result.errors.push(...persisted.errors);
+  };
+  try {
   for (const rec of records) {
     const gradingRecord = resolveRecordForGrading(rec);
     const game = gameById.get(rec.game_id);
@@ -432,12 +443,16 @@ export async function gradePredictionsForSlate(args: {
     const existingResult = existingGrade?.result;
     const shouldWrite = shouldUpsertGrade({
       existingResult,
-      existingNotes: existingGrade?.notes,
+      existingNotes: existingGrade?.grade_notes,
       newResult: grade.result,
       record: gradingRecord,
     });
     if (!shouldWrite) {
       result.skippedPendingDowngrade++;
+      continue;
+    }
+    if(isUnchangedSettledPredictionGrade(existingGrade,grade)){
+      result.unchangedCount++;
       continue;
     }
     if (!apply) {
@@ -462,14 +477,13 @@ export async function gradePredictionsForSlate(args: {
     const payload = isFirstSettle
       ? { ...grade, graded_at: new Date().toISOString() }
       : grade;
-    const { error: upErr } = await supabase
-      .from("prediction_grades")
-      .upsert(payload, { onConflict: "prediction_record_id" });
-    if (upErr) {
-      result.errors.push({ prediction_record_id: rec.id, reason: upErr.message });
-      continue;
-    }
-    result.upsertedCount++;
+    if(pendingGrades.length&&predictionGradeColumnShape(pendingGrades[0])!==predictionGradeColumnShape(payload))await flushGrades();
+    pendingGrades.push(payload);
+    if(pendingGrades.length>=PREDICTION_GRADE_BATCH_SIZE)await flushGrades();
+  }
+  } finally {
+    // Earlier valid rows still persist if a later record fails computation.
+    await flushGrades();
   }
 
   return result;
