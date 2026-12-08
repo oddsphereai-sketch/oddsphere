@@ -1,4 +1,5 @@
-import {CBB_CONTEXTUAL_OUTCOME_R11_MODEL_RELEASE as R11_MODEL,CBB_CONTEXTUAL_OUTCOME_R11_OBJECT_SHA256 as R11_OBJECT,CBB_CONTEXTUAL_OUTCOME_R12_MODEL_RELEASE as R12_MODEL,CBB_CONTEXTUAL_OUTCOME_R12_OBJECT_SHA256 as R12_OBJECT,CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE as R13_MODEL,CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256 as R13_OBJECT} from '../lib/services/cbb/cbbContextualOutcomeRuntime';
+import {withCbbNativeAdmissionReuse} from '../lib/cbb/contextualSourceReferenceResearch';
+import {CBB_CONTEXTUAL_OUTCOME_R11_MODEL_RELEASE as R11_MODEL,CBB_CONTEXTUAL_OUTCOME_R11_OBJECT_SHA256 as R11_OBJECT,CBB_CONTEXTUAL_OUTCOME_R12_MODEL_RELEASE as R12_MODEL,CBB_CONTEXTUAL_OUTCOME_R12_OBJECT_SHA256 as R12_OBJECT,CBB_CONTEXTUAL_OUTCOME_R13_MODEL_RELEASE as R13_MODEL,CBB_CONTEXTUAL_OUTCOME_R13_OBJECT_SHA256 as R13_OBJECT,CBB_CONTEXTUAL_OUTCOME_MODEL_RELEASE as R14_MODEL,CBB_CONTEXTUAL_OUTCOME_OBJECT_SHA256 as R14_OBJECT} from '../lib/services/cbb/cbbContextualOutcomeRuntime';
 import {applyCbbConditionalTotalOutcome,CBB_TOTAL_OUTCOME_MODEL_RELEASE,CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,CBB_TOTAL_OUTCOME_OBJECT_SHA256,assertCbbConditionalTotalStoredLaw} from '../lib/cbb/conditionalTotalOutcome';
 /** Synthetic native-law lifecycle. No fitted-model claim, network or real DB. */
 import assert from "node:assert/strict";
@@ -34,6 +35,22 @@ const original={release:CBB_OUTCOME_DECISION_RELEASE,authority:"offline_research
  gameOutcome:{selection:d.finalScore.homeWinProbability>=.5?"first":"second",probability:Math.max(d.finalScore.homeWinProbability,1-d.finalScore.homeWinProbability)},
  numericalTrace:{workingLatentLocations:latent,finalLatentDistribution:latent,law:d.lawNumerics,reference:d.sourceReferenceNumerics},interpretationMeaning:"synthetic",limits:"No inference claim"} as unknown as ReturnType<typeof forecastCbbOutcomeDecision>;
 const margin=applyCbbConditionalMarginOutcome({original,input,calibrationGames:110});const decision=applyCbbConditionalTotalOutcome({original:margin,input,calibrationGames:110});assertCbbConditionalTotalStoredLaw(decision);
+// Exercise the real deferred predecessor -> both native heads, including all
+// final risk/source/price/numerical fields. Only discarded work counters differ.
+if(process.argv.includes('--r14')){
+ const deferred=buildCbbInterpretedDecision({input,interpretation:buildCbbContextualMarketInterpretation(input),latent,targets,deferSupersededMarkets:true,recommendationRisk:{calibrationGames:110,marginLocationSd:.4,totalLocationSd:.3}});
+ assert.deepEqual(deferred.marketDecisions[0],d.marketDecisions[0]);
+ assert(deferred.marketDecisions.slice(1).every(row=>row.reason==='native_replacement_pending'));
+ const pending={...original,marketDecisions:deferred.marketDecisions,numericalTrace:{...original.numericalTrace,reference:deferred.sourceReferenceNumerics}} as typeof original;
+ const completed=withCbbNativeAdmissionReuse(()=>applyCbbConditionalTotalOutcome({original:applyCbbConditionalMarginOutcome({original:pending,input,calibrationGames:110}),input,calibrationGames:110}));
+ const semantic=(value:typeof decision)=>{const result=structuredClone(value);delete (result.numericalTrace as {reference?:unknown}).reference;return result;};
+ assert.deepEqual(semantic(completed),semantic(decision));
+ assert(completed.marketDecisions.every(row=>row.reason!=='native_replacement_pending'));
+ const invalidTargets=targets.map(q=>({...q,orientationVerified:false}));
+ const invalidArgs={input,interpretation:buildCbbContextualMarketInterpretation(input),latent,targets:invalidTargets};
+ assert.deepEqual(buildCbbInterpretedDecision({...invalidArgs,deferSupersededMarkets:true}).marketDecisions,buildCbbInterpretedDecision(invalidArgs).marketDecisions);
+ assert.deepEqual(buildCbbInterpretedDecision({...invalidArgs,targets:[],deferSupersededMarkets:true}).marketDecisions,buildCbbInterpretedDecision({...invalidArgs,targets:[]}).marketDecisions);
+}
 for(const market of ['moneyline','spread'])assert.deepEqual(decision.marketDecisions.find(r=>r.market===market),margin.marketDecisions.find(r=>r.market===market));assert.equal(decision.finalScore.margin,margin.finalScore.margin);assert.equal(decision.finalScore.homeWinProbability,margin.finalScore.homeWinProbability);assert.notEqual(decision.finalScore.total,margin.finalScore.total);
 // The old side can select another consumer book. Its original candidate
 // quotes must survive so the new side still gets the genuinely better offer.
@@ -46,7 +63,7 @@ const alternateInput={...input,currentQuotes:[...targets,selectedPair]};alternat
 const alternateResult=applyCbbConditionalTotalOutcome({original:alternate,input:alternateInput,calibrationGames:110});assert.equal(alternateResult.marketDecisions[totalIndex].target!.sportsbook,'draftkings');assert.equal(alternateResult.marketDecisions[totalIndex].price,-110);
 const b=buildCbbContextualOutcomeBoard({decision,independent}),{contextualOutcomeDecision:stored,...context}=b.marketContext,
  {interpretation,finalScore,marketDecisions,...trace}=stored;
-const r13=process.argv.includes("--r13"),latest=r13||process.argv.includes("--r12"),current=latest||process.argv.includes("--r11"),modelRelease=r13?R13_MODEL:latest?R12_MODEL:current?R11_MODEL:CBB_TOTAL_OUTCOME_MODEL_RELEASE,objectSha256=r13?R13_OBJECT:latest?R12_OBJECT:current?R11_OBJECT:CBB_TOTAL_OUTCOME_OBJECT_SHA256;
+const r14=process.argv.includes("--r14"),r13=r14||process.argv.includes("--r13"),latest=r13||process.argv.includes("--r12"),current=latest||process.argv.includes("--r11"),modelRelease=r14?R14_MODEL:r13?R13_MODEL:latest?R12_MODEL:current?R11_MODEL:CBB_TOTAL_OUTCOME_MODEL_RELEASE,objectSha256=r14?R14_OBJECT:r13?R13_OBJECT:latest?R12_OBJECT:current?R11_OBJECT:CBB_TOTAL_OUTCOME_OBJECT_SHA256;
 const identity={gameId:9001,asOf,modelRelease,gradeRelease:b.gradeRelease,independentRelease:independent.release,artifactObjectSha256:objectSha256};
 const evidence=encodeCbbContextualEvidence({identity,input,interpretation,finalScore,marketDecisions,trace:{release:CBB_TOTAL_OUTCOME_EVIDENCE_RELEASE,decision:trace,independent,coverage:null}});
 const board={...b,authority:"released_contextual_outcome",modelRelease,calibrationRelease:CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE,
@@ -66,7 +83,7 @@ async function main(){try{
  const rows:Record<string,unknown>[]=[],fixture={id:501,external_id:9001,game_date:startsAt,slate_date:"2026-12-04",home_team:{external_id:71,display_name:game.home_team.full_name},away_team:{external_id:72,display_name:game.visitor_team.full_name}};
  const tracking={from:(table:string)=>table==="games"?{select:()=>{const q={eq:()=>q,maybeSingle:async()=>({data:fixture,error:null})};return q;}}:{select:()=>{const q={eq:()=>q,then:(resolve:(r:unknown)=>unknown)=>resolve({data:rows,error:null})};return q;},insert:async(row:Record<string,unknown>)=>{rows.push(structuredClone(row));return{error:null};}}} as unknown as Parameters<typeof writeLockedCbbTracking>[1];
  assert.equal(await writeLockedCbbTracking(locked,tracking),3);assert.equal(await writeLockedCbbTracking(locked,tracking),0);
- assert(rows.every(r=>r.model_version===modelRelease&&r.calibration_version===CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE&&r.model_used===(r13?"cbb_contextual_outcome_r13":latest?"cbb_contextual_outcome_r12":current?"cbb_contextual_outcome_r11":"cbb_contextual_outcome_r10")));assert.equal(JSON.stringify(locked),bytes);
+ assert(rows.every(r=>r.model_version===modelRelease&&r.calibration_version===CBB_TOTAL_OUTCOME_CALIBRATION_RELEASE&&r.model_used===(r14?"cbb_contextual_outcome_r14":r13?"cbb_contextual_outcome_r13":latest?"cbb_contextual_outcome_r12":current?"cbb_contextual_outcome_r11":"cbb_contextual_outcome_r10")));assert.equal(JSON.stringify(locked),bytes);
  const tampered=structuredClone(locked),tb=tampered.snapshot.board as CbbReleasedOutcomeBoard,body=structuredClone(decodeCbbContextualEvidence(tb.marketContext.contextualOutcomeEvidence,tb.marketContext.contextualOutcomeEvidence.identity).evidence);
  (body.trace as {decision:{numericalTrace:{conditionalMargin:{fitHeadSha256:string}}}}).decision.numericalTrace.conditionalMargin.fitHeadSha256="0".repeat(64);
  tb.marketContext.contextualOutcomeEvidence=encodeCbbContextualEvidence(body);assert.throws(()=>assertCbbContextualLockedRecord(tampered),/complete native family receipt/);
@@ -77,7 +94,7 @@ async function main(){try{
  const wrongLine=structuredClone(decision);wrongLine.marketDecisions[2].target!.line=150;assert.throws(()=>assertCbbConditionalTotalStoredLaw(wrongLine),/stored contract/);
  const own={...margin,gameId:10883370};assert.throws(()=>applyCbbConditionalTotalOutcome({original:own,input:{...input,independent:{...input.independent,gameId:own.gameId}},calibrationGames:110}),/disjoint available/);
  const early={...margin,asOf:'2026-12-03T10:00:00Z'};assert.throws(()=>applyCbbConditionalTotalOutcome({original:early,input:{...input,asOf:early.asOf},calibrationGames:110}),/available frozen head/);
-console.log(`PASS ${r13?"R13":latest?"R12":current?"R11":"R10"} complete native family, ML/Spread invariants, card/lock/tracking round-trip, writer+reader precedence, malformed head/moments/probability/clock refusals; zero real IO`);
+console.log(`PASS ${r14?"R14":r13?"R13":latest?"R12":current?"R11":"R10"} complete native family, ML/Spread invariants, card/lock/tracking round-trip, writer+reader precedence, malformed head/moments/probability/clock refusals; zero real IO`);
 }finally{globalThis.fetch=priorFetch;}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

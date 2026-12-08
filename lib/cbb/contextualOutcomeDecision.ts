@@ -19,7 +19,7 @@ export function cbbOutcomeIndependentInputSha256(independent:CbbContextualFeatur
   margin:independent.margin,total:independent.total,homeWinProbability:independent.homeWinProbability??null,uncertainty:independent.uncertainty??null}))).digest("hex");
 }
 export function forecastCbbOutcomeDecision(args:{artifact:CbbCompositeOutcomeArtifact|CbbGroupedOutcomeArtifact;input:CbbContextualFeatureInput;calibration:CbbContextualForecastCalibrationBinding;
- targets:readonly (CbbQuote&{orientationVerified?:boolean})[];executionCandidates?:readonly (CbbQuote&{orientationVerified?:boolean})[];mode:"future"|"retrospective_development";numerics?:CbbScoreLawNumerics;fixtureIdentity?:{homeId:number;awayId:number}}){
+ targets:readonly (CbbQuote&{orientationVerified?:boolean})[];executionCandidates?:readonly (CbbQuote&{orientationVerified?:boolean})[];mode:"future"|"retrospective_development";deferSupersededMarkets?:boolean;numerics?:CbbScoreLawNumerics;fixtureIdentity?:{homeId:number;awayId:number}}){
  const fixture=args.fixtureIdentity;
  if(args.mode==="future"&&!fixture||fixture&&(!Number.isSafeInteger(fixture.homeId)||!Number.isSafeInteger(fixture.awayId)||fixture.homeId<=0||fixture.awayId<=0||fixture.homeId===fixture.awayId))throw Error("CBB contextual decision requires original oriented fixture identity for publication");
  const {artifact,input,calibration}=args;assertCbbContextualForecastCalibrationBinding({...args,asOf:input.asOf});
@@ -34,7 +34,7 @@ export function forecastCbbOutcomeDecision(args:{artifact:CbbCompositeOutcomeArt
  const execution=selectCbbSameContractExecution({input,interpretation:forecast.receipt,law:createCbbContextualScoreLaw(latent,args.numerics),
   targets:recovery.targets,candidates:args.executionCandidates??args.targets});
  const decision=buildCbbInterpretedDecision({input,interpretation:forecast.receipt,latent,targets:execution.targets,numerics:args.numerics,recommendationRisk,
-  workingDownside:"models"in artifact?stableDownside:undefined});
+  workingDownside:"models"in artifact?stableDownside:undefined,deferSupersededMarkets:args.deferSupersededMarkets});
  return{release:CBB_OUTCOME_DECISION_RELEASE,authority:"offline_research_only" as const,mode:args.mode,gameId:decision.gameId,asOf:decision.asOf,
   artifact:{release:artifact.release,methodSha256:artifact.methodSha256,trainingRowsSha256:artifact.trainingRowsSha256,availableBy:artifact.availableBy,
    objectSha256:cbbContextualForecastObjectSha256(artifact),...("models"in artifact?{groupedMarginObjectSha256:createHash("sha256").update(JSON.stringify(artifact.models.margin)).digest("hex"),

@@ -96,7 +96,9 @@ export function cbbContextualExecutionProof(q:Quote,input:CbbContextualFeatureIn
 export function buildCbbInterpretedDecision(args:{input:CbbContextualFeatureInput;interpretation:CbbContextualMarketInterpretation;
  latent:CbbContextualLatentGaussian;targets:readonly Quote[];numerics?:CbbScoreLawNumerics;recommendationRisk?:CbbRecommendationRiskContext;
  /** Offline numerical research only. Default and stored legacy readers keep the original implementation. */
- workingDownside?:typeof cbbWorkingNormalExpectedDownside}){
+ workingDownside?:typeof cbbWorkingNormalExpectedDownside;
+ /** Internal native-family path: final Spread/Total decisions replace these predecessor rows. */
+ deferSupersededMarkets?:boolean}){
  const {input,interpretation:receipt}=args,at=Date.parse(input.asOf);
  if(receipt.release!==CBB_CONTEXTUAL_MARKET_INTERPRETATION_RELEASE||receipt.gameId!==input.independent.gameId||receipt.asOf!==input.asOf)throw Error("CBB decision interpretation/forecast identity mismatch");
  if(new Set(args.targets.map(q=>q.market)).size!==args.targets.length)throw Error("CBB decision requires one execution target per market");
@@ -106,6 +108,7 @@ export function buildCbbInterpretedDecision(args:{input:CbbContextualFeatureInpu
  const markets=(["moneyline","spread","total"] as const).map(market=>{
   const target=args.targets.find(q=>q.market===market),proof=target?cbbContextualExecutionProof(target,input,receipt):{problem:"missing_execution_pair"};
   if(!target||proof.problem)return {market,target:target??null,grade:"Held" as const,reason:proof.problem,selection:null,probability:null,loseProbability:null,pushProbability:null,price:null,expectedValue:null,stake:0};
+  if(args.deferSupersededMarkets&&market!=="moneyline")return {market,target,grade:"Held" as const,reason:"native_replacement_pending",selection:null,probability:null,loseProbability:null,pushProbability:null,price:null,expectedValue:null,stake:0};
   const p=law.probabilitiesFast(market,target.line);
   const selection:"first"|"second"=p.first>=p.second?"first":"second",direction=selection==="first"?1:-1;
   const probability=selection==="first"?p.first:p.second,loseProbability=selection==="first"?p.second:p.first,price=selection==="first"?target.firstPrice:target.secondPrice;
