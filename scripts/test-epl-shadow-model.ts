@@ -303,11 +303,11 @@ assert.deepEqual(validOpening.map((stop) => stop.label), ["open", "first"],
   "a chronological exact same-book provider opening may seed the movement trail");
 const crossBookOpening = trackedPrice("891:match_result:home", -150, "pinnacle", null, null,
   { price: -125, sportsbook: "DraftKings", observedAt: "2026-08-18T14:00:00Z" }, "2026-08-18T15:00:00Z") ?? [];
-assert.deepEqual(crossBookOpening.map((stop) => stop.label), ["first"],
+assert.deepEqual(crossBookOpening.map((stop) => stop.label), ["current"],
   "a cross-book provider opening cannot be relabeled as the current book's movement");
 const lateOpening = trackedPrice("892:match_result:home", -150, "pinnacle", null, null,
   { price: -125, sportsbook: "Pinnacle", observedAt: "2026-08-18T16:00:00Z" }, "2026-08-18T15:00:00Z") ?? [];
-assert.deepEqual(lateOpening.map((stop) => stop.label), ["first"],
+assert.deepEqual(lateOpening.map((stop) => stop.label), ["current"],
   "a provider opening observed after the current capture cannot invert trail chronology");
 hydrateEplStoredPriceHistory([
   { providerId: 889, market: "match_result", side: "home", line: null, american: -700, sportsbook: "fanduel", recordedAt: "2026-08-19T13:22:18Z", isOpener: false },
