@@ -1,3 +1,5 @@
+import {cbbLockedBookHistory,hasApprovedCbbBookHistory} from "@/lib/services/cbb/cbbLockedBookHistory";
+import {readCbbMemberGame} from "@/lib/services/cbb/cbbMemberGameStore";
 import { readPredictionMarketDisplayFeed, readPredictionMarketContractFeed, readPublishedPredictionMarketGame,readPredictionMarketPrelockFeed,readPredictionMarketBookHistory } from "@/lib/services/dailyEdge/predictionMarketDisplayFeed";
 import {readFrozenPredictionMarketContract,FROZEN_CHART_CONTRACT_RELEASE} from "@/lib/providers/owls/predictionMarketPrelock";
 import {predictionMarketLockBoundary} from "@/app/lab/lib/predictionMarketDisplay";
@@ -45,20 +47,23 @@ export async function GET(request: Request): Promise<Response> {
     awayName:query.get("awayName")?.slice(0,100),homeName:query.get("homeName")?.slice(0,100)});
   const market=selection?resolveReaderContract(contracts,gameMatch,selection):gameMatch;
   const side=selection?.side??(["away","home","draw"].includes(requestedSide??"")?requestedSide:gameMatch?.outcomes.slice().sort((a,b)=>b.probability-a.probability)[0]?.side);
+  const historicalRecord=sport==="cbb"&&game?.lockState==="locked"&&hasApprovedCbbBookHistory(game.external_id,kind)?await readCbbMemberGame(game.external_id).catch(()=>null):null;
+  const historicalBook=historicalRecord&&game&&side?cbbLockedBookHistory(historicalRecord,game,kind,side,selection?.line??null):null;
+  const historicalContext=historicalBook?{historicalBook}:{};
   if(game&&side&&predictionMarketLockBoundary(game,Date.now())!==undefined){
     const frozenContract=readFrozenPredictionMarketContract(await readPredictionMarketPrelockFeed(sport as PredictionMarketSport,kind as PrelockMarketKind).catch(()=>null),game,kind,side,selection?.line??null);
     const archive=frozenContract?.receipt;
     const recovered=recoverCfbHistoricalChart(game,kind,side,selection?.line??null,feed,contracts);
     if(archive?.market){
       const market=supplementCfbPrelockMarket(game,archive.market,recovered?.market??null);
-      return Response.json({market,book:archive.book,prelockCapturedAt:archive.capturedAt,...(frozenContract?.recordedContract?{recordedContract:true}:{}),...(market!==archive.market?{recoveredAt:Date.now()}:{}),availability:"available"},{headers:{"Cache-Control":"private, max-age=30","X-CFB-Chart-Continuity":CFB_CHART_CONTINUITY_RELEASE,"X-Frozen-Chart-Contract":FROZEN_CHART_CONTRACT_RELEASE}});
+      return Response.json({...historicalContext,market,book:archive.book,prelockCapturedAt:archive.capturedAt,...(frozenContract?.recordedContract?{recordedContract:true}:{}),...(market!==archive.market?{recoveredAt:Date.now()}:{}),availability:"available"},{headers:{"Cache-Control":"private, max-age=30","X-CFB-Chart-Continuity":CFB_CHART_CONTINUITY_RELEASE,"X-Frozen-Chart-Contract":FROZEN_CHART_CONTRACT_RELEASE}});
     }
-    if(recovered)return Response.json({...recovered,availability:"available"},{headers:{"Cache-Control":"private, max-age=30","X-CFB-Chart-Continuity":CFB_CHART_CONTINUITY_RELEASE}});
-    if(archive)return Response.json({market:archive.market,book:archive.book,prelockCapturedAt:archive.capturedAt,availability:"contract_unavailable"},{headers:{"Cache-Control":"private, max-age=30"}});
+    if(recovered)return Response.json({...historicalContext,...recovered,availability:"available"},{headers:{"Cache-Control":"private, max-age=30","X-CFB-Chart-Continuity":CFB_CHART_CONTINUITY_RELEASE}});
+    if(archive)return Response.json({...historicalContext,market:archive.market,book:archive.book,prelockCapturedAt:archive.capturedAt,availability:"contract_unavailable"},{headers:{"Cache-Control":"private, max-age=30"}});
   }
   const preferredBook=query.get("book");
   const publicTracker=query.get("display")==="public-tracker-v1";
   const book=game&&side?await (publicTracker?readPublicTrackerBook(game,kind,side,selection?.line??null,sport as PredictionMarketSport):readPredictionMarketBook(game,kind,side,selection?.line??null,sport as PredictionMarketSport,preferredBook)).catch(()=>null):null;
   const availability=market?"available":!feed?"feed_unavailable":!gameMatch?"event_unavailable":selection&&!contracts?"market_feed_unavailable":"contract_unavailable";
-  return Response.json({market,book,availability}, {headers:{"Cache-Control":"private, max-age=30, stale-while-revalidate=30","X-Prediction-Market-Date-Match":KALSHI_EVENT_DATE_MATCH_RELEASE,...(sport==="cbb"?{"X-CBB-Market-Tracking":CBB_MARKET_TRACKING_RELEASE}:{})}});
+  return Response.json({...historicalContext,market,book,availability}, {headers:{"Cache-Control":"private, max-age=30, stale-while-revalidate=30","X-Prediction-Market-Date-Match":KALSHI_EVENT_DATE_MATCH_RELEASE,...(sport==="cbb"?{"X-CBB-Market-Tracking":CBB_MARKET_TRACKING_RELEASE}:{})}});
 }
