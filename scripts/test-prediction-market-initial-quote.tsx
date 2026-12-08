@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import type {DailyEdgeGameDto,MarketEdgeDto} from "../app/lab/lib/labTypes";
+import {publicMarketInitialBook} from "../app/lab/lib/publicMarketInitialQuote";
+import {publicMarketDisplayBook} from "../app/lab/lib/publicMarketDisplayTrail";
+import {PredictionMarketChart} from "../app/lab/components/daily-edge/PredictionMarketPanel";
+const at=Date.parse("2026-12-08T13:47:50.331Z"),now=at+30000;
+const game={lockState:"open",lockedAt:null,gameStartAt:"2026-12-08T20:00:00Z"} as DailyEdgeGameDto;
+const market={pick:"Over",line:2.5,currentPriceAmerican:-268,currentPriceSportsbook:"pinnacle",currentPriceObservedAt:"2026-12-08T13:47:41Z",priceAmerican:-268,grade:"Lean",modelProb:71,
+ oddsTrail:[{line:2.5,label:"first",source:"current_line",american:-268,observedAt:new Date(at).toISOString(),sportsbook:"pinnacle"}]} as unknown as MarketEdgeDto;
+const before=JSON.stringify({game,market});assert.equal(publicMarketDisplayBook(market),null,"legacy first-only rendering remains literal");
+const book=publicMarketInitialBook(game,market,now)!;assert.ok(book);assert.deepEqual(book.points,[[at,268/368,-268]]);assert.equal(book.opening,undefined);assert.equal(book.line,2.5);assert.equal(book.locked,false);
+const html=renderToStaticMarkup(<PredictionMarketChart row={null} book={book} context={undefined} bookLabel="Over 2.5"/>);assert.match(html,/data-sportsbook-line="pinnacle"/);assert.match(html,/single quote/);assert.doesNotMatch(html,/NaN|Infinity/);
+for(const lockState of ["locked","locking","missed"] as const)assert.equal(publicMarketInitialBook({...game,lockState},market,now),null);
+assert.equal(publicMarketInitialBook({...game,lockedAt:new Date(at).toISOString()},market,now),null);
+assert.equal(publicMarketInitialBook(game,market,Date.parse(game.gameStartAt!)-3600000),null,"T-60 original reader precedence");
+for(const changed of [{currentPriceAmerican:-270},{currentPriceSportsbook:"fanduel"},{line:3.5},{currentPriceObservedAt:new Date(now+1).toISOString()},{currentPriceObservedAt:null}])assert.equal(publicMarketInitialBook(game,{...market,...changed},now),null);
+for(const changed of [{label:"open",source:"provider_opening"},{label:"first",source:"provider_opening"},{sportsbook:"circa"},{observedAt:new Date(now+1).toISOString()},{american:90}])assert.equal(publicMarketInitialBook(game,{...market,oddsTrail:[{...market.oddsTrail![0],...changed}]} as MarketEdgeDto,now),null);
+assert.equal(publicMarketInitialBook(game,{...market,oddsTrail:[market.oddsTrail![0],market.oddsTrail![0]]},now),null,"ambiguous multi-receipt history is not reconstructed");
+const existing={...market,oddsTrail:[{...market.oddsTrail![0],label:"current" as const}]};for(const lockState of ["open","locked"] as const)assert.deepEqual(publicMarketInitialBook({...game,lockState},existing,now),publicMarketDisplayBook(existing),"existing and legacy locked curves always win");
+assert.equal(JSON.stringify({game,market}),before,"no DTO, decision, source time, evidence or stored first label is mutated");
+console.log("PASS actual UCL first receipt: visible one-quote chart, exact original capture/price/book/line, no invented opening or prior, malformed/changed/future refusal, unchanged DTO and literal locked/T-60 precedence");

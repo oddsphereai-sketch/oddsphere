@@ -7,8 +7,9 @@ import { predictionMarketReaderBookTrail, predictionMarketComparisonBook, predic
 import {formatContractLine} from "@/lib/providers/owls/predictionMarketContracts";
 import {PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE,predictionMarketArchivedBook,predictionMarketBookOnlyComparison,predictionMarketVisibleComparison,predictionMarketHasSharedHistory,predictionMarketBookLineHistory,predictionMarketAllowsStandaloneHistory} from "@/app/lab/lib/predictionMarketDisplay";
 import {PredictionMarketSourcePins} from "@/app/lab/lib/predictionMarketSourcePins";
-import {publicMarketDisplayBook,publicMarketDisplayHistory,publicMarketPrelockHeldBook,publicMarketRecordedReferenceBook} from "@/app/lab/lib/publicMarketDisplayTrail";
+import {publicMarketDisplayHistory,publicMarketPrelockHeldBook,publicMarketRecordedReferenceBook} from "@/app/lab/lib/publicMarketDisplayTrail";
 
+import {publicMarketInitialBook} from "@/app/lab/lib/publicMarketInitialQuote";
 import type {CbbHistoricalBook} from "@/lib/services/cbb/cbbLockedBookHistory";
 
 type Receipt={historicalBook?:CbbHistoricalBook;market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null;availability?:string;prelockCapturedAt?:number;historicalThrough?:number;recoveredAt?:number;sourcePinned?:boolean;recordedContract?:boolean};
@@ -57,7 +58,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   const lockedAt=predictionMarketLockBoundary(game,Math.max(observedAt,Number.isFinite(authoritativeLock)?authoritativeLock:0)),frozen=lockedAt!==undefined;
   const sport=game.sport==="soccer"&&(game.id.startsWith("soccer-ucl-")||game.soccerCompetitionContext?.competition==="uefa_champions_league")?"ucl":game.sport;
   const legacySelection=readerContractSelection(game,marketKey),selection=readerHistoryContractSelection(game,marketKey),kind=marketKey==="moneyline"?"moneyline":selection?.kind??null;
-  const selectedMarket=game.markets[marketKey],trackerBook=publicMarketDisplayBook(selectedMarket);
+  const selectedMarket=game.markets[marketKey],trackerBook=publicMarketInitialBook(game,selectedMarket,Math.max(observedAt,Number.isFinite(authoritativeLock)?authoritativeLock:0));
   const recordedReference=game.sport==="cbb"&&game.lockState!=="locked"&&game.lockedAt===null?
     publicMarketRecordedReferenceBook(selectedMarket):null;
   const query=new URLSearchParams({sport,away:game.awayTeam,home:game.homeTeam,start:game.gameStartAt??"",market:kind??"unsupported",event:String(game.external_id),display:"public-tracker-v1"});
