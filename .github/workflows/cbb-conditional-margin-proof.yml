@@ -11,6 +11,7 @@ on:
       - 'scripts/test-cbb-conditional-total*.ts'
       - 'scripts/test-cbb-native-grid-reuse.ts'
       - 'scripts/test-cbb-exact-integral-reuse.ts'
+      - 'scripts/test-cbb-current-quote-orientation.ts'
       - 'scripts/fixtures/cbb-conditional-margin-native-parity.json'
       - 'docs/model-audits/evidence/2026-11-30-cbb-conditional-margin-frozen-head.json'
       - '.github/workflows/cbb-conditional-margin-proof.yml'
@@ -40,6 +41,8 @@ jobs:
         run: node --import tsx scripts/test-cbb-conditional-outcome-locks.ts
       - name: Prove exact computation reuse and R12/R11/R10 native locks
         run: |
+          node --import tsx scripts/test-cbb-current-quote-orientation.ts
+          node --import tsx scripts/test-cbb-conditional-total-locks.ts --r13
           node --import tsx scripts/test-cbb-native-grid-reuse.ts
           node --import tsx scripts/test-cbb-exact-integral-reuse.ts
           node --import tsx scripts/test-cbb-conditional-total-law.ts
