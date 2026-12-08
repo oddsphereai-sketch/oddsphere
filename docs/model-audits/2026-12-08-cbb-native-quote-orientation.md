@@ -42,3 +42,24 @@ and all legacy reader precedence/writer immutability; full model gate, focused
 CBB tests, TypeScript, lint, build, protected fresh-main/tree/check proof and
 production source/coverage/model/lease/reader/lock verification. No locked
 correction is proposed or authorized by this change.
+
+Completed frozen-source replay: all 43 priced games / 129 markets evaluated
+under incumbent R12 and candidate R13, using the same saved independent
+forecasts and as-of clock. All 42 unaffected games reproduce identical assembled
+inputs, complete decoded decisions, scores and market rows. Only Kentucky
+changes: Moneyline Best Angle +3300 BetMGM becomes No Play -8000 DraftKings;
+Spread/Total remain Watchlists at the same exact prices. Correcting its corrupt
+market context also changes its model probabilities prospectively. No historical
+result or lock is touched. Whole priced board: Best2→1, Lean26→26, Watch62→62,
+NoPlay39→40; net actionable28→27, one demotion and zero actual promotions.
+Do not manufacture a compensating play. The paired synthetic source-recovery
+proof restores a genuine -195 named offer hidden by an opposite native pair
+from Held to Best Angle with the identical score forecast and existing price,
+risk and grade gates. Existing same-contract recovery also retains its tested
+healthy Lean-to-Best promotion rule.
+
+Passed full model gate, R13/R12 native lock and exact-compute proofs, source
+qualification/recovery tests, TypeScript, lint and production webpack build.
+The unrelated existing Market Brain PostgreSQL stage skips when its dedicated
+URL is unset. Protected hosted/native tests and final production proofs remain
+mandatory; local replay is neither an accuracy claim nor proof of live adoption.

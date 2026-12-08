@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { mergeCbbCurrentSourceQuotes } from '../lib/cbb/currentSourceQuotes';
 import type { CbbQuote } from '../lib/cbb/types';
+import { buildCbbInterpretedDecision } from '../lib/cbb/contextualInterpretedDecision';
+import { buildCbbContextualMarketInterpretation } from '../lib/cbb/contextualMarketInterpretation';
 
 const at = '2026-12-08T17:52:00Z';
 const q = (market: CbbQuote['market'], firstPrice: number, secondPrice: number, line: number | null = null): CbbQuote => ({
@@ -40,4 +42,22 @@ const symmetric = q('moneyline', -110, -110), symmetricNamed = { ...symmetric, p
 assert.equal(mergeCbbCurrentSourceQuotes([symmetric, symmetricNamed], 7, at).quarantined.length, 0);
 const future = { ...named, providerObservedAt: '2026-12-08T18:00:00Z', fetchedAt: '2026-12-08T18:00:01Z' };
 assert(mergeCbbCurrentSourceQuotes([bad, future], 7, at).quotes.includes(bad), 'future named evidence cannot reject a current row');
+// The incumbent frontier rejects every same-clock contradictory state. The
+// new source proof can also restore an actionable genuine offer it concealed.
+const affordable = { ...named, firstPrice: -195, secondPrice: 165 };
+const wrong = { ...bad, firstPrice: 165, secondPrice: -195 };
+assert.equal(new Set([affordable, wrong].map(r => JSON.stringify([r.line, r.firstPrice, r.secondPrice]))).size, 2);
+const promoted = mergeCbbCurrentSourceQuotes([wrong, affordable], 7, at).quotes;
+const latent = { marginMean: 10, totalMean: 145, marginSd: 11, totalSd: 15, correlation: 0 };
+const decision = (quotes: CbbQuote[]) => {
+  const input = { independent: { gameId: 7, asOf: at, release: 'synthetic', inputStatus: 'complete' as const, margin: 10, total: 145 },
+    asOf: at, startsAt: '2026-12-09T00:30:00Z', currentQuotes: quotes };
+  return buildCbbInterpretedDecision({ input, interpretation: buildCbbContextualMarketInterpretation(input), latent,
+    targets: quotes, recommendationRisk: { marginLocationSd: .2, totalLocationSd: .2, calibrationGames: 182 } });
+};
+assert.equal(decision([]).marketDecisions[0].grade, 'Held');
+const restored = decision(promoted);
+assert.equal(restored.marketDecisions[0].grade, 'Best Angle');
+assert.equal(restored.marketDecisions[0].price, -195);
+assert.deepEqual(restored.finalScore, decision([]).finalScore, 'restoring a valid offer never changes the forecast to create a play');
 console.log('PASS source orientation: both favorite directions, exact native row/clock boundaries, named whole-offer recovery, healthy promotions, shaded even prices, immutable receipts and no fabricated swaps');
