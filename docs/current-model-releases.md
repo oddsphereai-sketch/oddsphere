@@ -1,3 +1,20 @@
+## December8 CBB native quote orientation coherence R13
+
+Prospective model `cbb_contextual_outcome_2026_12_08_r13_native_quote_coherence`,
+pipeline `cbb_member_pipeline_2026_12_08_r67_native_quote_coherence`, source merge
+`cbb_current_source_merge_2026_12_08_r2_native_orientation_coherence` and native
+quote guard R1 qualify current source rows before the existing leased writer.
+Keep R12 exact integral reuse, all fitted artifacts, R10 calibration, native
+Margin/Total laws, decision R18 and grade R17. Reject unverified native pairs
+proved reversed by exact school-attested same-book pairs; quarantine internally
+contradictory same-row Moneyline/Spread contracts. Never swap or invent prices.
+Promote surviving whole genuine offers through the incumbent source resolver
+and execution recovery. No new provider requests, cadence, writer, stake or
+price/grade formula. Preserve literal R12 identifiers/hashes and every locked
+reader/writer payload. Full-slate source and decision comparisons, promotion/
+demotion accounting, old/new lock proofs and ordinary live verification required.
+See [audit](model-audits/2026-12-08-cbb-native-quote-orientation.md).
+
 ## December8 shared exact settlement persistence
 
 Prospective operational `prediction_grade_persistence_2026_12_08_r1_exact_noops_bounded_batches`
