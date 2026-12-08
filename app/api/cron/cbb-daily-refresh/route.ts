@@ -6,13 +6,14 @@ import { refreshCbbCurrentTraining } from "@/lib/services/cbb/cbbCurrentSeasonTr
 import { refreshCbbMemberBoard } from "@/lib/services/cbb/cbbMemberPipeline";
 import { CBB_ACTIVATION } from "@/lib/cbb/releases";
 import { gradePredictionsForSlate } from "@/lib/services/predictionGradingService";
+import {PREDICTION_GRADE_PERSISTENCE_RELEASE} from '@/lib/services/predictionGradePersistence';
 import { supabase } from "@/lib/db/supabase";
 import { readCbbSettlementFixtureCatchupDates } from "@/lib/services/cbb/cbbSettlementFixtureCatchup";
 import { sweepCbbPregameLocks } from "@/lib/services/cbb/cbbPregameLockSweep";
 import { writeApprovedCbbResultCorrections, CBB_PUBLISHED_RESULT_CORRECTION_RELEASE } from "@/lib/services/cbb/cbbPublishedResultCorrection";
 
 export const dynamic = "force-dynamic";
-const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_08_r8_exact_integral_reuse";
+const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_08_r9_exact_settlement_persistence";
 const CBB_DAILY_REFRESH_LEASE_MINUTES = 10;
 // The observed R51 publication used ~515s before the existing seven-date
 // settlement postlude. Retain 30s below the unchanged ten-minute sport lease.
@@ -59,7 +60,7 @@ export async function GET(request: Request): Promise<Response> {
     for (const slateDate of Array.from({length:7},(_,i)=>addDaysToSlate(today,i-6))) {
       const result = await gradePredictionsForSlate({sport:"cbb",slateDate,apply:true,supabase,source:"auto_score_ingest"});
       if (result.errors.length) throw new Error(`CBB tracking settlement failed: ${result.errors.map(e=>e.reason).join("; ")}`);
-      graded.push({date:slateDate,settled:result.upsertedCount});
+      graded.push({date:slateDate,settled:result.upsertedCount,checked:result.recordsLoaded,unchanged:result.unchangedCount});
     }
     trace("tracking_settlement_complete");
     const owlsKey = process.env.OWLS_INSIGHT_API_KEY;
@@ -89,6 +90,7 @@ export async function GET(request: Request): Promise<Response> {
       api_calls_made: seeded.reduce((sum, row) => sum + row.providerCalls + (row.games ? 2 : 0), 0)
         + training.providerCalls + board.providerCalls + board.owlsCalls + board.currentSourceCoverage.theOddsApiRequests,
       details: { release: board.release, runtimeRelease:CBB_DAILY_REFRESH_RUNTIME_RELEASE,
+        gradePersistenceRelease:PREDICTION_GRADE_PERSISTENCE_RELEASE,
         runtimeBudget:{routeSeconds:maxDuration,leaseSeconds:CBB_DAILY_REFRESH_LEASE_MINUTES*60},
         lockSweep,seeded, training:{added:training.added,pending:training.pending,rejected:training.rejected},
         board,graded,approvedResultCopies,resultCorrectionRelease:CBB_PUBLISHED_RESULT_CORRECTION_RELEASE,predictionPublication:true },
