@@ -1,0 +1,103 @@
+{
+  "createdAt": "2026-11-29T14:56:45.629Z",
+  "release": "nba_source_relative_margin_2026_11_29_r1_original_pinnacle_residual",
+  "headHash": "1bef4c3323105ab488b39960c1e70441ec477836a27b4dc676e1a36f01fd39f0",
+  "frozenAt": "2026-11-29T14:56:33.724Z",
+  "inputSha256": "42c16132a26dd612c8d60ebe1a2f02c0eefdd6c0cf3a62e78edd6e96011262e1",
+  "labels": {
+    "development": "opened_R38_original_locks",
+    "replication": "opened_R39_original_locks",
+    "untouched": false,
+    "pointForecastsOnly": true,
+    "pricedWagersEvaluated": false
+  },
+  "development": {
+    "games": 30,
+    "eligible": 30,
+    "maePublished": 8.195834729915896,
+    "maeCandidate": 7.837085024042819,
+    "maeGain": 0.3587497058730766,
+    "biasPublished": -2.2715810930316227,
+    "biasCandidate": -2.2541142879422753,
+    "rmsePublished": 10.220417429735104,
+    "rmseCandidate": 10.056418360909621,
+    "totalChanges": 0,
+    "spreadPublished": {
+      "wins": 17,
+      "losses": 13,
+      "pushes": 0,
+      "abstentions": 0
+    },
+    "spreadCandidate": {
+      "wins": 20,
+      "losses": 10,
+      "pushes": 0,
+      "abstentions": 0
+    },
+    "winnerPublished": {
+      "wins": 17,
+      "losses": 13,
+      "pushes": 0,
+      "abstentions": 0
+    },
+    "winnerCandidate": {
+      "wins": 18,
+      "losses": 12,
+      "pushes": 0,
+      "abstentions": 0
+    }
+  },
+  "replication": {
+    "games": 30,
+    "eligible": 30,
+    "maePublished": 10.376279405245832,
+    "maeCandidate": 10.301008036070742,
+    "maeGain": 0.07527136917508839,
+    "biasPublished": 1.2342144692998671,
+    "biasCandidate": 1.0552999147005073,
+    "rmsePublished": 12.424827136185005,
+    "rmseCandidate": 12.264455169591333,
+    "totalChanges": 0,
+    "spreadPublished": {
+      "wins": 11,
+      "losses": 19,
+      "pushes": 0,
+      "abstentions": 0
+    },
+    "spreadCandidate": {
+      "wins": 10,
+      "losses": 20,
+      "pushes": 0,
+      "abstentions": 0
+    },
+    "winnerPublished": {
+      "wins": 16,
+      "losses": 14,
+      "pushes": 0,
+      "abstentions": 0
+    },
+    "winnerCandidate": {
+      "wins": 16,
+      "losses": 14,
+      "pushes": 0,
+      "abstentions": 0
+    }
+  },
+  "weekBootstrap": {
+    "seed": 20261129,
+    "draws": 1000,
+    "independentDevelopmentWeeks": 2,
+    "maeGain95CI": [
+      0.24010246019207288,
+      0.6850296314958366
+    ]
+  },
+  "developmentGatePassed": true,
+  "replicationGatePassed": false,
+  "mayAdvanceToNextValidationStage": false,
+  "productionPromotionEligible": false,
+  "sourceHashBefore": "44ee816111573e03e67a0e202657252b30fc910c3c30f74eeffa2b0ef99ef281",
+  "sourceHashAfter": "44ee816111573e03e67a0e202657252b30fc910c3c30f74eeffa2b0ef99ef281",
+  "providerRequests": 0,
+  "productionWrites": 0
+}

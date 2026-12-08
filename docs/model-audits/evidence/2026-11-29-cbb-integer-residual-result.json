@@ -1,0 +1,131 @@
+{
+  "createdAt": "2026-11-29T15:00:37.194439+00:00",
+  "release": "cbb_integer_residual_2026_11_29_r1_original_mean_scale",
+  "headHash": "cf94d01bc2296013d160db48376b41ab14f512df7aaf661ef5f8aa21706f4cde",
+  "frozenAt": "2026-11-29T15:00:00.596175+00:00",
+  "sourceSha256": "eb28ea4457cc25c91fe2368d47dab59ffa41eca6068bef8537dd283d456166fb",
+  "opened": true,
+  "pointMeansChanged": 0,
+  "sourceHashBefore": "818bfc51928017bb6a9adc2ea4396d7162c66681d7dc2bbdefafa1e2aeb464cd",
+  "sourceHashAfter": "818bfc51928017bb6a9adc2ea4396d7162c66681d7dc2bbdefafa1e2aeb464cd",
+  "sourceCoverage": {
+    "complete": 519,
+    "void": 2,
+    "pending": 1
+  },
+  "development": {
+    "moneyline": {
+      "contracts": 196,
+      "nonpush": 196,
+      "push": 0,
+      "oldWins": 137,
+      "candidateWins": 137,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.17727575424646705,
+      "candidateBrier": 0.1779309563692953,
+      "brierGain": -0.0006552021228280446
+    },
+    "spread": {
+      "contracts": 196,
+      "nonpush": 196,
+      "push": 0,
+      "oldWins": 99,
+      "candidateWins": 109,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.24895299288412961,
+      "candidateBrier": 0.2477226803335602,
+      "brierGain": 0.0012303125505692964
+    },
+    "total": {
+      "contracts": 196,
+      "nonpush": 196,
+      "push": 0,
+      "oldWins": 107,
+      "candidateWins": 111,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.24922004461863592,
+      "candidateBrier": 0.2492449271023016,
+      "brierGain": -2.4882483665873387e-05
+    },
+    "all": {
+      "contracts": 588,
+      "nonpush": 588,
+      "push": 0,
+      "oldWins": 343,
+      "candidateWins": 357,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.22514959724974423,
+      "candidateBrier": 0.22496618793505224,
+      "brierGain": 0.00018340931469179277
+    }
+  },
+  "replication": {
+    "moneyline": {
+      "contracts": 133,
+      "nonpush": 133,
+      "push": 0,
+      "oldWins": 88,
+      "candidateWins": 88,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.1873864181033748,
+      "candidateBrier": 0.18748127577730586,
+      "brierGain": -9.485767393108062e-05
+    },
+    "spread": {
+      "contracts": 133,
+      "nonpush": 133,
+      "push": 0,
+      "oldWins": 58,
+      "candidateWins": 65,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.2557704170692492,
+      "candidateBrier": 0.2536714338527383,
+      "brierGain": 0.002098983216510741
+    },
+    "total": {
+      "contracts": 133,
+      "nonpush": 133,
+      "push": 0,
+      "oldWins": 76,
+      "candidateWins": 76,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.24971752354725668,
+      "candidateBrier": 0.24971472799437658,
+      "brierGain": 2.795552880012121e-06
+    },
+    "all": {
+      "contracts": 399,
+      "nonpush": 399,
+      "push": 0,
+      "oldWins": 222,
+      "candidateWins": 229,
+      "oldAbstentions": 0,
+      "candidateAbstentions": 0,
+      "oldBrier": 0.2309581195732934,
+      "candidateBrier": 0.23028914587480695,
+      "brierGain": 0.0006689736984865577
+    }
+  },
+  "bootstrap": {
+    "seed": 20261129,
+    "draws": 1000,
+    "weeks": 2,
+    "brierGain95CI": [
+      5.139071825626624e-06,
+      0.0009494895475491008
+    ]
+  },
+  "developmentGatePassed": false,
+  "replicationGatePassed": false,
+  "productionPromotionEligible": false,
+  "productionWrites": 0,
+  "providerRequests": 0,
+  "mayAdvanceToNextValidationStage": false
+}

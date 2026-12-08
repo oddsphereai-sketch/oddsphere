@@ -1,0 +1,173 @@
+{
+  "createdAt": "2026-11-29T14:47:36.531372+00:00",
+  "release": "cfb_domain_total_residual_2026_11_29_r2_all_original_forecasts",
+  "headHash": "a9a6bcf0478cd61011498e009f6f0b4c2347285298576e3317bca177dc4b3b49",
+  "frozenAt": "2026-11-29T14:47:22.564519+00:00",
+  "inputSha256": "4c745011f0cdb40fff51e815508482aa914d81baf8589ab448a47d046700b385",
+  "development": {
+    "games": 116,
+    "applied": 111,
+    "totalMAEPublished": 13.797334387011302,
+    "totalMAECandidate": 13.038088596656431,
+    "totalMAEGain": 0.7592457903548706,
+    "biasPublished": 0.6914107393970838,
+    "biasCandidate": -0.8733471249348742,
+    "pointPublished": {
+      "win": 56,
+      "loss": 60
+    },
+    "pointCandidate": {
+      "win": 61,
+      "loss": 55
+    },
+    "marginChanges": 0
+  },
+  "replication": {
+    "games": 76,
+    "applied": 76,
+    "totalMAEPublished": 12.928364482951103,
+    "totalMAECandidate": 13.061214417447133,
+    "totalMAEGain": -0.1328499344960297,
+    "biasPublished": -1.1410577879842265,
+    "biasCandidate": -0.786127509085595,
+    "pointPublished": {
+      "win": 33,
+      "loss": 43
+    },
+    "pointCandidate": {
+      "win": 32,
+      "loss": 44
+    },
+    "marginChanges": 0
+  },
+  "byDomain": {
+    "FBS_both": {
+      "development": {
+        "games": 66,
+        "applied": 66,
+        "totalMAEPublished": 10.911038668698984,
+        "totalMAECandidate": 10.77483931619941,
+        "totalMAEGain": 0.1361993524995737,
+        "biasPublished": -1.5459541294216161,
+        "biasCandidate": -0.6059446932994557,
+        "pointPublished": {
+          "win": 36,
+          "loss": 30
+        },
+        "pointCandidate": {
+          "win": 37,
+          "loss": 29
+        },
+        "marginChanges": 0
+      },
+      "replication": {
+        "games": 69,
+        "applied": 69,
+        "totalMAEPublished": 12.840618798663224,
+        "totalMAECandidate": 12.780983847561712,
+        "totalMAEGain": 0.05963495110151031,
+        "biasPublished": -0.9559184579940679,
+        "biasCandidate": -0.015909021871907545,
+        "pointPublished": {
+          "win": 30,
+          "loss": 39
+        },
+        "pointCandidate": {
+          "win": 30,
+          "loss": 39
+        },
+        "marginChanges": 0
+      }
+    },
+    "FCS_both": {
+      "development": {
+        "games": 45,
+        "applied": 45,
+        "totalMAEPublished": 17.84249585730994,
+        "totalMAECandidate": 16.085087981394537,
+        "totalMAEGain": 1.7574078759154028,
+        "biasPublished": 5.298085793895327,
+        "biasCandidate": -0.11419276269511094,
+        "pointPublished": {
+          "loss": 26,
+          "win": 19
+        },
+        "pointCandidate": {
+          "loss": 22,
+          "win": 23
+        },
+        "marginChanges": 0
+      },
+      "replication": {
+        "games": 7,
+        "applied": 7,
+        "totalMAEPublished": 13.793286228074487,
+        "totalMAECandidate": 15.82348717774627,
+        "totalMAEGain": -2.030200949671781,
+        "biasPublished": -2.9660026121729337,
+        "biasCandidate": -8.37828116876337,
+        "pointPublished": {
+          "loss": 4,
+          "win": 3
+        },
+        "pointCandidate": {
+          "loss": 5,
+          "win": 2
+        },
+        "marginChanges": 0
+      }
+    },
+    "mixed": {
+      "development": {
+        "games": 5,
+        "applied": 0,
+        "totalMAEPublished": 15.48998463604616,
+        "totalMAECandidate": 15.48998463604616,
+        "totalMAEGain": 0.0,
+        "biasPublished": -11.235448482680269,
+        "biasCandidate": -11.235448482680269,
+        "pointPublished": {
+          "loss": 4,
+          "win": 1
+        },
+        "pointCandidate": {
+          "loss": 4,
+          "win": 1
+        },
+        "marginChanges": 0
+      },
+      "replication": {
+        "games": 0,
+        "applied": 0,
+        "totalMAEPublished": null,
+        "totalMAECandidate": null,
+        "totalMAEGain": null,
+        "biasPublished": null,
+        "biasCandidate": null,
+        "pointPublished": {},
+        "pointCandidate": {},
+        "marginChanges": 0
+      }
+    }
+  },
+  "weekBlockBootstrap": {
+    "seed": 20261129,
+    "draws": 1000,
+    "independentWeeks": 2,
+    "totalMAEGain95CI": [
+      -0.9400094361221605,
+      0.7740219227590187
+    ]
+  },
+  "developmentGatePassed": false,
+  "replicationGatePassed": false,
+  "mayAdvanceToNextValidationStage": false,
+  "productionPromotionEligible": false,
+  "evaluationOpened": true,
+  "pointForecastsOnly": true,
+  "pricedWagersEvaluated": false,
+  "originalHashBefore": "eafe936af2807293eb2ab07c8520d7901b9b0960616e35575bf6c99064c7fb79",
+  "originalHashAfter": "eafe936af2807293eb2ab07c8520d7901b9b0960616e35575bf6c99064c7fb79",
+  "productionWrites": 0,
+  "providerRequests": 0
+}
