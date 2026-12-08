@@ -79,14 +79,22 @@ const GL16=[
 const ERROR_INTERPRETATION="Unconditioned Gaussian tail bounds are analytic. Conditional mass/moment bounds assume the separately reported quadrature error estimates bound the conditioning-mass error; no certified interval-arithmetic bound is claimed.";
 
 type ReusableGrid={grid:ReturnType<ReturnType<typeof createCbbContextualScoreLaw>["pmf"]>;evaluations:number;quadratureErrorEstimate:number};
-let activeGridReuse:{entries:Map<string,ReusableGrid>;cells:number;hits:number}|undefined;
+type ReusableNormalizer={normalizer:number;logNormalizer:number;positiveMass:number;ties:number;normalizerError:number;normalizerTailBound:number;normalizerQuadratureErrorEstimate:number;evaluations:number;quadratureErrorEstimate:number};
+type ReusableThreshold={value:ReturnType<ReturnType<typeof createCbbContextualScoreLaw>["probabilitiesFast"]>;evaluations:number;quadratureErrorEstimate:number};
+let activeGridReuse:{entries:Map<string,ReusableGrid>;normalizers:Map<string,ReusableNormalizer>;thresholds:Map<string,ReusableThreshold>;cells:number;hits:number;normalizerHits:number;thresholdHits:number;reuseScalarIntegrals:boolean}|undefined;
+const exactNumericalKey=(value:unknown)=>JSON.stringify(value,(_key,value)=>Object.is(value,-0)?"negative_zero":value);
 /** One synchronous game evaluation only. Exact inputs, numerical budgets and
  * pre-grid integration state must agree. Frozen grids and their original
- * numerical receipts are reused; no cross-game or retained provider cache. */
-export function withCbbScoreLawGridReuse<T>(evaluate:()=>T,receipt?:(r:{hits:number;grids:number;cells:number})=>void):T{
- const previous=activeGridReuse,scope={entries:new Map<string,ReusableGrid>(),cells:0,hits:0};
+ * numerical receipts are reused; no cross-game or retained provider cache.
+ * R12 additionally opts into 64 normalizers and 256 exact-state strip results. */
+export function withCbbScoreLawGridReuse<T>(evaluate:()=>T,receipt?:(r:{hits:number;grids:number;cells:number;normalizerHits:number;thresholdHits:number;normalizers:number;thresholds:number})=>void,options:{reuseScalarIntegrals?:boolean}={}):T{
+ const previous=activeGridReuse,scope={entries:new Map<string,ReusableGrid>(),normalizers:new Map<string,ReusableNormalizer>(),thresholds:new Map<string,ReusableThreshold>(),cells:0,hits:0,normalizerHits:0,thresholdHits:0,reuseScalarIntegrals:options.reuseScalarIntegrals===true};
  activeGridReuse=scope;
- try{return evaluate();}finally{activeGridReuse=previous;receipt?.({hits:scope.hits,grids:scope.entries.size,cells:scope.cells});scope.entries.clear();}
+ try{return evaluate();}finally{
+  activeGridReuse=previous;
+  const counts={hits:scope.hits,grids:scope.entries.size,cells:scope.cells,normalizerHits:scope.normalizerHits,thresholdHits:scope.thresholdHits,normalizers:scope.normalizers.size,thresholds:scope.thresholds.size};
+  scope.entries.clear();scope.normalizers.clear();scope.thresholds.clear();receipt?.(counts);
+ }
 }
 
 export function createCbbContextualScoreLaw(latent:CbbContextualLatentGaussian,options:CbbScoreLawNumerics={}){
@@ -163,21 +171,31 @@ export function createCbbContextualScoreLaw(latent:CbbContextualLatentGaussian,o
   return {logValue:out,errorEstimate:error};
  }
  const rawCell=(h:number,a:number,logAccurate=true)=>rectangle(h-.5,h+.5,a-.5,a+.5,logAccurate);
- // Ties above this index have mass at most the smaller one-dimensional
- // Gaussian upper tail. This limit is a numerical budget, not a score cap.
- const tieMax=Math.max(0,Math.ceil(Math.min(hm+hs*zLimit,am+as*zLimit)+.5));
- if(tieMax>config.maxGridScore)throw new CbbScoreLawNumericalError("tie normalization score budget exhausted");
- const quadrant=rectangle(-.5,Infinity,-.5,Infinity,false,true);
- let ties=0,tieError=0;
- for(let k=0;k<=tieMax;k++){const cell=rawCell(k,k,false);ties+=Math.exp(cell.logValue);tieError+=cell.errorEstimate;}
- const positiveMass=Math.exp(quadrant.logValue),normalizer=positiveMass-ties;
- const tieTailBound=Math.min(Math.exp(logNormalTail((tieMax+.5-hm)/hs)),Math.exp(logNormalTail((tieMax+.5-am)/as)));
- const normalizerTailBound=2*Math.exp(logNormalTail(zLimit))+tieTailBound;
- const normalizerQuadratureErrorEstimate=quadrant.errorEstimate+tieError;
- const normalizerError=normalizerTailBound+normalizerQuadratureErrorEstimate;
- if(!(normalizer>0)||normalizer<=16*normalizerError||!Number.isFinite(normalizer))
-  throw new CbbScoreLawNumericalError("positive non-tied normalization cannot be resolved at the requested tolerance");
- const logNormalizer=Math.log(normalizer);
+ const scalarScope=activeGridReuse?.reuseScalarIntegrals?activeGridReuse:undefined;
+ const scalarKey=scalarScope?exactNumericalKey([frozen,config]):null;
+ function calculateNormalizer():ReusableNormalizer{
+  // Ties above this index have mass at most the smaller one-dimensional
+  // Gaussian upper tail. This limit is a numerical budget, not a score cap.
+  const tieMax=Math.max(0,Math.ceil(Math.min(hm+hs*zLimit,am+as*zLimit)+.5));
+  if(tieMax>config.maxGridScore)throw new CbbScoreLawNumericalError("tie normalization score budget exhausted");
+  const quadrant=rectangle(-.5,Infinity,-.5,Infinity,false,true);
+  let ties=0,tieError=0;
+  for(let k=0;k<=tieMax;k++){const cell=rawCell(k,k,false);ties+=Math.exp(cell.logValue);tieError+=cell.errorEstimate;}
+  const positiveMass=Math.exp(quadrant.logValue),normalizer=positiveMass-ties;
+  const tieTailBound=Math.min(Math.exp(logNormalTail((tieMax+.5-hm)/hs)),Math.exp(logNormalTail((tieMax+.5-am)/as)));
+  const normalizerTailBound=2*Math.exp(logNormalTail(zLimit))+tieTailBound;
+  const normalizerQuadratureErrorEstimate=quadrant.errorEstimate+tieError;
+  const normalizerError=normalizerTailBound+normalizerQuadratureErrorEstimate;
+  if(!(normalizer>0)||normalizer<=16*normalizerError||!Number.isFinite(normalizer))
+   throw new CbbScoreLawNumericalError("positive non-tied normalization cannot be resolved at the requested tolerance");
+  const logNormalizer=Math.log(normalizer);
+  return {normalizer,logNormalizer,positiveMass,ties,normalizerError,normalizerTailBound,normalizerQuadratureErrorEstimate,evaluations,quadratureErrorEstimate};
+ }
+ const reusedNormalizer=scalarKey===null?undefined:scalarScope?.normalizers.get(scalarKey);
+ const normalization=reusedNormalizer??calculateNormalizer();
+ if(reusedNormalizer){evaluations=normalization.evaluations;quadratureErrorEstimate=normalization.quadratureErrorEstimate;scalarScope!.normalizerHits++;}
+ else if(scalarScope&&scalarKey!==null&&scalarScope.normalizers.size<64)scalarScope.normalizers.set(scalarKey,normalization);
+ const {normalizer,logNormalizer,positiveMass,ties,normalizerError,normalizerTailBound,normalizerQuadratureErrorEstimate}=normalization;
  function logCellProbability(home:number,away:number){
   if(!Number.isSafeInteger(home)||!Number.isSafeInteger(away)||home<0||away<0||home===away)return -Infinity;
   const value=rawCell(home,away).logValue-logNormalizer;
@@ -249,6 +267,12 @@ export function createCbbContextualScoreLaw(latent:CbbContextualLatentGaussian,o
   if(market!=="moneyline"&&(line===null||!Number.isFinite(line)||!Number.isInteger(line*2)))throw new CbbScoreLawNumericalError("exact integer or half-point market line is required");
   if(market==="moneyline"&&line!==null)throw new CbbScoreLawNumericalError("moneyline has no line");
   const key=JSON.stringify([market,line]),cached=thresholdCache.get(key);if(cached)return cached;
+  // The complete pre-call numerical state belongs to the key. Restoring the
+  // original post-call state preserves subsequent budgets and error sums too.
+  const scope=activeGridReuse===scalarScope?scalarScope:undefined;
+  const reuseKey=scope?exactNumericalKey([scalarKey,market,line,evaluations,quadratureErrorEstimate]):null;
+  const reused=reuseKey===null?undefined:scope?.thresholds.get(reuseKey);
+  if(reused){evaluations=reused.evaluations;quadratureErrorEstimate=reused.quadratureErrorEstimate;scope!.thresholdHits++;thresholdCache.set(key,reused.value);return reused.value;}
   const homeMin=Math.max(0,Math.floor(hm-hs*zLimit-.5)),homeMax=Math.max(0,Math.ceil(hm+hs*zLimit+.5));
   if(homeMax>config.maxGridScore||homeMax-homeMin+1>Math.floor((config.maxEvaluations-evaluations)/24))
    throw new CbbScoreLawNumericalError("threshold strip budget exhausted before enumeration");
@@ -289,7 +313,9 @@ export function createCbbContextualScoreLaw(latent:CbbContextualLatentGaussian,o
   const value=Object.freeze({first,second,push,capturedMass,omittedMassUpperBound,quadratureErrorEstimate:qError,
    normalizerErrorEstimate:nError,summationRoundoffUpperBound,unconditionedGridTailBound,errorInterpretation:ERROR_INTERPRETATION,
    approximation:"bounded_home_strips_unbounded_nonnegative_away" as const});
-  thresholdCache.set(key,value);return value;
+  thresholdCache.set(key,value);
+  if(scope&&reuseKey!==null&&scope.thresholds.size<256)scope.thresholds.set(reuseKey,{value,evaluations,quadratureErrorEstimate});
+  return value;
  }
  function summary(){
   const grid=pmf();let home=0,away=0,hh=0,aa=0,ha=0;
