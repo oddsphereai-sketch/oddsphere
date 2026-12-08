@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import type { DailyEdgeGameDto } from "@/app/lab/lib/labTypes";
 import { readerContractSelection,readerHistoryContractSelection, type ReaderMarketMatch, type ReaderOutcome } from "@/lib/providers/owls/predictionMarketContracts";
 import { predictionMarketReaderBookTrail, predictionMarketComparisonBook, predictionMarketComparison, predictionMarketLockBoundary, predictionMarketGuidePoints, predictionMarketWindowPoints, predictionMarketChartDomain, predictionMarketCurve, predictionMarketBookStart, predictionMarketWindowDuration, predictionMarketBookPricePath, predictionMarketObservationAt, formatPredictionMarketOdds, selectedPredictionMarketOutcome, type PredictionMarketBookTrail } from "@/app/lab/lib/predictionMarketDisplay";
@@ -9,7 +9,9 @@ import {PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE,predictionMarketArchivedBook,p
 import {PredictionMarketSourcePins} from "@/app/lab/lib/predictionMarketSourcePins";
 import {publicMarketDisplayBook,publicMarketDisplayHistory,publicMarketPrelockHeldBook,publicMarketRecordedReferenceBook} from "@/app/lab/lib/publicMarketDisplayTrail";
 
-type Receipt={market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null;availability?:string;prelockCapturedAt?:number;historicalThrough?:number;recoveredAt?:number;sourcePinned?:boolean;recordedContract?:boolean};
+import type {CbbHistoricalBook} from "@/lib/services/cbb/cbbLockedBookHistory";
+
+type Receipt={historicalBook?:CbbHistoricalBook;market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null;availability?:string;prelockCapturedAt?:number;historicalThrough?:number;recoveredAt?:number;sourcePinned?:boolean;recordedContract?:boolean};
 const cache = new Map<string, { at:number; value:Receipt; pending?:Promise<Receipt> }>();
 const sourcePins=new PredictionMarketSourcePins(()=>typeof window==="undefined"?undefined:window.sessionStorage);
 function load(key: string): Promise<Receipt> {
@@ -92,13 +94,14 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   },[key,enabled,kind]);
   if(!enabled)return null;
   const current=receipt?.key===key?receipt:null;
+  const withHistorical=(panel:ReactNode)=><>{panel}{current?.historicalBook?<CbbHistoricalBookChart context={current.historicalBook} variant={variant}/>:null}</>;
   const marketLabel=kind==="total"?"Total":kind==="spread"?(game.sport==="nhl"?"Puck line":"Spread"):kind==="btts"?"Both teams to score":marketKey==="first_inning"?"First inning":"Game winner";
   const checkedAt=current?.checkedAt??0;
   const historicalCfb=game.sport==="cfb"&&frozen&&Number.isFinite(lockedAt)&&current?.historicalThrough===lockedAt;
   const heldArchive=frozen&&!legacySelection&&!!selection&&(historicalCfb||current?.prelockCapturedAt!==undefined&&Number.isFinite(lockedAt)&&current.prelockCapturedAt<=lockedAt!);
   // Locked picks are never manufactured. The separate owner-approved CFB
   // historical view must independently verify the exact stored selection.
-  if(frozen&&!legacySelection&&selection&&!heldArchive)return <PredictionMarketUnavailable variant={variant} label={marketKey==="first_inning"?"First inning":"Game winner"} kind={null} lockedAt={lockedAt} status="selection_pending" book={null}/>;
+  if(frozen&&!legacySelection&&selection&&!heldArchive)return withHistorical(<PredictionMarketUnavailable variant={variant} label={marketKey==="first_inning"?"First inning":"Game winner"} kind={null} lockedAt={lockedAt} status="selection_pending" book={null}/>);
   // With an actual eligible pre-lock receipt, render the public tracker's
   // EXACT stored history, including observations older than 24 hours. The
   // legacy rolling filter can otherwise leave only the locked endpoint,
@@ -110,10 +113,10 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   // Other legacy locks retain their unavailable state; only the explicit CFB
   // historical view may recover already recorded quotes without a receipt.
   const fallbackBook=frozen&&!current?.prelockCapturedAt&&!historicalCfb?null:book;
-  if(kind===null||!current?.market)return <PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status={kind===null?(game.sport==="mlb"&&marketKey==="first_inning"?"unsupported":"selection_pending"):current?.availability??(current?"contract_unavailable":"loading")} book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null}/>;
+  if(kind===null||!current?.market)return withHistorical(<PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status={kind===null?(game.sport==="mlb"&&marketKey==="first_inning"?"unsupported":"selection_pending"):current?.availability??(current?"contract_unavailable":"loading")} book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null}/>);
   const market=current.market;
   const outcome=selectedPredictionMarketOutcome(market,selectedMarket.pick);
-  if(!outcome||(!current.prelockCapturedAt&&!historicalCfb&&current.checkedAt-Date.parse(market.asOf)>24*60*60_000))return <PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status="feed_unavailable" book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null}/>;
+  if(!outcome||(!current.prelockCapturedAt&&!historicalCfb&&current.checkedAt-Date.parse(market.asOf)>24*60*60_000))return withHistorical(<PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status="feed_unavailable" book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null}/>);
   const retained=current.checkedAt-Date.parse(market.asOf)>10*60_000;
   const archivedBook=book?.historyScope==="prelock_archive";
   const context=current.recordedContract&&market.context?{...market.context,method:"nearby" as const,requestedLabel:selection?.label??market.context.requestedLabel,
@@ -126,8 +129,8 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   // Genuine supported Kalshi history remains visible without pretending a
   // one-quote sportsbook endpoint provides a full two-source overlap.
   const standaloneHistory=visible.standalone;
-  if(fallbackBook&&!sharedHistory&&!standaloneHistory)return <PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status="history_building" book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null} quote={!frozen||Date.parse(market.asOf)<=lockedAt!?{label:outcome.label,probability:outcome.probability,at:Date.parse(market.asOf),method:market.context?.method}:undefined}/>;
-  if(!comparison.points.length)return <PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} status={frozen?"prelock_unavailable":"history_unavailable"} book={null}/>;
+  if(fallbackBook&&!sharedHistory&&!standaloneHistory)return withHistorical(<PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status="history_building" book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null} quote={!frozen||Date.parse(market.asOf)<=lockedAt!?{label:outcome.label,probability:outcome.probability,at:Date.parse(market.asOf),method:market.context?.method}:undefined}/>);
+  if(!comparison.points.length)return withHistorical(<PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} status={frozen?"prelock_unavailable":"history_unavailable"} book={null}/>);
   const movementView=!frozen&&view==="movement"&&!!book;
   const separateBookHistory=!movementView&&standaloneHistory&&!!book?.points.length;
   const plottedBook=movementView?book:visible.book;
@@ -149,7 +152,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
     <span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#7de3c1]"/>Kalshi{movementView?" quote":""}{context?.method==="push_adjusted"?" · push-adjusted":context?.method==="nearby"?" · nearby line":""}</span>
     {plottedBook||separateBookHistory?<span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#b7a0f4]"/>{bookName} {bookLabel}{separateBookHistory?" · history below":""}</span>:<span>{book?"Sportsbook history awaiting overlap":"Sportsbook quote unavailable"}</span>}
   </div>;
-  return <section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE} data-chart-locked-at={frozen&&Number.isFinite(lockedAt)?lockedAt:undefined} data-prelock-captured-at={current.prelockCapturedAt}
+  return withHistorical(<section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE} data-chart-locked-at={frozen&&Number.isFinite(lockedAt)?lockedAt:undefined} data-prelock-captured-at={current.prelockCapturedAt}
     className={variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:grid grid-cols-[minmax(170px,.9fr)_minmax(0,1.7fr)_minmax(150px,.85fr)] items-center gap-x-5 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -186,7 +189,17 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
       {!frozen&&outcome.volume24h!==null?<p className="col-span-2"><span className="font-semibold text-[#d9d1e4]">{compact(outcome.volume24h)}</span> {context?.method==="push_adjusted"?"source contracts":"contracts"} · 24h</p>:null}
       <p className="col-span-2 text-[#9d92ae]">{current.availability==="refresh_failed"?"Refresh unavailable · retained quotes · ":""}{frozen?"Locked "+time(lockedAt!)+" · "+(historicalCfb?"historical quotes through ":"quotes through ")+time(comparison.cutoff??comparison.points.at(-1)![0]):movementView?"Sportsbook through "+time(plotted.cutoff!):comparison.cutoff!==null?"Compared through "+time(comparison.cutoff)+(book?.locked?" · frozen reference":""):comparison.pending?"Waiting for overlapping quotes":retained?"Last available Kalshi · "+time(Date.parse(market.asOf)):"Kalshi · "+time(Date.parse(market.asOf))}</p>
     </div>
-  </section>;
+  </section>);
+}
+
+/** Approved historical context is always a separate source-only chart. */
+export function CbbHistoricalBookChart({context,variant}:{context:CbbHistoricalBook;variant:"mobile"|"desktop"}){
+ return <section aria-label={`Recovered pre-lock history · ${context.label}`} data-cbb-historical-book={context.release} data-original-payload-sha256={context.originalPayloadSha256}
+  className={variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:grid grid-cols-[minmax(170px,.9fr)_minmax(0,1.7fr)_minmax(150px,.85fr)] items-center gap-x-5 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>
+  <div><h4 className="text-[11px] font-bold text-[#d9d1e4]">{bookTitle(context.book.sportsbook)} · {context.label} · pre-lock history</h4><p className="mt-1 text-[9px] text-[#ac9bbd]">Historical source · recovered after lock</p></div>
+  <PredictionMarketChart row={null} book={context.book} context={undefined} bookLabel={context.label} lockedAt={context.through}/>
+  <BookLineHistory book={context.book} kind={context.kind} end={context.through} frozen/>
+ </section>;
 }
 
 /** Keep the exact existing book receipts visible when they cover a different

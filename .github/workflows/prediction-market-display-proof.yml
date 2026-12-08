@@ -4,6 +4,8 @@ on:
     paths:
       - 'app/lab/**'
       - 'lib/providers/owls/**'
+      - 'lib/services/cbb/cbbLockedBookHistory.ts'
+      - 'lib/cbb/artifacts/locked-book-history-*.json'
       - 'lib/services/dailyEdge/predictionMarket*'
       - 'scripts/test-prediction-market-*'
       - '.github/workflows/prediction-market-display-proof.yml'
