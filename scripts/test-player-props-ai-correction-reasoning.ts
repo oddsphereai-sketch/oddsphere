@@ -26,6 +26,8 @@ async function main(){
  assert(primary.instructions.includes('No Over/Under quota'));
  assert(primary.instructions.includes('Missing matchup history does not prove an adverse or favorable matchup'),'Missing evidence must remain neutral, never proof of no adverse matchup');
  assert(!primary.instructions.includes('Missing matchup history proves'));
+ assert(primary.instructions.includes('All outputs are conditional on qualifying participation, not zero-filled DNPs.'),'Production law must exclude DNP zero-filling rather than merely describe settlement');
+ assert(primary.instructions.includes('Surface actual role/participation uncertainty.'));
  assert(primary.instructions.includes('same skeptical checks even if a bet could win'));
  const legacySerialize=(body:AiRequest)=>{const base={...body};delete base.reasoning;return JSON.stringify({...base,stream:false,service_tier:'default',truncation:'disabled',reasoning:{effort:'low'},prompt_cache_options:{mode:'explicit'}});};
  assert.equal(serializeAiRequest(primary),legacySerialize(primary),'Primary request byte shape stays unchanged');
