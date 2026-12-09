@@ -1,0 +1,26 @@
+name: Daily Edge quote contract proof
+on:
+  pull_request:
+    paths:
+      - 'lib/services/dailyEdgeDeepAudit.ts'
+      - 'lib/services/dailyEdge/quoteContractAudit.ts'
+      - 'app/api/internal/daily-edge-deep-audit/**'
+      - 'scripts/test-daily-edge-quote-contract-audit.ts'
+      - 'scripts/test-daily-edge-deep-audit.ts'
+      - '.github/workflows/daily-edge-quote-contract-proof.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  quote-contract-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --import tsx scripts/test-daily-edge-quote-contract-audit.ts
+      - run: node --import tsx scripts/test-daily-edge-deep-audit.ts
+      - run: node --import tsx scripts/test-daily-edge-odds-contract.ts

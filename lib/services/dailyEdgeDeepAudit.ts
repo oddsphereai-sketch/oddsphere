@@ -1,5 +1,6 @@
 import { isDisplayableAmericanOdds } from "../streaming/oddsSanity";
 import { verifiedTrailMovementDirection } from "./dailyEdge/verifiedTrailMovement";
+import { auditDailyEdgeQuoteContracts } from "./dailyEdge/quoteContractAudit";
 
 export const DAILY_EDGE_DEEP_AUDIT_SPORTS = [
   "mlb",
@@ -33,6 +34,10 @@ export type DailyEdgeDeepAuditIssue = {
 };
 
 export type DailyEdgeDeepAuditSummary = {
+  quoteContracts: { paired: number; crossMarket: number };
+  priceCoverageBySlate: Record<string, Record<string, {
+    games: number; markets: number; pricedMarkets: number; gamesWithMissingPrices: number;
+  }>>;
   sports: Record<string, {
     games: number;
     markets: number;
@@ -57,8 +62,12 @@ export type DailyEdgeDeepAuditResult = {
 };
 
 type Direction = "support" | "resistance" | "neutral";
+const auditSlateFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 
 const CRITICAL_REASONS = new Set([
+  "incoherent_current_two_sided_prices",
+  "incoherent_current_paired_contract_lines",
+  "moneyline_spread_orientation_conflict",
   "board_read_failed",
   "implausible_displayed_american_odds",
   "stale_price_displayed_as_current",
@@ -239,6 +248,9 @@ function issueSeverity(reason: string): DailyEdgeAuditSeverity {
 }
 
 function actionFor(reason: string): string {
+  if (["incoherent_current_two_sided_prices", "incoherent_current_paired_contract_lines", "moneyline_spread_orientation_conflict"].includes(reason)) {
+    return "fail_health_check_preserve_original_receipts";
+  }
   switch (reason) {
     case "board_read_failed":
       return "investigate_member_board_read";
@@ -296,6 +308,8 @@ export function auditDailyEdgeBoards(
   const auditNowMs = Date.parse(opts.generatedAt ?? new Date().toISOString());
   const issues: DailyEdgeDeepAuditIssue[] = [];
   const summary: DailyEdgeDeepAuditSummary = {
+    quoteContracts: { paired: 0, crossMarket: 0 },
+    priceCoverageBySlate: {},
     sports: {},
     totalGames: 0,
     totalMarkets: 0,
@@ -349,11 +363,28 @@ export function auditDailyEdgeBoards(
     summary.totalGames += games.length;
 
     for (const game of games) {
+      const contracts = auditDailyEdgeQuoteContracts(sport, game);
+      summary.quoteContracts.paired += contracts.pairedContractsChecked;
+      summary.quoteContracts.crossMarket += contracts.crossMarketContractsChecked;
+      for (const finding of contracts.findings) {
+        push(finding.reason, sport, game, finding.slot, game.markets?.[finding.slot] ?? {}, finding.details);
+      }
       const marketSlots = { ...game.markets };
       // Soccer stores Double Chance alongside, rather than inside, markets.
       if ((sport === "soccer" || sport === "ucl") && game.soccerDoubleChanceMarket) {
         marketSlots.spread = game.soccerDoubleChanceMarket;
       }
+      const start = typeof game.gameStartAt === "string" ? Date.parse(game.gameStartAt) : NaN;
+      const slate = Number.isFinite(start)
+        ? auditSlateFormatter.format(new Date(start))
+        : "unknown";
+      const counts = (summary.priceCoverageBySlate[sport] ??= {})[slate] ??= {
+        games: 0, markets: 0, pricedMarkets: 0, gamesWithMissingPrices: 0,
+      };
+      const included = Object.entries(marketSlots).filter(([slot, value]) => shouldAuditMarket(sport, slot) && value && typeof value === "object");
+      const priced = included.filter(([, value]) => n((value as Row).priceAmerican) !== null).length;
+      counts.games += 1; counts.markets += included.length; counts.pricedMarkets += priced;
+      if (priced < included.length) counts.gamesWithMissingPrices += 1;
       for (const [slot, marketRaw] of Object.entries(marketSlots)) {
         if (!shouldAuditMarket(sport, slot)) continue;
         if (!marketRaw || typeof marketRaw !== "object") continue;
