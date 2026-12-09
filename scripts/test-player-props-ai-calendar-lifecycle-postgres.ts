@@ -9,10 +9,14 @@ const ROOT=process.cwd();
 const sources={nba:{complete:true as const,source:'synthetic complete'},nfl:{complete:true as const,source:'synthetic complete'},mlb:{complete:true as const,source:'synthetic none'}};
 async function main(){
  const modulePath=process.argv[2],ci=process.env.GITHUB_ACTIONS==='true'&&process.env.MARKET_BRAIN_POSTGRES_PROOF_DISPOSABLE==='YES'&&process.argv[3]==='--ci-disposable';
+ const local=process.argv[3]==='--local-disposable';
+ assert(ci||local,'Explicit guarded CI or disposable local socket required');
  assert(modulePath&&(ci?realpathSync(modulePath).startsWith(realpathSync(process.env.RUNNER_TEMP!)+'/'):realpathSync(modulePath).startsWith('/private/tmp/')),'Disposable dependency required');const {default:pg}=await import(pathToFileURL(modulePath).href);
  const url=ci?new URL(process.env.MARKET_BRAIN_POSTGRES_URL!):null;
  if(url){assert.equal(url.protocol,'postgresql:');assert.equal(url.hostname,'127.0.0.1');assert.equal(url.port,'5432');assert.equal(url.pathname,'/oddsphere_market_brain_test');assert.equal(url.username,'postgres');assert.equal(url.search,'');}
- const config=url?{host:url.hostname,port:5432,user:'postgres',password:decodeURIComponent(url.password)}:{host:'/private/tmp/oddsphere-props-r18-pg-20261109/socket',port:55588,user:'postgres'};
+ const socket=local?process.argv[4]:undefined,port=local?Number(process.argv[5]):5432;
+ if(local){assert(socket&&realpathSync(socket).startsWith('/private/tmp/'),'Only explicit disposable private Unix sockets');assert(Number.isSafeInteger(port)&&port>=1024&&port<=65535);}
+ const config=url?{host:url.hostname,port:5432,user:'postgres',password:decodeURIComponent(url.password)}:{host:realpathSync(socket!),port,user:'postgres'};
  const admin=new pg.Client({...config,database:'postgres'});await admin.connect();const database=`props_calendar_lifecycle_${Date.now()}`;await admin.query(`CREATE DATABASE ${database}`);
  const db=new pg.Client({...config,database}),other=new pg.Client({...config,database});await db.connect();await other.connect();
  const rpc=async(name:string,args:Record<string,unknown>,connection=db)=>{const entries=Object.entries(args);const r=await connection.query(`SELECT public.${name}(${entries.map(([k],i)=>k+'=> $'+(i+1)).join(',')}) AS v`,entries.map(([,v])=>v&&typeof v==='object'?JSON.stringify(v):v));return r.rows[0].v;};

@@ -1,3 +1,18 @@
+## December9 player-prop compact output priority
+
+R67/NBAwriter53/NFLpropswriter128 consolidate repeated instructions and restore
+low effort for the existing correction within the same7,000 total output cap.
+Keep every original evidence byte/player/market, required output field, factual
+claim and strict numerical/identity/source check. Preserve permanent original
+R66 medium-transport semantics, old memberships, accepted laws and locked reader
+precedence. No provider/model/count proof, paid test, extra phase/slot, cap,
+budget, lease, cadence or Daily Edge change. Reduced requested reasoning does
+not establish project-wide priority or guarantee correction/accuracy/cost.
+Full unchanged-source/schema/known-receipt/cap controls, model/type/lint/build,
+hosted all-AI-mocked realPG, two fresh consecutive triple CLEAR rounds and strict
+fresh-main protected release/actual normal behavior proof remain mandatory.
+Opened December accuracy data stays diagnostic; no forced directional balance.
+
 ## December5 CBB rolling-slate fairness follow-up
 
 Operational pipelineR65/progressR2 orders original capture age before the current-day

@@ -630,6 +630,50 @@ original-example/corruption controls, strict-writer and immutable-reader tests,
 full model/type/lint/build, clean fresh-main/protected publication and actual
 live readiness/original-reader/ordinary-writer proof before claiming live.
 
+## December9 compact complete instructions and output priority R67
+
+Prospective generation is `player_props_ai_2026_12_09_r67_compact_output_priority`,
+NBA writer53 and NFL props writer128. Law5/grade7/selection10/native NBA17,
+native MLB44 and the original request/output schemas remain unchanged. R66 is
+permanently retained in reader, semantic, member-contract and benchmark release
+membership; its original request policy is medium correction effort. Original
+requests must use their original frozen generation, never the current builder.
+
+December retained production receipts show nine incomplete correction responses
+at the existing7,000 TOTAL output-token ceiling across seven closed failed jobs.
+Reasoning consumed most or all of that ceiling. This is not an account-wide
+quota failure, and no numerical/source failure is excused by it. R67 returns
+the existing Luna correction to low effort, matching the existing primary and
+configured stronger-model policy. It adds no request, phase, model, cap, budget,
+cadence, deadline, lease or provider/count call and replays no closed job.
+
+The main instructions consolidate repeated source/identity/context/probability
+rules and repeat only the relevant sport's construction rules. Raw evidence,
+every player/market, eight reader areas, chronology, source claims, joint-scenario
+examples, full correction diagnostics, exact required output fields and strict
+factual/numerical admission remain. Canonical scenario meaning is already in
+the source packet and is referenced rather than repeated in instructions.
+No source packet is truncated or replaced by an unsupported summary. The
+structured output was already concise source IDs plus numbers; no fields are
+removed merely to make the response fit. Source/schema equality is tested
+against incumbent synthetic hashes and offline original-archive comparisons.
+
+This chat owns player props only. The change reduces its requested reasoning
+effort without raising shared capacity ceilings or changing Daily Edge. It is
+not a shared account-wide priority scheduler or a combined spending guarantee.
+Fixed accepted laws retain identical price/projection/probability/EV/grade/stake
+behavior (formula-driven promotions0/demotions0); future AI forecasts and actual
+latency/cost/correction success remain unproved. Under-bias and calibration work
+remain separate, release-specific outcome evaluations, with no Over/Under quota
+or fitted probability shift. Opened December outcomes are diagnostic, not a
+pristine final holdout. See the dated audit for requirements and limitations.
+
+Require full focused/model/type/lint/build, exact hosted mocked realPG, TWO new
+consecutive fresh triple whole-product CLEAR rounds, fresh-main/no-overlap/
+strict expected-head protected merge and actual Ready/www source. Only normal
+scheduled future production may establish successful generation/publication/
+retention/lock behavior. No extra paid tests; old failures remain unchanged.
+
 ## November26 correction-only reasoning R66
 
 Prospective generation is `player_props_ai_2026_11_26_r66_correction_reasoning`,

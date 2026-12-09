@@ -307,8 +307,10 @@ assert.ok(!/\bfetch\s*\(|createClient\s*\(|\.from\s*\(/.test(captureSource),
 const writerSource = readFileSync("lib/services/football/nflPlayerPropsProductionWriter.ts", "utf8");
 assert.equal(writerSource.match(/collectNflPlayerPropsObservations\s*\(/g)?.length, 1,
   "the existing provider collection call count remains one");
-assert.equal(writerSource.match(/writeNflPlayerPropsSnapshot\s*\(/g)?.length, 1,
-  "the existing snapshot DB write count remains one");
+// The incumbent already has an awaited per-game callback and the final write.
+// Source capture must add neither a third site nor a separate writer path.
+assert.equal(writerSource.match(/await writeNflPlayerPropsSnapshot\s*\(/g)?.length, 2,
+  "the existing serialized callback and final snapshot write sites remain two");
 assert.equal(writerSource.match(/writeLockedNflPlayerPropsTracking\s*\(/g)?.length, 1,
   "the existing tracking DB write path remains singular");
 
