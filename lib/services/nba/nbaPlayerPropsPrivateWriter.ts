@@ -1,3 +1,4 @@
+import {encodePropsSourceAuditSlate} from '../../playerPropsAi/sourceContextAuditSlateCodec';
 import {retainNbaPendingPublication} from './nbaPlayerPropsPublicationContinuity';
 import {resolveNbaPlayerAliases} from './nbaPlayerPropsPlayerIdentity';
 import {currentNbaTeamId} from './nbaPlayerPropsTeamIdentity';
@@ -53,7 +54,7 @@ import type { NbaPlayerStatEvidenceReceipt } from "./nbaPlayerStatEvidence";
 import { buildNbaPlayerPropsMemberPrices } from "./nbaPlayerPropsMemberPrices";
 
 export const NBA_PLAYER_PROPS_PRIVATE_WRITER_RELEASE =
-  "nba_player_props_private_writer_2026_12_09_r53_compact_output_priority" as const;
+  "nba_player_props_private_writer_2026_12_10_r54_lossless_source_audit_slate" as const;
 
 export function nbaPlayerPropsForecastIsPublishable(
   row: Pick<NbaPlayerPropsForwardDecision, "independentProjection" | "finalProjection">,
@@ -389,7 +390,7 @@ export async function refreshNbaPlayerPropsPrivateCandidate(args: {
     return{status:health.status,newlyCompletedReviews:health.newlyCompletedReviews,findings:[...health.findings],observedAt:health.observedAt};
   };
   const withSourceAudits=(snapshot:NbaPlayerPropsMemberSnapshot):NbaPlayerPropsMemberSnapshot=>sourceAudits.size||retainedAudits.status==='unavailable'
-    ?{...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:{...buildPropsSourceContextAuditSlate([...sourceAudits.values()]),...(retainedAudits.status==='unavailable'&&!sourceAudits.size?{comparisonComplete:false}:{} )},...(retainedAudits.status==='unavailable'?{sourceContextAuditRetention:'prior_metadata_unavailable' as const}:{} ),...(aiReviewOutcome?{aiReviewRuntime:runtimeTelemetry()}:{} )}}
+    ?{...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:encodePropsSourceAuditSlate({...buildPropsSourceContextAuditSlate([...sourceAudits.values()]),...(retainedAudits.status==='unavailable'&&!sourceAudits.size?{comparisonComplete:false}:{} )}),...(retainedAudits.status==='unavailable'?{sourceContextAuditRetention:'prior_metadata_unavailable' as const}:{} ),...(aiReviewOutcome?{aiReviewRuntime:runtimeTelemetry()}:{} )}}
     :aiReviewOutcome?{...snapshot,diagnostics:{...snapshot.diagnostics,aiReviewRuntime:runtimeTelemetry()}}:snapshot;
   // This remains the sole sport-leased writer. Ready games commit through one
   // awaited queue, before unrelated review work can consume the route budget.

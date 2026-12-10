@@ -7,6 +7,9 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {reviewPropsForSite,type reviewPropsForSite as ReviewFunction} from '../lib/playerPropsAi/siteRuntime';
 import {buildPropsSourceContextAudit,type PropsSourceContextAudit} from '../lib/playerPropsAi/sourceContextAudit';
+import {decodePropsSourceAuditSlate} from '../lib/playerPropsAi/sourceContextAuditSlateCodec';
+import type {buildPropsSourceContextAuditSlate} from '../lib/playerPropsAi/sourceContextAudit';
+const decoded=(value:unknown)=>decodePropsSourceAuditSlate(value) as ReturnType<typeof buildPropsSourceContextAuditSlate>;
 import {digest} from '../lib/playerPropsAi/evidence';
 import {nbaAuthorityFixture,nbaAuthorityReview} from './test-player-props-ai-nba-lock-authority';
 import {PROPS_AI_CONTROL_RELEASE} from '../lib/playerPropsAi/siteConfig';
@@ -55,20 +58,38 @@ try{
  const run=async(includeAudit:boolean)=>{const h=harness({previous:snapshot=>({...snapshot,decisions:snapshot.decisions.map((r,i)=>i? r:{...r,lockedAt:'2026-11-10T21:00:00Z'})})});h.setTick(at);const p=h.packets[0],r=archive(p,h.review(p));
   await h.run(async args=>{if(includeAudit)await args.onSourceAudit?.(buildPropsSourceContextAudit({packet:p,review:r,observedAt:at}));await ready(args,p,r);return result;});return{h,snapshot:await h.read()};};
  const plain=await run(false),audited=await run(true);assert.deepEqual(audited.snapshot.decisions,plain.snapshot.decisions,'Audit never changes selected rows, grades, numeric fields or locks');assert.equal(audited.h.counts().writes,plain.h.counts().writes,'Audit adds no canonical writes');assert.deepEqual(audited.snapshot.decisions.find(r=>r.lockedAt),audited.h.previous.decisions.find(r=>r.lockedAt),'Stored lock exact');
- const stored=audited.snapshot.diagnostics.sourceContextAudits;assert(stored?.comparisonComplete);assert.equal(stored.audits.length,1);assert.equal(stored.audits[0].currentPacketHash,digest(audited.h.packets[0]));
+ const stored=decoded(audited.snapshot.diagnostics.sourceContextAudits);assert(stored?.comparisonComplete);assert.equal(stored.audits.length,1);assert.equal(stored.audits[0].currentPacketHash,digest(audited.h.packets[0]));
  const priorAudit=structuredClone(stored),priorLocks=audited.snapshot.decisions.filter(r=>r.lockedAt);
  await audited.h.run(async()=>result);assert.deepEqual((await audited.h.read()).diagnostics.sourceContextAudits,priorAudit,'An unavailable invocation with no callback keeps the exact prior audit and source clocks');
  audited.h.setTick('2026-11-10T22:31:00Z');await audited.h.run(async()=>result);const afterLock=await audited.h.read();assert.deepEqual(afterLock.diagnostics.sourceContextAudits,priorAudit,'A post-lock invocation retains provenance rather than claiming a fresh source');for(const row of priorLocks)assert.deepEqual(afterLock.decisions.find(r=>r.playerId===row.playerId&&r.market===row.market),row,'Existing locked payload remains exact through provenance retention');
  const two=harness({games:2});two.setTick(at);await two.run(async args=>{for(const p of two.packets){const r=archive(p,two.review(p));await args.onSourceAudit?.(buildPropsSourceContextAudit({packet:p,review:r,observedAt:at}));await ready(args,p,r);}return result;});
- const beforeTwo=(await two.read()).diagnostics.sourceContextAudits!,first=structuredClone(beforeTwo.audits.find(a=>a.gameId===two.packets[0].gameId)!);two.setTick('2026-11-10T22:25:00Z');
+ const beforeTwo=decoded((await two.read()).diagnostics.sourceContextAudits),first=structuredClone(beforeTwo.audits.find(a=>a.gameId===two.packets[0].gameId)!);two.setTick('2026-11-10T22:25:00Z');
  await two.run(async args=>{const p=two.packets[1],r=archive(p,two.review(p));await args.onSourceAudit?.(buildPropsSourceContextAudit({packet:p,review:r,observedAt:'2026-11-10T22:25:00Z'}));await ready(args,p,r);return result;});
- const replaced=(await two.read()).diagnostics.sourceContextAudits!;assert.deepEqual(replaced.audits.find(a=>a.gameId===first.gameId),first,'A new callback replaces only its own game');assert.equal(replaced.audits.find(a=>a.gameId===two.packets[1].gameId)!.observedAt,'2026-11-10T22:25:00Z');
- for(const metadata of [{...stored,release:'unknown'}, {...stored,audits:[{...stored.audits[0],currentPacketHash:'broken'}]}]){const invalid=harness({previous:snapshot=>({...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:metadata as typeof stored}})});invalid.setTick(at);await invalid.run(async args=>{for(const p of invalid.packets)await args.onSourceReady?.(p,null,at,true);return result;});const read=await invalid.read();assert.equal(read.diagnostics.sourceContextAuditRetention,'prior_metadata_unavailable');assert.equal(read.diagnostics.sourceContextAudits!.comparisonComplete,false);assert.equal(read.diagnostics.sourceContextAudits!.audits.length,0,'Unknown/malformed prior metadata cannot be retained as source proof');}
+ const replaced=decoded((await two.read()).diagnostics.sourceContextAudits);assert.deepEqual(replaced.audits.find(a=>a.gameId===first.gameId),first,'A new callback replaces only its own game');assert.equal(replaced.audits.find(a=>a.gameId===two.packets[1].gameId)!.observedAt,'2026-11-10T22:25:00Z');
+ for(const metadata of [{...stored,release:'unknown'}, {...stored,audits:[{...stored.audits[0],currentPacketHash:'broken'}]}]){const invalid=harness({previous:snapshot=>({...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:metadata as typeof stored}})});invalid.setTick(at);await invalid.run(async args=>{for(const p of invalid.packets)await args.onSourceReady?.(p,null,at,true);return result;});const read=await invalid.read();assert.equal(read.diagnostics.sourceContextAuditRetention,'prior_metadata_unavailable');assert.equal(decoded(read.diagnostics.sourceContextAudits).comparisonComplete,false);assert.equal(decoded(read.diagnostics.sourceContextAudits).audits.length,0,'Unknown/malformed prior metadata cannot be retained as source proof');}
+ // Exercise the actual serialized writer with a >1MB combined synthetic
+ // provenance slate. Forecasts use no invented accepted law in this fixture.
+ const widePackets=new WeakMap<Harness,GamePacket[]>();
+ const wideRun=async(include:boolean)=>{const wide=harness({games:13});wide.setTick(at);widePackets.set(wide,[]);
+  await wide.run(async args=>{for(const original of wide.packets){const p=structuredClone(original),r=wide.review(original);
+   for(const actor of p.players)for(let i=0;i<90;i++)actor.evidence.push({id:`${p.gameId}:${actor.id}:wide:${i}`,kind:'matchup',source:'synthetic transport fixture',availableAt:p.cutoff,value:{sequence:i}});
+   const prior=archive(p,r);for(const actor of p.players)for(const e of actor.evidence)if(e.kind==='matchup')e.value={sequence:'changed'};widePackets.get(wide)!.push(p);
+   if(include)await args.onSourceAudit?.(buildPropsSourceContextAudit({packet:p,review:prior,observedAt:at}));
+   await args.onSourceReady?.(p,null,at,true);
+  }return result;});return wide;};
+ const widePlain=await wideRun(false),wide=await wideRun(true),wideSnapshot=await wide.read(),wideStored=wideSnapshot.diagnostics.sourceContextAudits!;
+ assert('transportRelease' in wideStored,'Actual writer uses bounded transport for a large slate');
+ assert.equal(decoded(wideStored).audits.length,13);assert.equal(decoded(wideStored).status,'complete');
+ assert.deepEqual(wideSnapshot.decisions,(await widePlain.read()).decisions,'No forecast/price/grade/board change on large-slate writer path');
+ assert.equal(wide.counts().writes,widePlain.counts().writes,'No additional canonical writes');
+ wide.setTick('2026-11-10T22:25:00Z');await wide.run(async args=>{for(const p of widePackets.get(wide)!)await args.onSourceReady?.(p,null,'2026-11-10T22:25:00Z',true);return result;});
+ assert.deepEqual((await wide.read()).diagnostics.sourceContextAudits,wideStored,'A successful same-context following writer preserves the entire original large-slate audit without re-dating it');
+ await assert.rejects(wide.run(async()=>result),/publication authority unavailable/);assert.deepEqual((await wide.read()).diagnostics.sourceContextAudits,wideStored,'Following no-callback refresh keeps all original large-slate source bytes and clocks');
  // Withhold a changed actor's accepted review; its actual new source hashes
  // remain durable even though that actor receives no AI publication.
  const h=harness();h.setTick(at);const p=h.packets[0],r=archive(p,h.review(p)),changed=structuredClone(p);changed.players[0].evidence.push({id:'new-own-out',kind:'availability',source:'synthetic current source',availableAt:at,value:{canonicalGameId:p.gameId,scheduledStart:p.start,context:{away:{team:'BOS',known:true,players:[{name:p.players[0].name,status:'out',reportedAt:at}]},home:{team:'NYK',known:true,players:[]}}}});changed.cutoff=at;
  await h.run(async args=>{await args.onSourceAudit?.(buildPropsSourceContextAudit({packet:changed,review:r,observedAt:at}));await args.onSourceReady?.(changed,r,at,true);return result;});
- const withheld=await h.read(),proof=withheld.diagnostics.sourceContextAudits!.audits[0],actor=proof.actors.find(a=>a.actorId===p.players[0].id)!;assert(actor.canonicalChanged&&actor.availabilityChanged&&actor.currentQualification?.blocked);assert(!withheld.decisions.some(row=>row.playerId===p.players[0].id&&row.aiReview));
+ const withheld=await h.read(),proof=decoded(withheld.diagnostics.sourceContextAudits).audits[0],actor=proof.actors.find(a=>a.actorId===p.players[0].id)!;assert(actor.canonicalChanged&&actor.availabilityChanged&&actor.currentQualification?.blocked);assert(!withheld.decisions.some(row=>row.playerId===p.players[0].id&&row.aiReview));
  console.log('Actual source-context publication passed: runtime audits precede source/member callbacks; exact original archive/actual packet binding; no extra reads/writes; future private canonical reader retains withheld-actor cause; unchanged decisions and exact existing locks.');
 }finally{for(const[k,v]of Object.entries({PLAYER_PROPS_AI_SITE_ENABLED:env.site,PLAYER_PROPS_AI_PAID_RUNS_ENABLED:env.paid,PLAYER_PROPS_AI_OPENAI_API_KEY:env.key,NODE_ENV:env.node})){if(v===undefined)Reflect.deleteProperty(process.env,k);else process.env[k]=v;}}
 }
