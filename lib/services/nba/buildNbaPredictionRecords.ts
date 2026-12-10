@@ -1,3 +1,4 @@
+import { assertNbaPaceOvertimeTotalMember } from "./nbaPaceOvertimeTotalMember";
 import { assertNbaPriceAwareTotalMember } from "./nbaPriceAwareTotalMember";
 import {assertNbaConditionalMarginMember} from './nbaConditionalMarginMember';
 import {NBA_CONDITIONAL_MARGIN_RELEASE} from '../../automodel/nba/nbaConditionalMargin';
@@ -51,7 +52,7 @@ import {
 } from "../../config/officialTrackingStart";
 import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import type { NbaPrelockCaptureReceipt } from "./nbaPrelockMarketCapture";
-import { NBA_PRICE_AWARE_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaPriceAwareTotal";
+import { NBA_PACE_OVERTIME_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaPaceOvertimeTotal";
 import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginResidualState";
 
 /** Within this many minutes of tip-off, the lock seals the snapshot. */
@@ -506,6 +507,7 @@ export async function createNbaPredictionRecords(
       }
       const conditionalMargin=assertNbaConditionalMarginMember(g);
       assertNbaPriceAwareTotalMember(g);
+      assertNbaPaceOvertimeTotalMember(g);
       // Build the row payload from current pipeline intel. Used for
       // BOTH the insert path (new row) and the update path (pre-lock
       // refresh — keeps cards from going stale through the day).

@@ -127,11 +127,12 @@ import { isNbaAuthoritativeSportsbook } from "./nbaMarketSourceEligibility";
 import { loadNbaConsumerMemberLineHistory } from "./nbaConsumerMemberLineHistory";
 import { nbaIndependentInputFingerprint } from "./nbaIndependentKnowledge";
 import { loadNbaMarketKnowledgeStates } from "./nbaMarketKnowledgeStore";
-import { loadNbaPriceAwareTotalContext as loadNbaTotalCalibrationContext, type NbaPriceAwareTotalContext } from "./nbaPriceAwareTotalFeedback";
+import { loadNbaPaceOvertimeTotalContext as loadNbaTotalCalibrationContext, type NbaPaceOvertimeTotalContext } from "./nbaPaceOvertimeTotalFeedback";
+import { scoreNbaPaceOvertimeSource } from "../../automodel/nba/nbaPaceOvertimeSource";
 import type { NbaTotalCalibrationContext as NbaLegacyTotalCalibrationContext } from "./nbaTotalResidualFeedback";
-type NbaTotalCalibrationContext = NbaPriceAwareTotalContext | NbaLegacyTotalCalibrationContext;
+type NbaTotalCalibrationContext = NbaPaceOvertimeTotalContext | NbaLegacyTotalCalibrationContext;
 import { selectNbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
-import { NBA_PRICE_AWARE_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaPriceAwareTotal";
+import { NBA_PACE_OVERTIME_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaPaceOvertimeTotal";
 import { loadNbaMarginCalibrationContext, type NbaMarginCalibrationContext } from "./nbaMarginResidualFeedback";
 import { selectNbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
 import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginResidualState";
@@ -488,6 +489,7 @@ export async function buildNbaDailyEdgePipeline(
     if (!featureRow) throw new Error(`Missing NBA professional feature row for ${s.game_external_id}.`);
     const portableFeatureRow = selectNbaProfessionalPortableFeatures(featureRow);
     const rawIndependent = scoreNbaPortableModel(professionalArtifact, portableFeatureRow);
+    const totalSource = scoreNbaPaceOvertimeSource(featureRow, rawIndependent.total);
     const rosterRegime = applyNbaRosterRegime({
       independent: rawIndependent,
       providerSeason,
@@ -511,7 +513,7 @@ export async function buildNbaDailyEdgePipeline(
       const reference = selectNbaTotalCalibrationReference({ context,
         law: { marginSigma: distribution.marginSigma, totalSigma: distribution.totalSigma } });
       return reference === null ? undefined : { ...totalCalibrationContext,
-        evaluatedAt: readerEvaluatedAt, reference };
+        evaluatedAt: readerEvaluatedAt, reference, source: totalSource };
     };
     const marginCalibration = (context: Parameters<typeof totalCalibration>[0]) => {
       if (!marginCalibrationContext) return undefined;

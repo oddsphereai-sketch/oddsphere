@@ -1,3 +1,44 @@
+## December10 NBA regulation pace and overtime Total R46
+
+Prospective model/record `nba_professional_unified_2026_12_10_r46_pace_overtime_total`,
+marriage `nba_market_marriage_2026_12_10_r48_pace_overtime_total`, Total
+`nba_pace_overtime_total_2026_12_10_r5_source_continuation` and feedback R5.
+Runtime head `e064ad665dd3ef9b2a4cc9da43147e814f66cb94b039c38896857db38ac81530`;
+scientific head `7ace08a468da2f57aec712a086067300e5db4d2b57a67ede40066a0c491337cb`;
+source core `nba_total_source_core_2026_12_10_r16_regulation_pace_overtime`,
+supplemental feature `nba_total_source_features_2026_12_10_r1_regulation_pace_overtime`,
+source head `271d24565003f89592a1446602edd2c86ee6be199c20b7b5a68215f82ad1598a`.
+[Native law](../lib/automodel/nba/nbaPaceOvertimeTotal.ts),
+[sole active Total feedback](../lib/services/nba/nbaPaceOvertimeTotalFeedback.ts).
+
+Keep pristine R15/rosterR2, factual R7 and its R43 input epoch, MarginR2 /
+conditional SpreadR1, gradeR31, all prices/stakes/source qualification, budgets,
+cadence and the sole `prediction_pipeline:nba` writer. Same-pass supplementary
+pace fields use observed possessions per48minutes; none of the legacy75 fields
+is redefined. A separately fitted Total ridge adds causally stacked, earlier-season
+Elo-based overtime probability. Only its new, separately named source delta enters
+the three-coordinate Total law downstream of the unchanged factual market reader.
+Old source fields remain literal. The explicitly counterfactual234-original
+bootstrap does not assert these deltas were originally stored/consumed. Future
+feedback accepts only R5 receipts bound to the exact source head/game/tip, original
+prices/finals/clocks and consumed-ID ledger. R4 code/checkpoint/locked readers stay
+immutable; no second active feedback writer or live shadow model.
+
+Adaptive retrospective evidence: 2025 core comparison1230games improves
+MAE15.2235→15.1065 / RMSE19.1340→18.9802. Final83 mixed-era comparisons retain
+48–34–1; MAE13.3334→13.2841, RMSE16.6906→16.6358, Brier.242549→.241766,
+logloss.678158→.676564 and CRPS9.54647→9.51641. Actual R45recent16 remain6–10.
+Unchanged native price/grade rules yield one profitable promotion/three demotions,
+actionable29→27, units+9.5453→+9.6180; this tiny return gain is fragile, not proof
+of profitability. Today's16:33UTC13-game same-source replay keeps four Lean/nine Watch;
+the fresh17:33UTCwave moves three Lean/ten Watch to four Lean/nine Watch,
+two promotions/one demotion,13Under. No directional quota or forced grade.
+Lineup/minute component improves held-out minutes but does not qualify for live
+Total deployment; retain it offline. All comparison labels were previously opened;
+no pristine or forward-accuracy claim. See [audit](model-audits/2026-12-10-nba-lineup-pace-overtime.md).
+Full focused/model/type/lint/build/PostgreSQL/fresh-main/protected PR gates and
+ordinary live writer/source/coverage/lock proof remain mandatory before a live claim.
+
 ## December8 CBB exact native work reuse R14
 
 Prospective model `cbb_contextual_outcome_2026_12_08_r14_exact_native_work_reuse`,

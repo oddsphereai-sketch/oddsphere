@@ -117,6 +117,7 @@ type TeamObservation = {
   offRating: number;
   defRating: number;
   pace: number;
+  regulationPace: number | null;
   margin: number;
   efg: number;
   turnoverRate: number;
@@ -679,6 +680,9 @@ function observation(args: {
     offRating: 100 * ratio(args.score, args.possessions),
     defRating: 100 * ratio(args.opponentScore, args.possessions),
     pace: args.possessions,
+    // Separate units: never reinterpret the legacy R13/R15 pace fields.
+    regulationPace: args.team.minutes > 0 && args.opponent.minutes > 0
+      ? args.possessions * 240 / ((args.team.minutes + args.opponent.minutes) / 2) : null,
     margin: args.score - args.opponentScore,
     efg: ratio(args.team.fgm + 0.5 * args.team.fg3m, args.team.fga),
     turnoverRate: ratio(args.team.turnover, teamPossessions),
@@ -850,6 +854,7 @@ function teamFeatures(args: {
     "offRating",
     "defRating",
     "pace",
+    "regulationPace",
     "margin",
     "efg",
     "turnoverRate",
@@ -967,6 +972,14 @@ function matchupFeatures(args: {
       : homeOffense + awayDefense + awayOffense + homeDefense - 2 * args.league;
 
   for (const window of ["5", "15", "prior"] as const) {
+    result[`matchup_regulationPace_mean_${window}`] = pairFeature(
+      args.home, `regulationPace_${window}`, args.away, `regulationPace_${window}`,
+      (home, away) => (home + away) / 2,
+    );
+    result[`matchup_regulationPace_abs_delta_${window}`] = pairFeature(
+      args.home, `regulationPace_${window}`, args.away, `regulationPace_${window}`,
+      (home, away) => Math.abs(home - away),
+    );
     result[`matchup_pace_mean_${window}`] = pairFeature(
       args.home, `pace_${window}`, args.away, `pace_${window}`,
       (home, away) => (home + away) / 2,
@@ -1094,6 +1107,8 @@ function leagueRegimeFeatures(
   const priorOffense = mean(prior.map((row) => row.offRating));
   const currentPace = mean(current.map((row) => row.pace));
   const priorPace = mean(prior.map((row) => row.pace));
+  const currentRegulationPace = mean(current.map(row => row.regulationPace).filter((v): v is number => v !== null && Number.isFinite(v)));
+  const priorRegulationPace = mean(prior.map(row => row.regulationPace).filter((v): v is number => v !== null && Number.isFinite(v)));
   const currentWeight = current.length / (current.length + LEAGUE_REGIME_PRIOR_TEAM_GAMES);
   const smoothed = (currentValue: number | null, priorValue: number | null, fallback: number): number => {
     if (currentValue === null) return priorValue ?? fallback;
@@ -1112,6 +1127,8 @@ function leagueRegimeFeatures(
     league_prior_season_pace: priorPace,
     league_current_vs_prior_pace_delta:
       currentPace === null || priorPace === null ? null : currentPace - priorPace,
+    league_current_vs_prior_regulationPace_delta:
+      currentRegulationPace === null || priorRegulationPace === null ? null : currentRegulationPace - priorRegulationPace,
     league_regime_pace: smoothed(currentPace, priorPace, 100),
   };
 }

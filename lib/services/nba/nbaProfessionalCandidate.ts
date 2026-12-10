@@ -20,6 +20,8 @@ import { readNbaPricedMarketMovement, type NbaPriceCoordinateLaw } from "./nbaPr
 import { NBA_MARKET_CONSEQUENCE_RELEASE, reconcileNbaMarketConsequence, type NbaMarketConsequenceContext } from "./nbaMarketConsequence";
 import { predictNbaCalibratedTotal, type NbaTotalCalibrationHead, type NbaTotalResidualState } from "../../automodel/nba/nbaTotalResidualState";
 import { predictNbaPriceAwareTotal, type NbaPriceAwareTotalHead, type NbaPriceAwareTotalState } from "../../automodel/nba/nbaPriceAwareTotal";
+import { predictNbaPaceOvertimeTotal, NBA_PACE_OVERTIME_TOTAL_RELEASE, type NbaPaceOvertimeTotalHead } from "../../automodel/nba/nbaPaceOvertimeTotal";
+import type { NbaPaceOvertimeSourceReceipt } from "../../automodel/nba/nbaPaceOvertimeSource";
 import type { NbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
 import { predictNbaCalibratedMargin, nbaMarginIndependentDeviationSlope, type NbaMarginCalibrationHead, type NbaMarginResidualState } from "../../automodel/nba/nbaMarginResidualState";
 import type { NbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
@@ -115,6 +117,9 @@ export function buildNbaProfessionalCandidate(args: {
   } | {
     head: NbaPriceAwareTotalHead; state: NbaPriceAwareTotalState;
     evaluatedAt: string; reference: NbaTotalCalibrationReference;
+  } | {
+    head: NbaPaceOvertimeTotalHead; state: NbaPriceAwareTotalState;
+    evaluatedAt: string; reference: NbaTotalCalibrationReference; source: NbaPaceOvertimeSourceReceipt;
   };
   marginCalibration?: {
     head: NbaMarginCalibrationHead; state: NbaMarginResidualState;
@@ -193,7 +198,13 @@ export function buildNbaProfessionalCandidate(args: {
     marketApplied: { margin: consequence.marginApplied, total: consequence.totalApplied } } : baselineFinal;
   const totalInput = args.totalCalibration;
   const jointTotal = totalInput !== undefined && "family" in totalInput.head;
-  const totalProjection = totalInput === undefined ? null : jointTotal
+  const sourceTotal = totalInput !== undefined && totalInput.head.release === NBA_PACE_OVERTIME_TOTAL_RELEASE;
+  const totalProjection = totalInput === undefined ? null : sourceTotal
+    ? predictNbaPaceOvertimeTotal({head:totalInput.head as NbaPaceOvertimeTotalHead,state:totalInput.state as NbaPriceAwareTotalState,
+        baseTotal:baseFinal.total,referenceMean:totalInput.reference.mean,referenceFairOver:totalInput.reference.fairOver,
+        evaluatedAt:totalInput.evaluatedAt,source:(totalInput as {source:NbaPaceOvertimeSourceReceipt}).source,
+        mode:args.conditionalMarginMode === "shadow_past" ? "shadow_past" : "future"})
+    : jointTotal
     ? predictNbaPriceAwareTotal({head:totalInput.head as NbaPriceAwareTotalHead,state:totalInput.state as NbaPriceAwareTotalState,
         baseTotal:baseFinal.total,referenceMean:totalInput.reference.mean,referenceFairOver:totalInput.reference.fairOver,evaluatedAt:totalInput.evaluatedAt,
         mode:args.conditionalMarginMode === "shadow_past" ? "shadow_past" : "future"})

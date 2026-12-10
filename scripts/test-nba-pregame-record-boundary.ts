@@ -1,3 +1,4 @@
+import { assertNbaPaceOvertimeTotalMember } from "../lib/services/nba/nbaPaceOvertimeTotalMember";
 import { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure } from "../lib/services/nba/nbaPredictionRecordAuthoring";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -74,7 +75,7 @@ async function scenario(options: {
   const member = { external_id: 123, markets: Object.fromEntries(["moneyline", "first_inning", "total"].map(market => [market, { publicSplits: [], oddsTrail: [], lineTrail: [] }])) };
   const imports: Record<string, unknown> = {
     "./nbaPredictionRecordAuthoring": { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure },
-    "./nbaPriceAwareTotalMember": { assertNbaPriceAwareTotalMember },
+    "./nbaPaceOvertimeTotalMember":{assertNbaPaceOvertimeTotalMember},"./nbaPriceAwareTotalMember": { assertNbaPriceAwareTotalMember },
     "./nbaConditionalMarginMember": { assertNbaConditionalMarginMember },
     "../../automodel/nba/nbaConditionalMargin": { NBA_CONDITIONAL_MARGIN_RELEASE: "conditional-test" },
     "./buildNbaDailyEdgeAdapted": { buildNbaDailyEdgePipeline: async () => {
@@ -88,7 +89,7 @@ async function scenario(options: {
     } },
     "../../config/officialTrackingStart": { isPublicallyTracked: () => true, NBA_SPREAD_OFFICIAL_TRACKING_START: "2026-10-20" },
     "../../automodel/nba/nbaChampionRuntime": { NBA_PREDICTION_RECORD_RELEASE },
-    "../../automodel/nba/nbaPriceAwareTotal": { NBA_PRICE_AWARE_TOTAL_RELEASE: "total-test" },
+    "../../automodel/nba/nbaPaceOvertimeTotal": { NBA_PACE_OVERTIME_TOTAL_RELEASE: "total-test" },
     "../../automodel/nba/nbaMarginResidualState": { NBA_MARGIN_CALIBRATION_RELEASE: "margin-test" },
   };
   const exports: Record<string, unknown> = {};
