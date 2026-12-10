@@ -1,8 +1,10 @@
 import { nbaResidualCdf, nbaResidualQuantile, type NbaPriceCoordinateLaw } from "./nbaPricedMarketMovement";
 import type { NbaReaderPriceRow, NbaReaderSplitRow } from "./nbaProfessionalMarketReader";
 
-export const NBA_MARKET_CONSEQUENCE_RELEASE = "nba_market_consequence_2026_11_04_r7_own_book_pressure" as const;
-export const NBA_PREVIOUS_MARKET_CONSEQUENCE_RELEASE = "nba_market_consequence_2026_11_02_r6_off_contract_static_coordinate" as const;
+export const NBA_MARKET_CONSEQUENCE_RELEASE = "nba_market_consequence_2026_12_10_r8_native_split_freshness" as const;
+export const NBA_PREVIOUS_MARKET_CONSEQUENCE_RELEASE = "nba_market_consequence_2026_11_04_r7_own_book_pressure" as const;
+export const NBA_LEGACY_MARKET_CONSEQUENCE_RELEASE = "nba_market_consequence_2026_11_02_r6_off_contract_static_coordinate" as const;
+const compatibleKnowledgeReleases = [NBA_MARKET_CONSEQUENCE_RELEASE, NBA_PREVIOUS_MARKET_CONSEQUENCE_RELEASE, NBA_LEGACY_MARKET_CONSEQUENCE_RELEASE] as const;
 export const NBA_MARKET_CONSEQUENCE_COEFFICIENTS = {
   margin: 1.813,
   total: 1,
@@ -13,7 +15,7 @@ type ConsumptionReceipt = { at: string; coordinates: readonly Coordinate[]; evid
 type Frame = { book: string; provider: string; market: Market; captureAt: string; sourceAt: string;
   run: string; event: string; threshold: number; fair: number; fairLow: number; fairHigh: number };
 export type NbaMarketKnowledgeState = {
-  release: typeof NBA_MARKET_CONSEQUENCE_RELEASE | typeof NBA_PREVIOUS_MARKET_CONSEQUENCE_RELEASE;
+  release: (typeof compatibleKnowledgeReleases)[number];
   eventId: string;
   inputFingerprint: string;
   knowledgeAt: string;
@@ -97,7 +99,7 @@ function innovationInterval(independent: number, anchor: Frame, current: Frame, 
 export function isNbaMarketKnowledgeState(value: unknown): value is NbaMarketKnowledgeState {
   if (!value || typeof value !== "object") return false;
   const v = value as NbaMarketKnowledgeState;
-  if (![NBA_MARKET_CONSEQUENCE_RELEASE, NBA_PREVIOUS_MARKET_CONSEQUENCE_RELEASE].includes(v.release) || typeof v.eventId !== "string" || typeof v.inputFingerprint !== "string" ||
+  if (!compatibleKnowledgeReleases.includes(v.release) || typeof v.eventId !== "string" || typeof v.inputFingerprint !== "string" ||
       !Number.isFinite(Date.parse(v.knowledgeAt)) || !v.anchors || typeof v.anchors !== "object" || Array.isArray(v.anchors) ||
       !v.retiredBefore || typeof v.retiredBefore !== "object" || Array.isArray(v.retiredBefore) ||
       !v.independentInput || ![v.independentInput.margin, v.independentInput.total, v.independentInput.marginSigma, v.independentInput.totalSigma].every(Number.isFinite) ||
@@ -525,14 +527,20 @@ export function reconcileNbaMarketConsequence(args: {
         split.betsPct !== null && !Number.isFinite(split.betsPct)) continue;
     const observed = Date.parse(split.sourceObservedAt ?? split.fetchedAt), capture = Date.parse(split.fetchedAt);
     if (![observed, capture].every(Number.isFinite) || observed > capture || capture > evaluated || evaluated - capture > 120 * 60_000) continue;
+    // Re-fetching an old native report does not refresh its pressure authority.
+    // Keep quote freshness separate: an unchanged price may be freshly observed.
+    if (evaluated - observed > 120 * 60_000) {
+      reasons.push(`${splitKey}:stale_native_split`);
+      continue;
+    }
     const unit = (v: number) => Math.abs(v) <= 1 ? v : v / 100;
     const rawBets = split.betsPct === null ? null : unit(split.betsPct), rawMoney = unit(split.moneyPct);
     if (rawBets !== null && (rawBets < 0 || rawBets > 1) || rawMoney < 0 || rawMoney > 1) continue;
     processedSplits.add(splitKey);
     const opposite = latestSplits.get(`${split.provider}|${source}|${split.market}|${context.eventId}:${split.market}:${side === firstSide ? secondSide : firstSide}`);
     if (opposite && Date.parse(opposite.sourceObservedAt ?? opposite.fetchedAt) === observed &&
-        (opposite.moneyPct !== null && Math.abs(rawMoney + unit(opposite.moneyPct) - 1) > .01 ||
-          rawBets !== null && opposite.betsPct !== null && Math.abs(rawBets + unit(opposite.betsPct) - 1) > .01)) {
+        (opposite.moneyPct !== null && Math.abs(rawMoney + unit(opposite.moneyPct) - 1) > .01 + 1e-9 ||
+          rawBets !== null && opposite.betsPct !== null && Math.abs(rawBets + unit(opposite.betsPct) - 1) > .01 + 1e-9)) {
       reasons.push(`${splitKey}:conflicting_split_pair`); continue;
     }
     const bets = rawBets === null ? null : side === firstSide ? rawBets : 1 - rawBets, money = side === firstSide ? rawMoney : 1 - rawMoney;
