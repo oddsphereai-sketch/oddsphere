@@ -272,6 +272,7 @@ export function HomepageTrackingCategoryBoard({
   available: boolean;
 }) {
   const [activeKey, setActiveKey] = useState<PublicTrackingCategoryWindow["key"]>("lifetime");
+  const [selectedSport, setSelectedSport] = useState("mlb");
   const orderedWindows = useMemo(
     () => [...windows].sort((a, b) => WINDOW_ORDER.indexOf(a.key) - WINDOW_ORDER.indexOf(b.key)),
     [windows],
@@ -280,8 +281,13 @@ export function HomepageTrackingCategoryBoard({
     () => orderedWindows.find((window) => window.key === activeKey) ?? orderedWindows[0],
     [activeKey, orderedWindows],
   );
-  const groups = groupBySport(activeWindow?.rows ?? []);
-  const alternateGroups = groupBySport(activeWindow?.alternateRows ?? []);
+  const availableSports = useMemo(() => Array.from(new Set(orderedWindows.flatMap((window) => [
+    ...window.rows.map((row) => row.sport),
+    ...window.alternateRows.map((row) => row.sport),
+  ]))), [orderedWindows]);
+  const activeSport = availableSports.includes(selectedSport) ? selectedSport : availableSports[0] ?? selectedSport;
+  const groups = groupBySport((activeWindow?.rows ?? []).filter((row) => row.sport === activeSport));
+  const alternateGroups = groupBySport((activeWindow?.alternateRows ?? []).filter((row) => row.sport === activeSport));
   const sportKeys = Array.from(new Set([
     ...groups.map((group) => group.sport),
     ...alternateGroups.map((group) => group.sport),
@@ -315,6 +321,29 @@ export function HomepageTrackingCategoryBoard({
         </p>
       </div>
 
+      {available && availableSports.length > 0 ? (
+        <div role="group" aria-label="Tracking league" className="mt-4 flex flex-wrap gap-1.5">
+          {availableSports.map((sport) => {
+            const active = sport === activeSport;
+            const theme = SPORT_THEME[sport] ?? DEFAULT_THEME;
+            return (
+              <button
+                key={sport}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedSport(sport)}
+                className="rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-[0.13em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:px-3.5 sm:text-[11px]"
+                style={active ? { color: theme.accent, borderColor: theme.border, background: theme.surface } : {
+                  color: "rgb(156 163 175)", borderColor: "rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.015)",
+                }}
+              >
+                {SPORT_LABEL[sport] ?? sport.toUpperCase()}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       <div className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.018] p-3 sm:p-4">
         {available && sportKeys.length > 0 ? (
           <div className="space-y-3">
@@ -326,6 +355,10 @@ export function HomepageTrackingCategoryBoard({
                 alternateRows={alternateGroups.find((group) => group.sport === sport)?.rows ?? []}
               />
             ))}
+          </div>
+        ) : available && availableSports.length > 0 ? (
+          <div className="rounded-xl border border-dashed border-white/[0.08] px-4 py-10 text-center">
+            <p className="text-sm font-bold text-gray-300">No graded {SPORT_LABEL[activeSport] ?? activeSport.toUpperCase()} results in this period.</p>
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-white/[0.08] px-4 py-10 text-center">
