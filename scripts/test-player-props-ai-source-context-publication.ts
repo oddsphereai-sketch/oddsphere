@@ -54,7 +54,7 @@ try{
  const javascript=ts.transpileModule(prefix,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
  const exports:Record<string,unknown>={};vm.runInNewContext(javascript,{module:{exports},exports,require:createRequire(`${process.cwd()}/${path}`),process,Date,Buffer,console,AbortSignal,structuredClone},{filename:'source-audit-actual-writer-harness.cjs'});
  type Harness={packets:GamePacket[];previous:Snapshot;run:(run:(args:Parameters<typeof ReviewFunction>[0])=>Promise<unknown>)=>Promise<unknown>;read:()=>Promise<Snapshot>;review:(p?:GamePacket)=>AcceptedGameReview;setTick:(at:string)=>void;counts:()=>{writes:number}};
- const harness=exports.harness as (options?:{games?:number;previous?:(snapshot:Snapshot)=>Snapshot})=>Harness,ready=exports.ready as (args:Parameters<typeof ReviewFunction>[0],packet:GamePacket,review:AcceptedGameReview)=>Promise<void>;
+ const harness=exports.harness as (options?:{games?:number;emptyGameIds?:string[];previous?:(snapshot:Snapshot)=>Snapshot})=>Harness,ready=exports.ready as (args:Parameters<typeof ReviewFunction>[0],packet:GamePacket,review:AcceptedGameReview)=>Promise<void>;
  const result=exports.outcome;
  const run=async(includeAudit:boolean)=>{const h=harness({previous:snapshot=>({...snapshot,decisions:snapshot.decisions.map((r,i)=>i? r:{...r,lockedAt:'2026-11-10T21:00:00Z'})})});h.setTick(at);const p=h.packets[0],r=archive(p,h.review(p));
   await h.run(async args=>{if(includeAudit)await args.onSourceAudit?.(buildPropsSourceContextAudit({packet:p,review:r,observedAt:at}));await ready(args,p,r);return result;});return{h,snapshot:await h.read()};};
@@ -72,10 +72,10 @@ try{
  // provenance slate. Forecasts use no invented accepted law in this fixture.
  const widePackets=new WeakMap<Harness,GamePacket[]>();
  const nearCapPadding=randomBytes(1_600_000).toString('hex');
- const wideRun=async(include:boolean,nearCap=false)=>{const wide=harness({games:13,...(nearCap?{previous:(snapshot:Snapshot)=>({...snapshot,decisions:snapshot.decisions.map((row,i)=>i?row:{...row,lockedAt:'2026-11-10T21:00:00Z',role:[nearCapPadding]})})}:{})});wide.setTick(at);widePackets.set(wide,[]);
+ const wideRun=async(include:boolean,nearCap=false,withdraw=false)=>{const wide=harness({games:13,...(withdraw?{emptyGameIds:['nba-bdl:13']}:{}),...(nearCap?{previous:(snapshot:Snapshot):Snapshot=>({...snapshot,decisions:snapshot.decisions.map((row,i)=>i?row:{...row,lockedAt:'2026-11-10T21:00:00Z',role:[{key:'synthetic_capacity',label:nearCapPadding,value:1,format:'count',provenance:'point_in_time_model_input'}]})})}:{})});wide.setTick(at);widePackets.set(wide,[]);
   await wide.run(async args=>{for(const original of wide.packets){const p=structuredClone(original),r=wide.review(original);
    for(const actor of p.players)for(let i=0;i<90;i++)actor.evidence.push({id:`${p.gameId}:${actor.id}:wide:${i}`,kind:'matchup',source:'synthetic transport fixture',availableAt:p.cutoff,value:{sequence:i}});
-   const prior=archive(p,r);for(const actor of p.players)for(const e of actor.evidence)if(e.kind==='matchup')e.value={sequence:'changed'};widePackets.get(wide)!.push(p);
+   const prior=archive(p,r);for(const actor of p.players)for(const e of actor.evidence)if(e.kind==='matchup')e.value={sequence:'changed'};if(withdraw&&p.gameId==='nba-bdl:13'){p.sourceOfferSetStatus='empty';p.executionQuotes=[];}widePackets.get(wide)!.push(p);
    if(include)await args.onSourceAudit?.(buildPropsSourceContextAudit({packet:p,review:prior,observedAt:at}));
    await args.onSourceReady?.(p,null,at,true);
   }return result;});return wide;};
@@ -95,6 +95,14 @@ try{
  assert.deepEqual(nearSnapshot.decisions,(await nearPlain.read()).decisions,'Audit capacity cannot drop, demote or alter any forecast or old lock');
  assert.deepEqual(nearSnapshot.decisions.find(row=>row.lockedAt),nearAudited.previous.decisions.find(row=>row.lockedAt));
  assert.equal(nearAudited.counts().writes,nearPlain.counts().writes,'No retry/new write is added by capacity isolation');
+ // Empty-source authority seals the FINAL fitted object, including capacity
+ // diagnostics and withdrawal receipts, never a pre-fit candidate digest.
+ const emptyPlain=await wideRun(false,true,true),emptyAudited=await wideRun(true,true,true),emptySnapshot=await emptyAudited.read();
+ assert.equal(emptySnapshot.diagnostics.sourceContextAuditStorage,'canonical_capacity_unavailable');
+ assert.deepEqual(emptySnapshot.decisions,(await emptyPlain.read()).decisions,'Legitimate source withdrawal and unrelated old locks survive audit fallback');
+ assert(!emptySnapshot.decisions.some(row=>row.gameId==='nba-bdl:13'));
+ assert.deepEqual((emptySnapshot as Snapshot&{sourceWithdrawals?:unknown}).sourceWithdrawals,((await emptyPlain.read()) as Snapshot&{sourceWithdrawals?:unknown}).sourceWithdrawals);
+ assert.equal(emptyAudited.counts().writes,emptyPlain.counts().writes,'Same authority, no extra canonical retry');
  // Withhold a changed actor's accepted review; its actual new source hashes
  // remain durable even though that actor receives no AI publication.
  const h=harness();h.setTick(at);const p=h.packets[0],r=archive(p,h.review(p)),changed=structuredClone(p);changed.players[0].evidence.push({id:'new-own-out',kind:'availability',source:'synthetic current source',availableAt:at,value:{canonicalGameId:p.gameId,scheduledStart:p.start,context:{away:{team:'BOS',known:true,players:[{name:p.players[0].name,status:'out',reportedAt:at}]},home:{team:'NYK',known:true,players:[]}}}});changed.cutoff=at;

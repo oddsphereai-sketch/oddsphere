@@ -390,7 +390,7 @@ export async function refreshNbaPlayerPropsPrivateCandidate(args: {
     return{status:health.status,newlyCompletedReviews:health.newlyCompletedReviews,findings:[...health.findings],observedAt:health.observedAt};
   };
   const withSourceAudits=(snapshot:NbaPlayerPropsMemberSnapshot):NbaPlayerPropsMemberSnapshot=>sourceAudits.size||retainedAudits.status==='unavailable'
-    ?fitPropsSourceAuditSlateSnapshot({...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:encodePropsSourceAuditSlate({...buildPropsSourceContextAuditSlate([...sourceAudits.values()]),...(retainedAudits.status==='unavailable'&&!sourceAudits.size?{comparisonComplete:false}:{} )}),...(retainedAudits.status==='unavailable'?{sourceContextAuditRetention:'prior_metadata_unavailable' as const}:{} ),...(aiReviewOutcome?{aiReviewRuntime:runtimeTelemetry()}:{} )}},value=>encodeNbaPlayerPropsPrivatePayload(value,'candidate_snapshot'))
+    ?{...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:encodePropsSourceAuditSlate({...buildPropsSourceContextAuditSlate([...sourceAudits.values()]),...(retainedAudits.status==='unavailable'&&!sourceAudits.size?{comparisonComplete:false}:{} )}),...(retainedAudits.status==='unavailable'?{sourceContextAuditRetention:'prior_metadata_unavailable' as const}:{} ),...(aiReviewOutcome?{aiReviewRuntime:runtimeTelemetry()}:{} )}}
     :aiReviewOutcome?{...snapshot,diagnostics:{...snapshot.diagnostics,aiReviewRuntime:runtimeTelemetry()}}:snapshot;
   // This remains the sole sport-leased writer. Ready games commit through one
   // awaited queue, before unrelated review work can consume the route budget.
@@ -416,9 +416,14 @@ export async function refreshNbaPlayerPropsPrivateCandidate(args: {
   const holdUnresolvedGames=(snapshot:NbaPlayerPropsMemberSnapshot,knownGameId:string|null=null)=>retainNbaPendingPublication({
     snapshot,previous,pending:unresolvedReviewAuthority,unavailable:unavailableReviewAuthority,knownGameId,now:snapshot.generatedAt});
   const commit=async(snapshot:NbaPlayerPropsMemberSnapshot,publicationNow:string,source?:PublicationSource,
-    withdrawalAuthority?:Parameters<typeof writeNbaPlayerPropsPrivateSnapshot>[0]['withdrawalAuthority'],priorDisplayFailureOnly=false)=>{
+    priorDisplayFailureOnly=false)=>{
     if(!priorDisplayFailureOnly)snapshot=holdUnresolvedGames(snapshot,source?(source.packet.sourceGameId??source.packet.gameId):null);
-    try{await writeNbaPlayerPropsPrivateSnapshot({client:args.client,snapshot,
+    try{
+      // Final serialized boundary: pending-row retention and withdrawal receipts
+      // are already composed. Audit capacity cannot fence a fitting forecast.
+      if(snapshot.diagnostics.sourceContextAudits!==undefined)snapshot=fitPropsSourceAuditSlateSnapshot(snapshot,value=>encodeNbaPlayerPropsPrivatePayload(value,'candidate_snapshot'));
+      const withdrawalAuthority=source?.packet.sourceOfferSetStatus==='empty'&&previous&&previous.decisions.some(row=>row.gameId===(source.packet.sourceGameId??source.packet.gameId)&&row.lockedAt===null)?captureNbaWithdrawalAuthority({packet:source.packet,source:source.frame,currentObservations:live.observations,collectorFindings:live.findings,previous,candidate:snapshot}):undefined;
+      await writeNbaPlayerPropsPrivateSnapshot({client:args.client,snapshot,
       source:NBA_PLAYER_PROPS_PRIVATE_WRITER_RELEASE,...(integrated?{writerRunId:args.writerRunId,expectedSnapshot:previous}:{}),
       ...(source?{publicationBefore:source.packet.lock,sourceCutoff:source.packet.cutoff}:{}),
       ...(withdrawalAuthority?{withdrawalAuthority}:{})});
@@ -439,7 +444,7 @@ export async function refreshNbaPlayerPropsPrivateCandidate(args: {
     const now=new Date().toISOString(),snapshot={...previous,generatedAt:now,diagnostics:{...previous.diagnostics,publicationContinuity:{...previous.diagnostics.publicationContinuity,games:previous.diagnostics.publicationContinuity.games.map(p=>p.pending&&(!onlyGameId||p.gameId===onlyGameId)?{...p,failed:true}:p)}}};
     // A metadata-only failure receipt keeps every original payload, clock and
     // existing lock. It cannot authorize an empty board or a new first lock.
-    await commit(snapshot,now,undefined,undefined,true);
+    await commit(snapshot,now,undefined,true);
   };
   const persist=async(publicationNow:string,source?:PublicationSource)=>{
     const gameId=source?(source.packet.sourceGameId??source.packet.gameId):null;
@@ -482,9 +487,7 @@ export async function refreshNbaPlayerPropsPrivateCandidate(args: {
     // avoids laundering old withdrawal evidence through a later final sweep.
     if(previous&&previous.decisions.length===0&&lifecycle.snapshot.decisions.length===0){candidate=previous;return{...lifecycle,snapshot:previous};}
     lifecycle.snapshot=holdUnresolvedGames(lifecycle.snapshot,gameId);
-    const withdrawalAuthority=withdrawn&&source&&previous&&previous.decisions.some(row=>row.gameId===gameId&&row.lockedAt===null)?captureNbaWithdrawalAuthority({packet:source.packet,source:source.frame,
-      currentObservations:live.observations,collectorFindings:live.findings,previous,candidate:lifecycle.snapshot}):undefined;
-    lifecycle.snapshot=await commit(lifecycle.snapshot,publicationNow,source,withdrawalAuthority);
+    lifecycle.snapshot=await commit(lifecycle.snapshot,publicationNow,source);
     candidate=lifecycle.snapshot;
     return lifecycle;
   };
