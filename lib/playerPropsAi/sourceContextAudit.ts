@@ -211,3 +211,5 @@ export function retainedPropsSourceContextAudits(value:unknown,args:{slateDate:s
   return{status:'retained',audits:[...slate.audits]};
  }catch{return unavailable();}
 }
+
+export {encodePropsSourceAuditSlate,fitPropsSourceAuditSlateSnapshot} from './sourceContextAuditSlateCodec';

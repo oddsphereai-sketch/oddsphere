@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {buildPropsSourceContextAudit,buildPropsSourceContextAuditSlate,retainedPropsSourceContextAudits} from '../lib/playerPropsAi/sourceContextAudit';
-import {encodePropsSourceAuditSlate,decodePropsSourceAuditSlate,PROPS_SOURCE_AUDIT_SLATE_LIMITS as limits,PROPS_SOURCE_AUDIT_SLATE_TRANSPORT_RELEASE as release} from '../lib/playerPropsAi/sourceContextAuditSlateCodec';
+import {encodePropsSourceAuditSlate,decodePropsSourceAuditSlate,fitPropsSourceAuditSlateSnapshot,PROPS_SOURCE_AUDIT_SLATE_LIMITS as limits,PROPS_SOURCE_AUDIT_SLATE_TRANSPORT_RELEASE as release} from '../lib/playerPropsAi/sourceContextAuditSlateCodec';
 import {nbaAuthorityFixture,nbaAuthorityReview} from './test-player-props-ai-nba-lock-authority';
 import {digest} from '../lib/playerPropsAi/evidence';
+import {encodeNbaPlayerPropsPrivatePayload,decodeNbaPlayerPropsPrivatePayload,NBA_PLAYER_PROPS_PRIVATE_SNAPSHOT_MAX_JSON_BYTES} from '../lib/services/nba/nbaPlayerPropsPrivateStore';
+import {stringifyPropsAiCoverage} from '../lib/playerPropsAi/coverageCodec';
+import {readFileSync} from 'node:fs';
 globalThis.fetch=async()=>{throw Error('Audit slate transport forbids HTTP');};
 const at='2026-11-10T22:24:00Z';
 const audits=Array.from({length:13},(_,game)=>{
@@ -43,3 +46,16 @@ const over=encodePropsSourceAuditSlate({...slate,audits:Array(17).fill(audits[0]
 const incompressible={...small,audits:[],status:'complete' as const,gameCount:0,padding:randomBytes(900_000).toString('hex')};
 const failed=encodePropsSourceAuditSlate(incompressible);assert(!('transportRelease' in failed));assert.equal(failed.status,'overflow');assert.equal(failed.comparisonComplete,false);assert.deepEqual(failed.audits,[],'Compression capacity never publishes a partial proof');
 console.log(JSON.stringify({test:'lossless private slate transport',games:13,actors:169,rawBytes,transportBytes:Buffer.byteLength(JSON.stringify(encoded)),negatives,exactRoundTrip:true,networkBlocked:true}));
+
+const snapshot=JSON.parse(readFileSync('lib/services/nba/fixtures/nbaPlayerPropsProductPreview.json','utf8'));
+snapshot.diagnostics.syntheticPrivatePadding='';
+const fixed=Buffer.byteLength(stringifyPropsAiCoverage(snapshot));snapshot.diagnostics.syntheticPrivatePadding='x'.repeat(NBA_PLAYER_PROPS_PRIVATE_SNAPSHOT_MAX_JSON_BYTES-fixed);
+assert.equal(encodeNbaPlayerPropsPrivatePayload(snapshot,'candidate_snapshot').uncompressedBytes,NBA_PLAYER_PROPS_PRIVATE_SNAPSHOT_MAX_JSON_BYTES);
+const nearJson={...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:encoded}};
+const fitted=fitPropsSourceAuditSlateSnapshot(nearJson,value=>encodeNbaPlayerPropsPrivatePayload(value,'candidate_snapshot'));
+assert.deepEqual(fitted,snapshot,'Even the exact raw canonical boundary preserves the entire baseline when no marker fits');
+assert(!snapshot.diagnostics.sourceContextAudits,'No mutation');
+assert.deepEqual(decodeNbaPlayerPropsPrivatePayload(encodeNbaPlayerPropsPrivatePayload(fitted,'candidate_snapshot'),'candidate_snapshot'),fitted);
+assert.throws(()=>fitPropsSourceAuditSlateSnapshot(nearJson,()=>{throw Error('unrelated synthetic failure');}),/unrelated/);
+assert.throws(()=>fitPropsSourceAuditSlateSnapshot(nearJson,()=>{throw Error('NBA props private payload JSON limit exceeded.');}),/JSON limit/,'A genuinely oversized baseline is not repaired or bypassed');
+console.log('Exact32MB canonical boundary and unrelated/baseline refusal controls passed; only private audit metadata may become unavailable.');
