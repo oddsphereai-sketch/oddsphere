@@ -63,7 +63,7 @@ import {
   refreshNbaTeamRatings,
 } from "@/lib/services/nba/refreshNbaTeamRatingsService";
 import { refreshNbaLines, refreshNbaLineDates } from "@/lib/services/nba/refreshNbaLinesService";
-import { loadNbaPriceAwareTotalContext as loadNbaTotalCalibrationContext, persistNbaPriceAwareTotalContext as persistNbaTotalCalibrationContext } from "@/lib/services/nba/nbaPriceAwareTotalFeedback";
+import { loadNbaPaceOvertimeTotalContext as loadNbaTotalCalibrationContext, persistNbaPaceOvertimeTotalContext as persistNbaTotalCalibrationContext } from "@/lib/services/nba/nbaPaceOvertimeTotalFeedback";
 import { loadNbaMarginCalibrationContext, persistNbaMarginCalibrationContext } from "@/lib/services/nba/nbaMarginResidualFeedback";
 import { fetchNbaTheOddsApiCurrentBoard, nbaTheOddsApiSafeDiagnosticError } from "@/lib/services/nba/nbaTheOddsApiCurrentOdds";
 import { refreshDailyEdgeResponseSnapshot } from "@/lib/services/labResponseSnapshotWriter";

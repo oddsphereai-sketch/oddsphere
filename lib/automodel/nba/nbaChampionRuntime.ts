@@ -1,9 +1,10 @@
 export const NBA_MODEL_RELEASE =
-  "nba_professional_unified_2026_12_04_r45_price_aware_total" as const;
+  "nba_professional_unified_2026_12_10_r46_pace_overtime_total" as const;
 export const NBA_PREVIOUS_MODEL_RELEASE =
-  "nba_professional_unified_2026_12_04_r44_conditional_margin" as const;
+  "nba_professional_unified_2026_12_04_r45_price_aware_total" as const;
 /** Exact compatible input-only predecessors; never an arbitrary release search. */
 export const NBA_COMPATIBLE_KNOWLEDGE_MODEL_RELEASES = [NBA_PREVIOUS_MODEL_RELEASE,
+  "nba_professional_unified_2026_12_04_r44_conditional_margin",
   "nba_professional_unified_2026_12_02_r43_reference_strength_feedback",
   "nba_professional_unified_2026_12_01_r42_team_margin_residual",
   "nba_professional_unified_2026_12_01_r41_calibrated_total_feedback",
@@ -15,7 +16,7 @@ export const NBA_COMPATIBLE_KNOWLEDGE_MODEL_RELEASES = [NBA_PREVIOUS_MODEL_RELEA
   "nba_professional_unified_2026_11_04_r35_native_consumer_pairs",
   "nba_professional_unified_2026_11_04_r34_own_book_pressure"] as const;
 export const NBA_MARKET_MARRIAGE_RELEASE =
-  "nba_market_marriage_2026_12_04_r47_price_aware_total" as const;
+  "nba_market_marriage_2026_12_10_r48_pace_overtime_total" as const;
 export const NBA_GRADE_POLICY_RELEASE =
   "nba_grade_policy_2026_11_06_r31_moneyline_wager_price_boundaries" as const;
 export const NBA_PREDICTION_RECORD_RELEASE = NBA_MODEL_RELEASE;

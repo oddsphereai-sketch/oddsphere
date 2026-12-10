@@ -1,0 +1,5 @@
+{
+  "encoding": "canonical-json-sha256-v1",
+  "sha256": "e064ad665dd3ef9b2a4cc9da43147e814f66cb94b039c38896857db38ac81530",
+  "body": "{\"availableBy\":\"2026-12-10T17:31:27Z\",\"candidateHeadHash\":\"7ace08a468da2f57aec712a086067300e5db4d2b57a67ede40066a0c491337cb\",\"family\":\"pace_overtime_price_gaussian\",\"observationVariance\":403.45517099530224,\"qGlobal\":0.19960413080919306,\"release\":\"nba_pace_overtime_total_2026_12_10_r5_source_continuation\",\"sourceHeadHash\":\"271d24565003f89592a1446602edd2c86ee6be199c20b7b5a68215f82ad1598a\",\"trainingDeltaMean\":1.2084168764196594,\"trainingPriceMean\":-0.00018261514419157829}"
+}
