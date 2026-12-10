@@ -14,7 +14,6 @@ import * as evidence from '../lib/playerPropsAi/evidence';
 import * as bindings from '../lib/playerPropsAi/siteBindings';
 import * as publication from '../lib/playerPropsAi/publication';
 import * as sourceContextAudit from '../lib/playerPropsAi/sourceContextAudit';
-import * as sourceContextAuditSlateCodec from '../lib/playerPropsAi/sourceContextAuditSlateCodec';
 import * as authority from '../lib/playerPropsAi/nbaLockAuthority';
 import * as lifecycle from '../lib/services/nba/nbaPlayerPropsLifecycle';
 import * as product from '../lib/services/nba/nbaPlayerPropsProductContract';
@@ -71,7 +70,7 @@ function harness(options:{shiftMs?:number;games?:number;staggered?:boolean;empty
    return{data:{written:true,status:'written',checksum:(args.p_record.payload as {checksum:string}).checksum,server_admitted_at:admitted,server_write_completed_at:tick},error:null};
   }finally{activeWrites--;}
  }};
- const modules:Record<string,unknown>={nbaPlayerPropsPublicationContinuity,nbaPlayerPropsPlayerIdentity,nbaPlayerPropsTeamIdentity,runtimeHealth,completionWindow,sourceContextAudit,sourceContextAuditSlateCodec,
+ const modules:Record<string,unknown>={nbaPlayerPropsPublicationContinuity,nbaPlayerPropsPlayerIdentity,nbaPlayerPropsTeamIdentity,runtimeHealth,completionWindow,sourceContextAudit,
   nbaSourceIdentity,evidence,siteBindings:bindings,publication,nbaPlayerPropsLifecycle:lifecycle,nbaPlayerPropsProductContract:product,
   nbaLockAuthority:{...authority,observeNbaSourceAuthority:authority.testNbaSourceAuthority(()=>tick),captureNbaHandoffBundle:authority.testNbaHandoffCapture(()=>tick)},
   siteConfig:{propsAiSiteConfig:()=>({integrated:true})},espnNbaInjuries:{canonicalNbaAbbreviation:(s:string)=>s,fetchEspnNbaGameInjuries:async(id:string|number)=>options.allOut?{eventId:String(id),teams:new Map([['BOS',[{name:'Synthetic a',status:'out',reported_at:null},{name:'Synthetic b',status:'out',reported_at:null}]],['NYK',[]]])}:null},nbaPlayerPropsSettlementStore:{},

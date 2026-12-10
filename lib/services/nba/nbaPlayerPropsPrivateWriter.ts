@@ -1,10 +1,9 @@
-import {encodePropsSourceAuditSlate} from '../../playerPropsAi/sourceContextAuditSlateCodec';
 import {retainNbaPendingPublication} from './nbaPlayerPropsPublicationContinuity';
 import {resolveNbaPlayerAliases} from './nbaPlayerPropsPlayerIdentity';
 import {currentNbaTeamId} from './nbaPlayerPropsTeamIdentity';
 import {summarizePropsAiRuntimeHealth,propsAiFinalSourceHolds} from '../../playerPropsAi/runtimeHealth';
 import {propsAiTwoPhaseCompletionWindowMs} from "../../playerPropsAi/completionWindow";
-import {buildPropsSourceContextAuditSlate,retainedPropsSourceContextAudits,type PropsSourceContextAudit} from "../../playerPropsAi/sourceContextAudit";
+import {encodePropsSourceAuditSlate,fitPropsSourceAuditSlateSnapshot,buildPropsSourceContextAuditSlate,retainedPropsSourceContextAudits,type PropsSourceContextAudit} from "../../playerPropsAi/sourceContextAudit";
 import {digest} from "../../playerPropsAi/evidence";
 import {reviewPropsForSite,type SiteReviewOutcome} from "../../playerPropsAi/siteRuntime";
 import {liveNbaPacket} from "../../playerPropsAi/liveSources";
@@ -37,6 +36,7 @@ import {
 import {
   mergeNbaPlayerPropsMarketHistory,
   readNbaPlayerPropsMarketHistory,
+  encodeNbaPlayerPropsPrivatePayload,
   readNbaPlayerPropsPrivateSnapshot,
   writeNbaPlayerPropsMarketHistory,
   writeNbaPlayerPropsPrivateSnapshot,
@@ -390,7 +390,7 @@ export async function refreshNbaPlayerPropsPrivateCandidate(args: {
     return{status:health.status,newlyCompletedReviews:health.newlyCompletedReviews,findings:[...health.findings],observedAt:health.observedAt};
   };
   const withSourceAudits=(snapshot:NbaPlayerPropsMemberSnapshot):NbaPlayerPropsMemberSnapshot=>sourceAudits.size||retainedAudits.status==='unavailable'
-    ?{...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:encodePropsSourceAuditSlate({...buildPropsSourceContextAuditSlate([...sourceAudits.values()]),...(retainedAudits.status==='unavailable'&&!sourceAudits.size?{comparisonComplete:false}:{} )}),...(retainedAudits.status==='unavailable'?{sourceContextAuditRetention:'prior_metadata_unavailable' as const}:{} ),...(aiReviewOutcome?{aiReviewRuntime:runtimeTelemetry()}:{} )}}
+    ?fitPropsSourceAuditSlateSnapshot({...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:encodePropsSourceAuditSlate({...buildPropsSourceContextAuditSlate([...sourceAudits.values()]),...(retainedAudits.status==='unavailable'&&!sourceAudits.size?{comparisonComplete:false}:{} )}),...(retainedAudits.status==='unavailable'?{sourceContextAuditRetention:'prior_metadata_unavailable' as const}:{} ),...(aiReviewOutcome?{aiReviewRuntime:runtimeTelemetry()}:{} )}},value=>encodeNbaPlayerPropsPrivatePayload(value,'candidate_snapshot'))
     :aiReviewOutcome?{...snapshot,diagnostics:{...snapshot.diagnostics,aiReviewRuntime:runtimeTelemetry()}}:snapshot;
   // This remains the sole sport-leased writer. Ready games commit through one
   // awaited queue, before unrelated review work can consume the route budget.

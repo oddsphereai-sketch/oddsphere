@@ -102,6 +102,7 @@ export type NbaPlayerPropsMemberSnapshot = Readonly<{
     publicationContinuity?:import('./nbaPlayerPropsPublicationContinuity').NbaPropsPublicationContinuity;
     sourceContextAudits?:StoredPropsSourceAuditSlate;
     sourceContextAuditRetention?:'prior_metadata_unavailable';
+    sourceContextAuditStorage?:'canonical_capacity_unavailable';
     /** Internal process health only; excluded from member transport. */
     aiReviewRuntime?: Readonly<{status:string;newlyCompletedReviews:number;findings:readonly string[];observedAt:string}>;
     inputRows: number;

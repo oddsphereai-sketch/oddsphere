@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {gzipSync} from 'node:zlib';
+import {randomBytes} from 'node:crypto';
 import vm from 'node:vm';
 import ts from 'typescript';
 import {reviewPropsForSite,type reviewPropsForSite as ReviewFunction} from '../lib/playerPropsAi/siteRuntime';
@@ -70,7 +71,8 @@ try{
  // Exercise the actual serialized writer with a >1MB combined synthetic
  // provenance slate. Forecasts use no invented accepted law in this fixture.
  const widePackets=new WeakMap<Harness,GamePacket[]>();
- const wideRun=async(include:boolean)=>{const wide=harness({games:13});wide.setTick(at);widePackets.set(wide,[]);
+ const nearCapPadding=randomBytes(1_600_000).toString('hex');
+ const wideRun=async(include:boolean,nearCap=false)=>{const wide=harness({games:13,...(nearCap?{previous:(snapshot:Snapshot)=>({...snapshot,decisions:snapshot.decisions.map((row,i)=>i?row:{...row,lockedAt:'2026-11-10T21:00:00Z',role:[nearCapPadding]})})}:{})});wide.setTick(at);widePackets.set(wide,[]);
   await wide.run(async args=>{for(const original of wide.packets){const p=structuredClone(original),r=wide.review(original);
    for(const actor of p.players)for(let i=0;i<90;i++)actor.evidence.push({id:`${p.gameId}:${actor.id}:wide:${i}`,kind:'matchup',source:'synthetic transport fixture',availableAt:p.cutoff,value:{sequence:i}});
    const prior=archive(p,r);for(const actor of p.players)for(const e of actor.evidence)if(e.kind==='matchup')e.value={sequence:'changed'};widePackets.get(wide)!.push(p);
@@ -85,6 +87,14 @@ try{
  wide.setTick('2026-11-10T22:25:00Z');await wide.run(async args=>{for(const p of widePackets.get(wide)!)await args.onSourceReady?.(p,null,'2026-11-10T22:25:00Z',true);return result;});
  assert.deepEqual((await wide.read()).diagnostics.sourceContextAudits,wideStored,'A successful same-context following writer preserves the entire original large-slate audit without re-dating it');
  await assert.rejects(wide.run(async()=>result),/publication authority unavailable/);assert.deepEqual((await wide.read()).diagnostics.sourceContextAudits,wideStored,'Following no-callback refresh keeps all original large-slate source bytes and clocks');
+ // The real writer/store must also compose audit capacity with the separate
+ // whole-canonical2MB gzip bound, preserving a near-cap existing locked row.
+ const nearPlain=await wideRun(false,true),nearAudited=await wideRun(true,true),nearSnapshot=await nearAudited.read();
+ assert.equal(nearSnapshot.diagnostics.sourceContextAuditStorage,'canonical_capacity_unavailable');
+ assert.equal(decoded(nearSnapshot.diagnostics.sourceContextAudits).status,'overflow');
+ assert.deepEqual(nearSnapshot.decisions,(await nearPlain.read()).decisions,'Audit capacity cannot drop, demote or alter any forecast or old lock');
+ assert.deepEqual(nearSnapshot.decisions.find(row=>row.lockedAt),nearAudited.previous.decisions.find(row=>row.lockedAt));
+ assert.equal(nearAudited.counts().writes,nearPlain.counts().writes,'No retry/new write is added by capacity isolation');
  // Withhold a changed actor's accepted review; its actual new source hashes
  // remain durable even though that actor receives no AI publication.
  const h=harness();h.setTick(at);const p=h.packets[0],r=archive(p,h.review(p)),changed=structuredClone(p);changed.players[0].evidence.push({id:'new-own-out',kind:'availability',source:'synthetic current source',availableAt:at,value:{canonicalGameId:p.gameId,scheduledStart:p.start,context:{away:{team:'BOS',known:true,players:[{name:p.players[0].name,status:'out',reportedAt:at}]},home:{team:'NYK',known:true,players:[]}}}});changed.cutoff=at;

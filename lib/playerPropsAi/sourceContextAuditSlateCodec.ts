@@ -45,3 +45,23 @@ export function decodePropsSourceAuditSlate(value:unknown):unknown{
  if(raw.length!==e.bytes||hash(raw)!==e.sha256||!Buffer.from(raw.toString('utf8')).equals(raw))throw Error('audit_slate_integrity');
  return JSON.parse(raw.toString('utf8'));
 }
+
+/** Compose audit capacity with the unchanged authoritative canonical codec.
+ * Every forecast/game/lock remains literal. Only prospective private audit
+ * fields may become unavailable; unrelated or baseline failures still throw. */
+export function fitPropsSourceAuditSlateSnapshot<T extends {diagnostics:{sourceContextAudits?:StoredPropsSourceAuditSlate;sourceContextAuditRetention?:unknown;sourceContextAuditStorage?:unknown}}>(snapshot:T,check:(candidate:T)=>unknown):T{
+ const diagnosticsWithoutStaleStorage={...snapshot.diagnostics};delete diagnosticsWithoutStaleStorage.sourceContextAuditStorage;
+ snapshot={...snapshot,diagnostics:diagnosticsWithoutStaleStorage};
+ const capacity=(error:unknown)=>error instanceof Error&&/^NBA props private payload (JSON|gzip) limit exceeded\.$/.test(error.message);
+ try{check(snapshot);return snapshot;}catch(error){if(!capacity(error)||snapshot.diagnostics.sourceContextAudits===undefined)throw error;}
+ const stored=snapshot.diagnostics.sourceContextAudits!;
+ const slate=decodePropsSourceAuditSlate(stored) as Slate;
+ const fallback={...snapshot,diagnostics:{...snapshot.diagnostics,sourceContextAudits:overflow(slate),sourceContextAuditStorage:'canonical_capacity_unavailable'}} as T;
+ try{check(fallback);return fallback;}catch(error){if(!capacity(error))throw error;}
+ // At the exact envelope boundary even an overflow marker may not fit. Do not
+ // remove a forecast or enlarge the canonical limit to make room for metadata.
+ const diagnostics={...snapshot.diagnostics};delete diagnostics.sourceContextAudits;delete diagnostics.sourceContextAuditRetention;delete diagnostics.sourceContextAuditStorage;
+ const baseline={...snapshot,diagnostics} as T;check(baseline);
+ console.warn('NBA private source audit unavailable: canonical_capacity_unavailable; forecast payload preserved');
+ return baseline;
+}
