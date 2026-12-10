@@ -1,6 +1,7 @@
 /** Prospective source provenance only. No I/O, forecast decision, source repair,
  * legacy wire/law parsing, or mutation of the supplied packet/review/locks. */
 import {gunzipSync} from 'node:zlib';
+import {decodePropsSourceAuditSlate,PROPS_SOURCE_AUDIT_SLATE_LIMITS} from './sourceContextAuditSlateCodec';
 import {digest,instant,etDate,validatePacket} from './evidence';
 import type {Evidence,GamePacket,Player} from './evidenceContract';
 import type {AcceptedGameReview} from './reviewer';
@@ -155,7 +156,7 @@ export function buildPropsSourceContextAudit(args:{packet:GamePacket;review:Acce
  * presenting the retained subset as the entire slate. Stored locks are external. */
 export function buildPropsSourceContextAuditSlate(audits:readonly PropsSourceContextAudit[]){
  const overflow=audits.length>PROPS_SOURCE_CONTEXT_AUDIT_LIMITS.games||audits.reduce((n,a)=>n+a.counts.actors,0)>PROPS_SOURCE_CONTEXT_AUDIT_LIMITS.actors
-  ||Buffer.byteLength(JSON.stringify(audits))>PROPS_SOURCE_CONTEXT_AUDIT_LIMITS.outputBytes;
+  ||Buffer.byteLength(JSON.stringify(audits))>PROPS_SOURCE_AUDIT_SLATE_LIMITS.rawBytes-1024;
  return{release:PROPS_SOURCE_CONTEXT_AUDIT_RELEASE,status:overflow?'overflow' as const:'complete' as const,gameCount:audits.length,comparisonComplete:!overflow&&audits.every(a=>a.status==='complete'&&a.comparisonComplete),collectorCoverageAttested:false as const,audits:overflow?[]:[...audits]};
 }
 
@@ -165,8 +166,7 @@ export function retainedPropsSourceContextAudits(value:unknown,args:{slateDate:s
  if(value===undefined)return{status:'absent',audits:[]};
  const unavailable=()=>({status:'unavailable' as const,audits:[]});
  try{
-  if(!value||typeof value!=='object'||Buffer.byteLength(JSON.stringify(value))>PROPS_SOURCE_CONTEXT_AUDIT_LIMITS.outputBytes)return unavailable();
-  const slate=value as ReturnType<typeof buildPropsSourceContextAuditSlate>;
+  const slate=decodePropsSourceAuditSlate(value) as ReturnType<typeof buildPropsSourceContextAuditSlate>;
   const exact=(v:unknown,keys:string)=>Boolean(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join('|')===keys.split(' ').sort().join('|'));
   if(!exact(slate,'release status gameCount comparisonComplete collectorCoverageAttested audits')||slate.release!==PROPS_SOURCE_CONTEXT_AUDIT_RELEASE||slate.status!=='complete'||slate.collectorCoverageAttested!==false||!Array.isArray(slate.audits)
    ||slate.gameCount!==slate.audits.length||slate.gameCount>PROPS_SOURCE_CONTEXT_AUDIT_LIMITS.games
@@ -177,6 +177,7 @@ export function retainedPropsSourceContextAudits(value:unknown,args:{slateDate:s
   const hashesValid=(v:unknown):boolean=>v===null||typeof v!=='object'||Object.entries(v).every(([k,x])=>k==='hash'||k.endsWith('Hash')||k==='inputHash'||k==='archiveDigest'?x===null||hash(x):hashesValid(x));
   const ids=new Set<string>();let actors=0;
   for(const a of slate.audits){
+   if(Buffer.byteLength(JSON.stringify(a))>PROPS_SOURCE_CONTEXT_AUDIT_LIMITS.outputBytes)return unavailable();
    const game=args.games.find(g=>g.gameId===a.gameId);
    if(!exact(a,'release status reason comparisonComplete collectorCoverageAttested forecastDecision gameId packetGameId sport start lock cutoff observedAt currentPacketHash sourceInputRelease sourceOfferSetStatus executionSet review counts actors')
     ||!exact(a.executionSet,'provided rows hash')||typeof a.executionSet.provided!=='boolean'||!count(a.executionSet.rows)

@@ -55,6 +55,10 @@ assert.deepEqual(Object.keys(member.diagnostics).sort(), [
 assert(!JSON.stringify(member).includes("PRIVATE_"));
 assert(JSON.stringify(member).length < before.length - 1000000, "Private megabyte metadata never contributes to member transport");
 
+const encodedPrivate={...privateSnapshot,diagnostics:{...privateSnapshot.diagnostics,sourceContextAudits:{transportRelease:'player_props_source_audit_slate_2026_12_10_r2_lossless' as const,encoding:'gzip-base64' as const,bytes:1000001,sha256:'a'.repeat(64),data:'PRIVATE_ENCODED_SOURCE_SENTINEL'}}};
+assert.deepEqual(build(encodedPrivate),member,'Compressed private audit metadata is also excluded from every member field');
+assert(!JSON.stringify(build(encodedPrivate)).includes('PRIVATE_ENCODED_SOURCE_SENTINEL'));
+
 const Dashboard = () => null, Frame = () => null, Pills = () => null;
 type Element = { type?: unknown; props?: Record<string, unknown> };
 function findDashboard(value: unknown): Element | null {
