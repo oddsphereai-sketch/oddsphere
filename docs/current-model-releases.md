@@ -1,3 +1,32 @@
+## December 10 NBA split-source integrity R47
+
+Prospective model/record `nba_professional_unified_2026_12_10_r47_split_source_integrity`,
+marriage `nba_market_marriage_2026_12_10_r49_split_source_integrity`, consequence
+`nba_market_consequence_2026_12_10_r8_native_split_freshness`.
+R8 checks a known split report's native as-of time as well as capture age under
+the existing 120-minute model window. Re-fetching old Circa data cannot refresh
+its pressure/grade authority. The existing one-percentage-point split-pair
+rounding tolerance includes a floating epsilon; genuine 63/38 or 61/38 pairs
+remain eligible, while larger inconsistencies remain rejected.
+
+Preserve all numerical equations and coefficients, Total R5 and its exact
+R46-listed head/source/bootstrap/checkpoint, Margin R2/conditional Spread R1,
+grade R31 thresholds, prices/stakes, public-split display-only policy, source
+budgets/cadence and the sole `prediction_pipeline:nba` writer. This source
+integrity repair does not claim better Total point accuracy or force Overs.
+An old last-change timestamp on a freshly observed unchanged quote remains
+valid held-price evidence; split report age is a different clock.
+Exact R7/R6 knowledge anchors and the R43 independent-input epoch remain
+compatible. Prior locked DTOs, grades, evidence and member cards retain literal
+precedence; never apply R8 freshness or rounding semantics retroactively.
+
+Require paired genuine-fresh demotion/stale-suppression removal tests in both
+directions and all three markets, original-source/actual-price grade replay,
+zero numerical/price/coverage impact, writer immutability and locked-reader
+precedence, full model/focused/type/lint/build/realPG, fresh-main protected PR,
+and ordinary deployed reader/lease/source/lock proof before a live claim.
+See [audit](model-audits/2026-12-10-nba-market-source-integrity.md).
+
 ## December10 NBA regulation pace and overtime Total R46
 
 Prospective model/record `nba_professional_unified_2026_12_10_r46_pace_overtime_total`,

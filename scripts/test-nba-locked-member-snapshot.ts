@@ -263,6 +263,32 @@ assert.throws(() => applyNbaLockedMemberSnapshotPrecedence({
 
 console.log("NBA locked member snapshot precedence tests passed");
 
+// R47 corrects future split pressure. An old locked interpretation, including
+// its now-expired native report and rounded-pair diagnostic, remains literal.
+for (const release of ["nba_market_consequence_2026_11_04_r7_own_book_pressure", "nba_market_consequence_2026_11_02_r6_off_contract_static_coordinate"]) {
+  const legacy = structuredClone(locked);
+  legacy.grounding_audit = { release: "legacy_original", market_reader_consequence: {
+    release, pressure: [{ source: "circa", market: "total", side: "over", reaction: "held",
+      sourceObservedAt: "2026-10-20T10:00:00Z", capturedAt: "2026-10-20T21:59:00Z" }],
+    reasons: ["owls|circa|total:conflicting_split_pair"],
+  } };
+  const member = structuredClone(lockedMemberGame);
+  member.markets.moneyline!.whyLine = "Literal original pressure interpretation.";
+  const originalDto = JSON.stringify(legacy), originalMember = JSON.stringify(member);
+  const originalCapture = buildNbaLockedMemberCapture({ gameDto: legacy, memberGame: member });
+  assert.equal(JSON.stringify(legacy), originalDto, "writer cannot mutate legacy pressure");
+  assert.equal(JSON.stringify(member), originalMember, "writer cannot regrade a legacy member record");
+  const originalRows = rows.map(row => ({ ...row, snapshot_json: originalCapture }));
+  const bytes = JSON.stringify(originalRows);
+  const restoredPressure = applyNbaLockedMemberSnapshotPrecedence({ games: [dynamic], dbIdByExternalId: map, rows: originalRows });
+  assert.deepEqual(restoredPressure.games[0].grounding_audit, legacy.grounding_audit,
+    "corrected source semantics cannot reinterpret an old locked payload");
+  const originalResponse = adaptNbaToDailyEdgeResponse({ games: restoredPressure.games } as NbaDailyEdgeDto,
+    { lockedMemberGamesByExternalId: restoredPressure.memberGamesByExternalId });
+  assert.equal(originalResponse.games[0].markets.moneyline?.whyLine, member.markets.moneyline?.whyLine);
+  assert.equal(JSON.stringify(originalRows), bytes, "reader must preserve every stored legacy byte");
+}
+
 
 for (const observedAt of [null, "2026-10-20T17:44:03.791Z"]) {
   const storedMember = structuredClone(lockedMemberGame);
