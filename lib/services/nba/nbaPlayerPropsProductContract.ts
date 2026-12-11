@@ -1,7 +1,7 @@
 import type { NbaPlayerPropMarket, NbaPlayerPropSide } from "./nbaPlayerPropsContract";
 import type { NbaPlayerPropsReaderMetric } from "./nbaPlayerPropsReaderContract";
 import type {PropsAiMemberEvidence} from "../../playerPropsAi/publicationContract";
-import type {buildPropsSourceContextAuditSlate} from "../../playerPropsAi/sourceContextAudit";
+import type {StoredPropsSourceAuditSlate} from "../../playerPropsAi/sourceContextAuditSlateCodec";
 
 export const NBA_PLAYER_PROPS_PRODUCT_CANDIDATE_RELEASE =
   "nba_player_props_product_candidate_2026_10_23_r8_canonical_coverage" as const;
@@ -100,8 +100,9 @@ export type NbaPlayerPropsMemberSnapshot = Readonly<{
   diagnostics: Readonly<{
     /** Future private source provenance only; stored decision/lock payloads stay exact. */
     publicationContinuity?:import('./nbaPlayerPropsPublicationContinuity').NbaPropsPublicationContinuity;
-    sourceContextAudits?:ReturnType<typeof buildPropsSourceContextAuditSlate>;
+    sourceContextAudits?:StoredPropsSourceAuditSlate;
     sourceContextAuditRetention?:'prior_metadata_unavailable';
+    sourceContextAuditStorage?:'canonical_capacity_unavailable';
     /** Internal process health only; excluded from member transport. */
     aiReviewRuntime?: Readonly<{status:string;newlyCompletedReviews:number;findings:readonly string[];observedAt:string}>;
     inputRows: number;
