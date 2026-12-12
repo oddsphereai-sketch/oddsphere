@@ -1,0 +1,710 @@
+{
+  "capturedAt": "2026-12-12T16:58:31.114Z",
+  "primaryGame": {
+    "id": 457506,
+    "date": "2026-12-12T20:00:00.000Z",
+    "season": 2026,
+    "week": 15,
+    "status": "pre",
+    "status_state": "scheduled",
+    "period": 0,
+    "time": "0:00",
+    "home_team": {
+      "id": 18,
+      "conference": 2,
+      "college": "Army",
+      "name": "Black Knights",
+      "full_name": "Army Black Knights",
+      "abbreviation": "ARMY"
+    },
+    "visitor_team": {
+      "id": 23,
+      "conference": 2,
+      "college": "Navy",
+      "name": "Midshipmen",
+      "full_name": "Navy Midshipmen",
+      "abbreviation": "NAVY"
+    },
+    "home_score_q1": null,
+    "home_score_q2": null,
+    "home_score_q3": null,
+    "home_score_q4": null,
+    "home_score_ot": null,
+    "away_score_q1": null,
+    "away_score_q2": null,
+    "away_score_q3": null,
+    "away_score_q4": null,
+    "away_score_ot": null,
+    "home_score": 0,
+    "away_score": 0
+  },
+  "primaryBooks": [
+    {
+      "id": 367750696,
+      "game_id": 457506,
+      "vendor": "fanduel",
+      "deeplinks": {
+        "event": {
+          "url": "https://sportsbook.fanduel.com/football/ncaa-football-games/navy-%40-army-36375808",
+          "url_template": null
+        },
+        "selections": {
+          "spread_home": {
+            "url": "https://sportsbook.fanduel.com/addToBetslip?marketId=42.629550201&selectionId=662039",
+            "url_template": null
+          },
+          "spread_away": {
+            "url": "https://sportsbook.fanduel.com/addToBetslip?marketId=42.629550201&selectionId=1004069",
+            "url_template": null
+          },
+          "moneyline_home": {
+            "url": "https://sportsbook.fanduel.com/addToBetslip?marketId=42.629550200&selectionId=662039",
+            "url_template": null
+          },
+          "moneyline_away": {
+            "url": "https://sportsbook.fanduel.com/addToBetslip?marketId=42.629550200&selectionId=1004069",
+            "url_template": null
+          },
+          "total_over": {
+            "url": "https://sportsbook.fanduel.com/addToBetslip?marketId=42.629550202&selectionId=7017916",
+            "url_template": null
+          },
+          "total_under": {
+            "url": "https://sportsbook.fanduel.com/addToBetslip?marketId=42.629550202&selectionId=7017917",
+            "url_template": null
+          }
+        }
+      },
+      "spread_home_value": "-2.5",
+      "spread_home_odds": -124,
+      "spread_away_value": "2.5",
+      "spread_away_odds": 104,
+      "moneyline_home_odds": -160,
+      "moneyline_away_odds": 132,
+      "total_value": "38.5",
+      "total_over_odds": -120,
+      "total_under_odds": 100,
+      "updated_at": "2026-12-12T16:57:02.764Z"
+    },
+    {
+      "id": 368115674,
+      "game_id": 457506,
+      "vendor": "draftkings",
+      "deeplinks": {
+        "event": {
+          "url": "https://sportsbook.draftkings.com/event/34226190",
+          "url_template": null
+        },
+        "selections": {
+          "spread_home": {
+            "url": "https://sportsbook.draftkings.com/?outcomes=0HC84998627N300_1",
+            "url_template": null
+          },
+          "spread_away": {
+            "url": "https://sportsbook.draftkings.com/?outcomes=0HC84998627P300_3",
+            "url_template": null
+          },
+          "moneyline_home": {
+            "url": "https://sportsbook.draftkings.com/?outcomes=0ML84998627_1",
+            "url_template": null
+          },
+          "moneyline_away": {
+            "url": "https://sportsbook.draftkings.com/?outcomes=0ML84998627_3",
+            "url_template": null
+          },
+          "total_over": {
+            "url": "https://sportsbook.draftkings.com/?outcomes=0OU84998627O3850_1",
+            "url_template": null
+          },
+          "total_under": {
+            "url": "https://sportsbook.draftkings.com/?outcomes=0OU84998627U3850_3",
+            "url_template": null
+          }
+        }
+      },
+      "spread_home_value": "-3",
+      "spread_home_odds": -105,
+      "spread_away_value": "3",
+      "spread_away_odds": -115,
+      "moneyline_home_odds": -162,
+      "moneyline_away_odds": 136,
+      "total_value": "38.5",
+      "total_over_odds": -108,
+      "total_under_odds": -112,
+      "updated_at": "2026-12-12T16:57:02.764Z"
+    },
+    {
+      "id": 368342969,
+      "game_id": 457506,
+      "vendor": "betrivers",
+      "deeplinks": {
+        "event": {
+          "url": null,
+          "url_template": "https://{state}.betrivers.com/?page=sportsbook#event/1027397754"
+        },
+        "selections": {
+          "spread_home": {
+            "url": null,
+            "url_template": "https://{state}.betrivers.com/?page=sportsbook#event/1027397754?coupon={pickType}|4436788715|{wagerAmount}"
+          },
+          "spread_away": {
+            "url": null,
+            "url_template": "https://{state}.betrivers.com/?page=sportsbook#event/1027397754?coupon={pickType}|4436788714|{wagerAmount}"
+          },
+          "moneyline_home": {
+            "url": null,
+            "url_template": "https://{state}.betrivers.com/?page=sportsbook#event/1027397754?coupon={pickType}|4436823306|{wagerAmount}"
+          },
+          "moneyline_away": {
+            "url": null,
+            "url_template": "https://{state}.betrivers.com/?page=sportsbook#event/1027397754?coupon={pickType}|4436823305|{wagerAmount}"
+          },
+          "total_over": {
+            "url": null,
+            "url_template": "https://{state}.betrivers.com/?page=sportsbook#event/1027397754?coupon={pickType}|4436823304|{wagerAmount}"
+          },
+          "total_under": {
+            "url": null,
+            "url_template": "https://{state}.betrivers.com/?page=sportsbook#event/1027397754?coupon={pickType}|4436823303|{wagerAmount}"
+          }
+        }
+      },
+      "spread_home_value": "-3",
+      "spread_home_odds": -112,
+      "spread_away_value": "3",
+      "spread_away_odds": -112,
+      "moneyline_home_odds": -157,
+      "moneyline_away_odds": 125,
+      "total_value": "39.5",
+      "total_over_odds": -109,
+      "total_under_odds": -114,
+      "updated_at": "2026-12-12T16:57:02.764Z"
+    },
+    {
+      "id": 368765702,
+      "game_id": 457506,
+      "vendor": "caesars",
+      "deeplinks": {
+        "event": {
+          "url": "https://sportsbook.caesars.com/sport/americanfootball/event/a8b37b92-2a51-4d98-938c-151c0b076f20",
+          "url_template": null
+        },
+        "selections": {
+          "spread_home": {
+            "url": "https://sportsbook.caesars.com/?selectionIds=b1d01a47-b341-36d8-9cfa-2a9817c32894&dl=betslip",
+            "url_template": null
+          },
+          "spread_away": {
+            "url": "https://sportsbook.caesars.com/?selectionIds=019affb9-2bf6-3273-b567-ad970db173c0&dl=betslip",
+            "url_template": null
+          },
+          "moneyline_home": {
+            "url": "https://sportsbook.caesars.com/?selectionIds=5f57c6aa-537f-3e52-95ad-e9e36d728efe&dl=betslip",
+            "url_template": null
+          },
+          "moneyline_away": {
+            "url": "https://sportsbook.caesars.com/?selectionIds=6c10e1ea-f2ee-31a9-a1d1-70ec643e9444&dl=betslip",
+            "url_template": null
+          },
+          "total_over": {
+            "url": "https://sportsbook.caesars.com/?selectionIds=db354dba-750b-3d97-ae6c-ff59017ec951&dl=betslip",
+            "url_template": null
+          },
+          "total_under": {
+            "url": "https://sportsbook.caesars.com/?selectionIds=6ffbde31-786a-331d-a288-d94399919de8&dl=betslip",
+            "url_template": null
+          }
+        }
+      },
+      "spread_home_value": "-3",
+      "spread_home_odds": -106,
+      "spread_away_value": "3",
+      "spread_away_odds": -115,
+      "moneyline_home_odds": -154,
+      "moneyline_away_odds": 130,
+      "total_value": "39.5",
+      "total_over_odds": -110,
+      "total_under_odds": -109,
+      "updated_at": "2026-12-12T16:57:02.764Z"
+    },
+    {
+      "id": 372968773,
+      "game_id": 457506,
+      "vendor": "fanatics",
+      "deeplinks": null,
+      "spread_home_value": "-3",
+      "spread_home_odds": -105,
+      "spread_away_value": "3",
+      "spread_away_odds": -115,
+      "moneyline_home_odds": -155,
+      "moneyline_away_odds": 130,
+      "total_value": "39.5",
+      "total_over_odds": -110,
+      "total_under_odds": -110,
+      "updated_at": "2026-12-12T16:57:02.764Z"
+    },
+    {
+      "id": 378981046,
+      "game_id": 457506,
+      "vendor": "betmgm",
+      "deeplinks": {
+        "event": {
+          "url": null,
+          "url_template": "https://sports.{state}.betmgm.com/en/sports/events/navy-@-army-6%3A51526"
+        },
+        "selections": {
+          "spread_home": {
+            "url": null,
+            "url_template": "https://sports.{state}.betmgm.com/en/sports?options=6:51526-4942165-8324618&type=Single"
+          },
+          "spread_away": {
+            "url": null,
+            "url_template": "https://sports.{state}.betmgm.com/en/sports?options=6:51526-4942165-8324619&type=Single"
+          },
+          "moneyline_home": {
+            "url": null,
+            "url_template": "https://sports.{state}.betmgm.com/en/sports?options=6:51526-4789278-7994396&type=Single"
+          },
+          "moneyline_away": {
+            "url": null,
+            "url_template": "https://sports.{state}.betmgm.com/en/sports?options=6:51526-4789278-7994397&type=Single"
+          },
+          "total_over": {
+            "url": null,
+            "url_template": "https://sports.{state}.betmgm.com/en/sports?options=6:51526-4880018-8188364&type=Single"
+          },
+          "total_under": {
+            "url": null,
+            "url_template": "https://sports.{state}.betmgm.com/en/sports?options=6:51526-4880018-8188365&type=Single"
+          }
+        }
+      },
+      "spread_home_value": "-3",
+      "spread_home_odds": -108,
+      "spread_away_value": "3",
+      "spread_away_odds": -110,
+      "moneyline_home_odds": -155,
+      "moneyline_away_odds": 130,
+      "total_value": "39.5",
+      "total_over_odds": -105,
+      "total_under_odds": -112,
+      "updated_at": "2026-12-12T16:57:02.764Z"
+    }
+  ],
+  "namedOwlsDraftKings": {
+    "id": "1641837584",
+    "sport_key": "americanfootball_ncaaf",
+    "sport_title": "NCAAF",
+    "commence_time": "2026-12-12T20:00:00Z",
+    "home_team": "Army Black Knights",
+    "away_team": "Navy Midshipmen",
+    "bookmakers": [
+      {
+        "key": "draftkings",
+        "title": "DraftKings",
+        "last_update": "2026-12-12T14:04:04.113Z",
+        "markets": [
+          {
+            "key": "h2h",
+            "last_update": "2026-12-12T14:04:04.113Z",
+            "outcomes": [
+              {
+                "name": "Army Black Knights",
+                "price": 124,
+                "marketId": "1_84998627",
+                "selectionId": "0ML84998627_3",
+                "deepLink": "https://sportsbook.draftkings.com/event/34226190?outcomes=0ML84998627_3"
+              },
+              {
+                "name": "Navy Midshipmen",
+                "price": -148,
+                "marketId": "1_84998627",
+                "selectionId": "0ML84998627_1",
+                "deepLink": "https://sportsbook.draftkings.com/event/34226190?outcomes=0ML84998627_1"
+              }
+            ]
+          },
+          {
+            "key": "spreads",
+            "last_update": "2026-12-12T14:04:04.113Z",
+            "outcomes": [
+              {
+                "name": "Army Black Knights",
+                "price": -102,
+                "point": 2.5,
+                "marketId": "2_84998627",
+                "selectionId": "0HC84998627P250_3",
+                "deepLink": "https://sportsbook.draftkings.com/event/34226190?outcomes=0HC84998627P250_3"
+              },
+              {
+                "name": "Navy Midshipmen",
+                "price": -118,
+                "point": -2.5,
+                "marketId": "2_84998627",
+                "selectionId": "0HC84998627N250_1",
+                "deepLink": "https://sportsbook.draftkings.com/event/34226190?outcomes=0HC84998627N250_1"
+              }
+            ]
+          },
+          {
+            "key": "totals",
+            "last_update": "2026-12-12T14:04:04.113Z",
+            "outcomes": [
+              {
+                "name": "Over",
+                "price": -112,
+                "point": 37.5,
+                "marketId": "3_84998627",
+                "selectionId": "0OU84998627O3750_1",
+                "deepLink": "https://sportsbook.draftkings.com/event/34226190?outcomes=0OU84998627O3750_1"
+              },
+              {
+                "name": "Under",
+                "price": -108,
+                "point": 37.5,
+                "marketId": "3_84998627",
+                "selectionId": "0OU84998627U3750_3",
+                "deepLink": "https://sportsbook.draftkings.com/event/34226190?outcomes=0OU84998627U3750_3"
+              }
+            ]
+          }
+        ],
+        "event_link": "https://sportsbook.draftkings.com/event/34226190"
+      }
+    ],
+    "sport": "ncaaf",
+    "status": "scheduled",
+    "league": "NCAA",
+    "eventId": "ncaaf:Navy Midshipmen@Army Black Knights-20261212",
+    "home_team_id": "army-black-knights",
+    "away_team_id": "navy-midshipmen"
+  },
+  "espnEvent": {
+    "id": "401862844",
+    "date": "2026-12-12T20:00Z",
+    "competitions": [
+      {
+        "id": "401862844",
+        "date": "2026-12-12T20:00Z",
+        "competitors": [
+          {
+            "homeAway": "home",
+            "team": {
+              "id": "349",
+              "abbreviation": "ARMY",
+              "displayName": "Army Black Knights"
+            }
+          },
+          {
+            "homeAway": "away",
+            "team": {
+              "id": "2426",
+              "abbreviation": "NAVY",
+              "displayName": "Navy Midshipmen"
+            }
+          }
+        ],
+        "odds": [
+          {
+            "provider": {
+              "id": "100",
+              "name": "Draft Kings",
+              "priority": 1,
+              "logos": [
+                {
+                  "href": "https://a.espncdn.com/i/betting/Draftkings_Light.svg",
+                  "rel": [
+                    "light"
+                  ]
+                },
+                {
+                  "href": "https://a.espncdn.com/i/betting/Draftkings_Dark.svg",
+                  "rel": [
+                    "dark"
+                  ]
+                }
+              ],
+              "displayName": "Draft Kings"
+            },
+            "details": "NAVY -3",
+            "overUnder": 38.5,
+            "spread": 3,
+            "awayTeamOdds": {
+              "favorite": true,
+              "underdog": false,
+              "team": {
+                "id": "2426",
+                "uid": "s:20~l:23~t:2426",
+                "abbreviation": "NAVY",
+                "name": "Midshipmen",
+                "displayName": "Navy Midshipmen",
+                "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/2426.png"
+              },
+              "favoriteAtOpen": true
+            },
+            "homeTeamOdds": {
+              "favorite": false,
+              "underdog": true,
+              "team": {
+                "id": "349",
+                "uid": "s:20~l:23~t:349",
+                "abbreviation": "ARMY",
+                "name": "Black Knights",
+                "displayName": "Army Black Knights",
+                "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/349.png"
+              },
+              "favoriteAtOpen": false
+            },
+            "moneyline": {
+              "displayName": "Moneyline",
+              "shortDisplayName": "ML",
+              "home": {
+                "close": {
+                  "odds": "+130",
+                  "link": {
+                    "language": "en-US",
+                    "rel": [
+                      "home",
+                      "desktop",
+                      "bets",
+                      "draft-kings"
+                    ],
+                    "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F34226190%3Foutcomes%3D0ML84998627_3",
+                    "text": "Home Bet",
+                    "shortText": "Home Bet",
+                    "isExternal": true,
+                    "isPremium": false,
+                    "tracking": {
+                      "campaign": "betting-integrations",
+                      "tags": {
+                        "league": "college-football",
+                        "sport": "football",
+                        "gameId": 401862844,
+                        "betSide": "home",
+                        "betType": "straight"
+                      }
+                    }
+                  }
+                },
+                "open": {
+                  "odds": "+120"
+                }
+              },
+              "away": {
+                "close": {
+                  "odds": "-155",
+                  "link": {
+                    "language": "en-US",
+                    "rel": [
+                      "away",
+                      "desktop",
+                      "bets",
+                      "draft-kings"
+                    ],
+                    "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F34226190%3Foutcomes%3D0ML84998627_1",
+                    "text": "Away Bet",
+                    "shortText": "Away Bet",
+                    "isExternal": true,
+                    "isPremium": false,
+                    "tracking": {
+                      "campaign": "betting-integrations",
+                      "tags": {
+                        "league": "college-football",
+                        "sport": "football",
+                        "gameId": 401862844,
+                        "betSide": "away",
+                        "betType": "straight"
+                      }
+                    }
+                  }
+                },
+                "open": {
+                  "odds": "-142"
+                }
+              }
+            },
+            "pointSpread": {
+              "displayName": "Spread",
+              "shortDisplayName": "Spread",
+              "home": {
+                "close": {
+                  "line": "+3",
+                  "odds": "-115",
+                  "link": {
+                    "language": "en-US",
+                    "rel": [
+                      "homeSpread",
+                      "desktop",
+                      "bets"
+                    ],
+                    "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F34226190%3Foutcomes%3D0HC84998627P300_3",
+                    "text": "Home Point Spread",
+                    "shortText": "Home Point Spread",
+                    "isExternal": true,
+                    "isPremium": false,
+                    "tracking": {
+                      "campaign": "betting-integrations",
+                      "tags": {
+                        "league": "college-football",
+                        "sport": "football",
+                        "gameId": 401862844,
+                        "betSide": "none",
+                        "betType": "straight",
+                        "betDetails": "Spread:ARMY+3"
+                      }
+                    }
+                  }
+                },
+                "open": {
+                  "line": "+2.5",
+                  "odds": "-110"
+                }
+              },
+              "away": {
+                "close": {
+                  "line": "-3",
+                  "odds": "-105",
+                  "link": {
+                    "language": "en-US",
+                    "rel": [
+                      "awaySpread",
+                      "desktop",
+                      "bets"
+                    ],
+                    "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F34226190%3Foutcomes%3D0HC84998627N300_1",
+                    "text": "Away Point Spread",
+                    "shortText": "Away Point Spread",
+                    "isExternal": true,
+                    "isPremium": false,
+                    "tracking": {
+                      "campaign": "betting-integrations",
+                      "tags": {
+                        "league": "college-football",
+                        "sport": "football",
+                        "gameId": 401862844,
+                        "betSide": "none",
+                        "betType": "straight",
+                        "betDetails": "Spread:NAVY-3"
+                      }
+                    }
+                  }
+                },
+                "open": {
+                  "line": "-2.5",
+                  "odds": "-110"
+                }
+              }
+            },
+            "total": {
+              "displayName": "Total",
+              "shortDisplayName": "Total",
+              "over": {
+                "close": {
+                  "line": "o38.5",
+                  "odds": "-108",
+                  "link": {
+                    "language": "en-US",
+                    "rel": [
+                      "over",
+                      "desktop",
+                      "bets"
+                    ],
+                    "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F34226190%3Foutcomes%3D0OU84998627O3850_1",
+                    "text": "Over Odds",
+                    "shortText": "Over Odds",
+                    "isExternal": true,
+                    "isPremium": false,
+                    "tracking": {
+                      "campaign": "betting-integrations",
+                      "tags": {
+                        "league": "college-football",
+                        "sport": "football",
+                        "gameId": 401862844,
+                        "betSide": "over",
+                        "betType": "straight",
+                        "betDetails": "Over:38.5"
+                      }
+                    }
+                  }
+                },
+                "open": {
+                  "line": "o37.5",
+                  "odds": "-115"
+                }
+              },
+              "under": {
+                "close": {
+                  "line": "u38.5",
+                  "odds": "-112",
+                  "link": {
+                    "language": "en-US",
+                    "rel": [
+                      "under",
+                      "desktop",
+                      "bets"
+                    ],
+                    "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F34226190%3Foutcomes%3D0OU84998627U3850_3",
+                    "text": "Under Odds",
+                    "shortText": "Under Odds",
+                    "isExternal": true,
+                    "isPremium": false,
+                    "tracking": {
+                      "campaign": "betting-integrations",
+                      "tags": {
+                        "league": "college-football",
+                        "sport": "football",
+                        "gameId": 401862844,
+                        "betSide": "under",
+                        "betType": "straight",
+                        "betDetails": "Under:38.5"
+                      }
+                    }
+                  }
+                },
+                "open": {
+                  "line": "u37.5",
+                  "odds": "-105"
+                }
+              }
+            },
+            "link": {
+              "language": "en-US",
+              "rel": [
+                "game",
+                "desktop",
+                "bets"
+              ],
+              "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F34226190",
+              "text": "See More Odds",
+              "shortText": "Game",
+              "isExternal": true,
+              "isPremium": false,
+              "tracking": {
+                "campaign": "betting-integrations",
+                "tags": {
+                  "league": "college-football",
+                  "sport": "football",
+                  "gameId": 401862844,
+                  "betSide": "none",
+                  "betType": "straight"
+                }
+              }
+            },
+            "header": {
+              "logo": {
+                "dark": "https://a.espncdn.com/i/espnbet/dark/espn-bet-square-off.svg",
+                "light": "https://a.espncdn.com/i/espnbet/espn-bet-square-off.svg",
+                "exclusivesLogoDark": "https://a.espncdn.com/i/espnbet/espn-bet-square-mint.svg",
+                "exclusivesLogoLight": "https://a.espncdn.com/i/espnbet/espn-bet-square-mint.svg"
+              },
+              "text": "Game Odds"
+            },
+            "footer": {
+              "disclaimer": "GAMBLING PROBLEM? CALL 1-800-GAMBLER or 1-800-MY-RESET, (800) 327-5050 or visit gamblinghelplinema.org (MA). Call 877-8-HOPENY/text HOPENY (467369) (NY). Call 888-789-7777/visit ccpg.org (CT), or visit www.mdgamblinghelp.org (MD), 1-800-981-0023 (PR). 21+ and present in most states. (18+ DC/KY/NH/PR/WY). Void in ONT. Eligibility restrictions apply. Terms: draftkings.com/sportsbook. On behalf of Boot Hill Casino (KS). Pass-thru of per wager tax may apply in IL."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

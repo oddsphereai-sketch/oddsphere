@@ -2144,7 +2144,7 @@ current offers under the established book priority. Valid original contracts
 remain exact before the unchanged same-contract better-payout policy. No grade,
 risk, resistance or price-cap threshold changes and no new provider calls.
 
-CFB writer is `cfb_forward_evidence_writer_2026_12_12_r158_fcs_market_integrity`.
+CFB writer is `cfb_forward_evidence_writer_2026_12_12_r159_primary_price_integrity`.
 R157 repairs the November 22 publication failure after season identities exceeded
 the former 1,200-game ceiling. The prior-result planner permits at most 2,400
 exact game IDs, retaining the existing 100-ID / three-UTC-date batches and
@@ -13727,3 +13727,22 @@ the FCS writer recovers. Warm entries retain the existing no-database-read path;
 foreground recovery coalesces by season within each serving instance. Source
 timestamps, projections, grades and locked payloads retain literal precedence.
 No provider call, forecast calculation, writer, cron or prediction lease changes.
+## December 12 Navy primary price ownership quarantine
+
+Current source-integrity policy is
+`cfb_primary_price_integrity_2026_12_12_r1_exact_fixture_quarantine`, collector
+`cfb_forward_evidence_collector_2026_12_12_r68_primary_price_integrity` and sole
+writer `cfb_forward_evidence_writer_2026_12_12_r159_primary_price_integrity`.
+The exact December12 Navy(23) at Army(18), primary game457506, 20:00UTC fixture
+has confirmed primary home/away selection ownership reversal. Reject that
+provider's entire current/opening/continuity event instead of guessing flips.
+The existing strictly matched ESPN DraftKings FBS fallback supplies the valid
+current named-book tuple. No other fixture or source receives a sign rule.
+
+New publications carry an explicit source-integrity receipt. Only that receipt
+opts their movement history into a read-only view excluding the corrupt primary
+quotes and context derived from them. Preserve original stored rows and hashes.
+Legacy locked payloads without the receipt retain exact reader precedence and
+cannot be scheduled for replacement. No forecast formula, calibration, grade,
+stake, writer lease, cron schedule or tracking policy changes. See
+`docs/model-audits/2026-12-12-cfb-navy-primary-price-ownership.md`.

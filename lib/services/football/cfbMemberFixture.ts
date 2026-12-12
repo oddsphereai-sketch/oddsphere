@@ -1,3 +1,4 @@
+import { cfbPublicationUsesPrimaryPriceIntegrity, trustedCfbSourceHistory } from "./cfbPrimaryPriceIntegrity";
 import { CFB_CONDITIONAL_TOTAL_RELEASE, CFB_CONDITIONAL_TOTAL_RUNTIME_HEAD_SHA256, CFB_CONDITIONAL_TOTAL_SCIENTIFIC_HEAD_SHA256 } from "./cfbConditionalTotal";
 import { CFB_V1_MODEL_CONDITIONAL_TOTAL_PREVIOUS_RELEASE, CFB_V1_DISTRIBUTION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE, CFB_V1_PROBABILITY_CONDITIONAL_TOTAL_PREVIOUS_RELEASE, CFB_V1_SCORE_ARTIFACT_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "./cfbV1Decision";
 import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE } from "./cfbConditionalTotalVersion";
@@ -1487,6 +1488,11 @@ function completeRowsForRelease(
 
 function buildGame(row: CfbForwardStoredEvidence, movementRows: CfbForwardMarketHistoryEvidence[], now: string): DailyEdgeGameDto {
   const payload = row.payload;
+  // An old lock has no new receipt and keeps its exact legacy reader semantics.
+  // New publications must not chart known-corrupt primary quotes as movement.
+  if (cfbPublicationUsesPrimaryPriceIntegrity(payload.game, payload.market.primaryPriceIntegrity)) {
+    movementRows = trustedCfbSourceHistory(payload.game, movementRows);
+  }
   const awayIdentity = cfbTeamIdentity(payload.game.away.abbreviation);
   const homeIdentity = cfbTeamIdentity(payload.game.home.abbreviation);
   const decisions = payload.decisions.evaluatedBets;

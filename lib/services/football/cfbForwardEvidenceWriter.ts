@@ -1,3 +1,4 @@
+import { cfbPrimaryPriceIntegrityReceipt, trustedCfbSourceBooks, trustedCfbSourceBook, trustedCfbOperationalOpening, trustedCfbSourceHistory } from "./cfbPrimaryPriceIntegrity";
 import { bindCfbConditionalTotalContract } from "./cfbConditionalTotal";
 import { buildCfbConditionalTotalDecision } from "./cfbConditionalTotalDecision";
 import { CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "./cfbV1Decision";
@@ -197,7 +198,7 @@ import { fetchCfbOwlsProvider } from "./cfbOwlsProvider";
 import type { CfbSharpApiSplitRecord } from "./cfbSharpApiSplits";
 
 export const CFB_FORWARD_WRITER_RELEASE =
-  "cfb_forward_evidence_writer_2026_12_12_r158_fcs_market_integrity" as const;
+  "cfb_forward_evidence_writer_2026_12_12_r159_primary_price_integrity" as const;
 export const CFB_FORWARD_MAX_QB_TEAMS_PER_RUN = 24 as const;
 export const CFB_FORWARD_MAX_SHARP_FALLBACK_GAMES_PER_RUN = 32 as const;
 export const CFB_FORWARD_MAX_ESPN_PROSPECTIVE_GAMES_PER_RUN = 32 as const;
@@ -599,7 +600,7 @@ export async function runCfbForwardEvidenceWriter(args: {
   });
   const paidCurrentBooksByGame = Object.fromEntries(plannedGames.map((game) => [
     game.providerGameId,
-    slate.currentOddsComparableBooksByGame[game.providerGameId] ?? [],
+    trustedCfbSourceBooks(game, slate.currentOddsComparableBooksByGame[game.providerGameId] ?? []),
   ]));
   // Keep the existing sharp capture and new grade-only pairs separate from
   // forecast/market-reader price authority. Reuse the same two slate requests.
@@ -772,7 +773,8 @@ export async function runCfbForwardEvidenceWriter(args: {
   const captureHistoryDisplayBooksByGame = new Map<string, NcaafBookOdds[]>();
   const captureHistorySpreadSplitsByGame = new Map<string, CfbForwardPlaybookSplit[]>();
   const marketHistoryByGame = new Map<string, CfbForwardMarketHistoryEvidence[]>();
-  for (const row of marketHistory) {
+  const trustedMarketHistory = plannedGames.reduce((rows, game) => trustedCfbSourceHistory(game, rows), marketHistory);
+  for (const row of trustedMarketHistory) {
     marketHistoryByGame.set(row.providerGameId, [
       ...(marketHistoryByGame.get(row.providerGameId) ?? []),
       row,
@@ -794,13 +796,15 @@ export async function runCfbForwardEvidenceWriter(args: {
     }
   }
   for (const row of existing) {
+    const game = plannedGames.find(game => game.providerGameId === row.providerGameId);
+    const sourceBooks = (books: NcaafBookOdds[]) => game ? trustedCfbSourceBooks(game, books) : books;
     const books = captureHistoryBooksByGame.get(row.providerGameId) ?? [];
-    books.push(...row.payload.market.currentBooks);
-    books.push(...cfbForwardContextSharpHistoryBooks(row.payload.contextualEvidenceCapture));
+    books.push(...sourceBooks(row.payload.market.currentBooks));
+    books.push(...sourceBooks(cfbForwardContextSharpHistoryBooks(row.payload.contextualEvidenceCapture)));
     captureHistoryBooksByGame.set(row.providerGameId, books);
     const displayBooks = captureHistoryDisplayBooksByGame.get(row.providerGameId) ?? [];
-    displayBooks.push(...(row.payload.market.displayBooks ?? row.payload.market.currentBooks));
-    displayBooks.push(...cfbForwardContextSharpHistoryBooks(row.payload.contextualEvidenceCapture));
+    displayBooks.push(...sourceBooks(row.payload.market.displayBooks ?? row.payload.market.currentBooks));
+    displayBooks.push(...sourceBooks(cfbForwardContextSharpHistoryBooks(row.payload.contextualEvidenceCapture)));
     captureHistoryDisplayBooksByGame.set(row.providerGameId, displayBooks);
   }
   const auditForecasts: CfbForwardAuditForecast[] = [];
@@ -820,7 +824,7 @@ export async function runCfbForwardEvidenceWriter(args: {
       captureHistoryBooksByGame.get(plan.game.providerGameId) ?? [],
     );
     const freshDisplayBooks = buildCfbNamedBookPriceHierarchy(
-      slate.currentOddsAllBooksByGame[plan.game.providerGameId] ?? [],
+      trustedCfbSourceBooks(plan.game, slate.currentOddsAllBooksByGame[plan.game.providerGameId] ?? []),
       sharpDisplayBooks,
       collegeFootballDataAttempt.result?.moneylineBooksByGame[plan.game.providerGameId] ?? [],
       theOddsApiAttempt.result?.displayBooksByGame[plan.game.providerGameId] ?? [],
@@ -835,12 +839,12 @@ export async function runCfbForwardEvidenceWriter(args: {
     const historicalOpening = preferredCfbTargetBook(
       theOddsApiHistoricalOpeningAttempt.result?.booksByGame[plan.game.providerGameId] ?? [],
     );
-    const providerOpening = slate.openingOddsByGame[plan.game.providerGameId] ?? null;
+    const providerOpening = trustedCfbSourceBook(plan.game, slate.openingOddsByGame[plan.game.providerGameId] ?? null);
     const operationalOpening = providerOpening
       ? { provenance: "provider_opening" as const, capturedAt: providerOpening.observedAt, quote: providerOpening }
       : historicalOpening
         ? { provenance: "first_observed" as const, capturedAt: historicalOpening.observedAt, quote: historicalOpening }
-        : priorOpening.get(plan.game.providerGameId) ?? (current ? { provenance: "first_observed" as const, capturedAt: current.observedAt, quote: current } : null);
+        : trustedCfbOperationalOpening(plan.game, priorOpening.get(plan.game.providerGameId) ?? null) ?? (current ? { provenance: "first_observed" as const, capturedAt: current.observedAt, quote: current } : null);
     const movementCurrent = currentCfbMovementContextBook(currentBooks, operationalOpening);
     const baseAwayQuarterbacks = requiredQuarterbacks(quarterbackContext, plan.game.away.id, plan.game.away.abbreviation, args.now);
     const baseHomeQuarterbacks = requiredQuarterbacks(quarterbackContext, plan.game.home.id, plan.game.home.abbreviation, args.now);
@@ -1052,7 +1056,7 @@ export async function runCfbForwardEvidenceWriter(args: {
       circaAttempt.result?.booksByGame[plan.game.providerGameId] ?? [],
     );
     const captureOpeningBooks = [
-      ...(slate.openingOddsComparableBooksByGame[plan.game.providerGameId] ?? []),
+      ...trustedCfbSourceBooks(plan.game, slate.openingOddsComparableBooksByGame[plan.game.providerGameId] ?? []),
       ...(theOddsApiHistoricalOpeningAttempt.result?.booksByGame[plan.game.providerGameId] ?? []),
       ...(captureHistoryBooksByGame.get(plan.game.providerGameId) ?? []),
     ];
@@ -1459,6 +1463,7 @@ export async function runCfbForwardEvidenceWriter(args: {
       t60LagMinutes: effectiveT60LagMinutes,
       game: plan.game,
       market: {
+        ...(cfbPrimaryPriceIntegrityReceipt(plan.game) ? { primaryPriceIntegrity: cfbPrimaryPriceIntegrityReceipt(plan.game)! } : {}),
         supplementalGradingBooks: gradeBooks,
         current,
         currentBooks,
