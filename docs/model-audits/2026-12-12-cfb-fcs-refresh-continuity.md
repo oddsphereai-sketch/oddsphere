@@ -91,3 +91,31 @@ publishes no other current FCS split event. Recovered source records do not
 guarantee a qualifying recommendation: exact-price and freshness gates remain.
 The separate Navy primary-provider orientation defect is still unresolved by
 this change and must not be described as repaired.
+
+## Production verification
+
+PR #1196 merged as `6613dc6af923e4f7be2d80fa7f312788bbb434cd`; Vercel
+reported successful production deployment. The ordinary 15:30 UTC scheduled
+writer published five new R67 captures. All four future FCS games have new
+15:30 source quotes and all six stored games/eighteen markets remain present.
+Stephen F. Austin's selected DraftKings spread history now contains the original
+-9.5 and current -11.5 observations. Its reader was verified after reload.
+The actual current league-level attempt spent six credits; its two requests
+include the quota-free live probe. No historical request ran in that wave.
+
+The normal 16:00 UTC T-60 wave captured and locked Prairie View and Youngstown
+State with actual 16:00 source quotes under R67, using six current credits.
+The latest remaining-account receipt is 12,968 credits, above the existing
+250-credit floor. Mercer retains the exact predeployment market DTOs,
+predictions, projected score and football projection. Recovered Youngstown
+State Circa evidence is present in the stored source and visible reader.
+
+Focused tests, full CFB production suite, complete model-change gate, TypeScript,
+full production webpack build and fresh-main integration safety passed. CI's
+real PostgreSQL proof and CFB T-60 proof also passed. No other chat's work was
+discarded. The optional CollegeFootballData request failed in both productive
+waves, so those runs truthfully remain partial despite successful paid fallback
+capture/publication; do not call every upstream provider healthy. Live checking
+also exposed first-response stale Next reader caching, addressed separately by
+the member cache freshness repair. Navy orientation remains a separate open
+incident. These limitations are not reasons to alter the original locked record.

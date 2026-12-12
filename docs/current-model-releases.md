@@ -13716,3 +13716,14 @@ Unpublished round124/ff7025 was NOT CLEAR: a false lookup callback returned befo
 NBA private writer is `nba_player_props_private_writer_2026_12_10_r54_lossless_source_audit_slate`. Prospective private transport `player_props_source_audit_slate_2026_12_10_r2_lossless` stores the complete original R1 per-game audits, using bounded gzip/base64 only when the combined raw slate exceeds1MB. It does not alter R1 per-game evidence, insert-only source capsules/storage, source clocks, accepted laws or locked member rows. Legacy small raw metadata remains literal; old overflow metadata remains unavailable and is never reconstructed. Compressed metadata must pass bounded decoding, byte/hash integrity and the full original audit retention schema/game/time checks.
 
 GenerationR67, NFLwriter128, law5/grade7/selection10 and every native numerical model remain unchanged. Zero forecast/price/probability/grade/selection/stake changes, zero actionable promotions/demotions, no source/provider/model requests, slot/cadence/budget/output/deadline/lease changes. Shared sport-leased NBA writer remains authoritative. The full slate has16game/256actor/16MB raw bounds and1MB serialized transport bound; capacity failure remains unavailable, never a partial proof or a forecast publication exception. The writer checks the unchanged whole-canonical32MB/2MB codec too: it persists an overflow/storage-capacity marker when possible, or omits only prospective audit fields with a private warning at the exact capacity boundary. Oversized baseline forecasts and unrelated errors still fail. Metadata is private and excluded from member transport. See `docs/props-source-audit-slate-transport-20261210.md`.
+## December 12 CFB member cache freshness
+
+`cfb_member_cache_freshness_2026_12_12_r1_bounded_read_age` stamps the actual
+compact-snapshot read time inside the existing compressed Next cache. An entry
+older than sixty seconds, a cached miss, invalid clock or corrupt transport
+reads the authoritative stored publication before returning a member card.
+Next's background revalidation must not serve an hours-old first response after
+the FCS writer recovers. Warm entries retain the existing no-database-read path;
+foreground recovery coalesces by season within each serving instance. Source
+timestamps, projections, grades and locked payloads retain literal precedence.
+No provider call, forecast calculation, writer, cron or prediction lease changes.

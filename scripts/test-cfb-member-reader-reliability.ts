@@ -19,7 +19,8 @@ assert.doesNotMatch(memberReader, /readCurrentCfbMemberFixture/, "the shared rea
 assert.match(memberReader, /CFB_MEMBER_SNAPSHOT_READER_RELEASE/);
 assert.match(memberReader, /revalidate: 60, tags: \[CFB_MEMBER_FIXTURE_RELEASE\]/);
 assert.match(page, /const CFB_MEMBER_DATA_READ_TIMEOUT_MS = 20_000/);
-assert.match(memberReader, /return cached \?\? readUncachedCfbMemberFixture\(season\)/, "a cached miss must retry the compact snapshot directly");
+assert.match(memberReader, /readFreshCfbMemberFixture\(/, "stale-while-revalidate entries must pass a real read-age check");
+assert.match(memberReader, /readAuthoritative: \(\) => readCoalescedCfbSnapshot\(season\)/, "stale or missing cached data must retry the compact snapshot directly");
 assert.match(page, /label: "cfb-daily-edge-fixture",[\s\S]*timeoutMs: CFB_MEMBER_DATA_READ_TIMEOUT_MS,[\s\S]*cfbMemberReader[\s\S]*readResilientCfbMemberFixture\(/);
 assert.equal(MEMBER_DATA_READ_TIMEOUT_MS, 8_000, "other member reads retain the existing bounded deadline");
 assert.match(snapshotStore, /CFB_FORWARD_PREVIOUS_MEMBER_SNAPSHOT_RELEASE/);
