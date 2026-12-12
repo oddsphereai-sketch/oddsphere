@@ -4,7 +4,7 @@ import { activeCfbWeeklyWindow, isGameInCfbWeeklyWindow } from "./cfbWeeklyWindo
 import { cfbProviderTeamMatches } from "./cfbProviderTeamIdentity";
 
 export const CFB_THE_ODDS_API_FALLBACK_RELEASE =
-  "cfb_the_odds_api_fcs_fallback_2026_10_30_r6_adaptive_credit_continuity" as const;
+  "cfb_the_odds_api_fcs_fallback_2026_12_12_r7_weekly_refresh_continuity" as const;
 export const CFB_THE_ODDS_API_SPORT_KEY = "americanfootball_ncaaf_fcs" as const;
 export const CFB_THE_ODDS_API_REGIONS = "us,us2" as const;
 // These are the previously validated books that may enter the prediction and
@@ -24,8 +24,14 @@ export const CFB_THE_ODDS_API_WEEKLY_PULL_LIMIT = 192 as const;
 // query so an unexpected provider price change fails closed before the floor.
 export const CFB_THE_ODDS_API_CREDIT_RESERVE = 250 as const;
 export const CFB_THE_ODDS_API_CONSERVATIVE_NEXT_REQUEST_CREDITS = 12 as const;
-export const CFB_THE_ODDS_API_ORDINARY_WEEKLY_CREDIT_LIMIT = 60 as const;
-export const CFB_THE_ODDS_API_WEEKLY_CREDIT_LIMIT = 90 as const;
+// Seven days at the existing four-hour near-game cadence require up to42
+// league-wide pulls (252credits), before initial gap seeds and conservative
+// next-request headroom. The old60-credit cap stopped ordinary refreshes
+// before Saturday even when the shared account had thousands of credits.
+// This is a ceiling, not a spend target: unchanged cadence/identity/gap gates
+// still own each request. Keep another60credits reserved for T-60 waves.
+export const CFB_THE_ODDS_API_ORDINARY_WEEKLY_CREDIT_LIMIT = 300 as const;
+export const CFB_THE_ODDS_API_WEEKLY_CREDIT_LIMIT = 360 as const;
 export const CFB_THE_ODDS_API_FAR_REFRESH_MINUTES = 720 as const;
 export const CFB_THE_ODDS_API_NEAR_REFRESH_MINUTES = 240 as const;
 export const CFB_THE_ODDS_API_TIMEOUT_MS = 8_000 as const;

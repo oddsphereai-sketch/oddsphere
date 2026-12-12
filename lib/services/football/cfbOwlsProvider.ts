@@ -19,7 +19,7 @@ import {
 } from "./cfbSharpApiSplits";
 
 export const CFB_OWLS_PROVIDER_RELEASE =
-  "cfb_owls_provider_2026_10_29_r2_grade_price_ingestion" as const;
+  "cfb_owls_provider_2026_12_12_r3_fcs_exact_team_identity" as const;
 
 // Conventional named books only. Exchanges (Novig/SX/Kalshi) never cast votes.
 export const CFB_OWLS_GRADE_BOOKS = [
@@ -77,6 +77,7 @@ export function mapCfbOwlsProvider(args: {
   const splitRecordsByGame = Object.fromEntries(args.games.map((game) => [game.providerGameId, [] as CfbSharpApiSplitRecord[]]));
 
   const pricesByEvent = groupBy(odds.prices, (row) => row.providerEventId);
+  const sharpPricesByGame = new Map<string, NormalizedOwlsNamedPrice[]>();
   for (const [providerEventId, prices] of pricesByEvent) {
     const game = matchGame(args.games, {
       providerEventId,
@@ -88,7 +89,18 @@ export function mapCfbOwlsProvider(args: {
       rejected.push(`odds ${providerEventId}: unmatched or ambiguous CFB game`);
       continue;
     }
-    booksByGame[game.providerGameId] = buildBooks(game, providerEventId, prices);
+    sharpPricesByGame.set(game.providerGameId, [...(sharpPricesByGame.get(game.providerGameId) ?? []), ...prices]);
+  }
+  for (const [gameId, prices] of sharpPricesByGame) {
+    const game = args.games.find(value => value.providerGameId === gameId)!;
+    booksByGame[gameId] = [...groupBy(prices, row => row.sportsbook).entries()].flatMap(([book, rows]) => {
+      const events = new Set(rows.map(row => row.providerEventId));
+      if (events.size !== 1) {
+        rejected.push(`odds ${gameId} ${book}: multiple provider events for named book`);
+        return [];
+      }
+      return buildBooks(game, rows[0]!.providerEventId, rows);
+    }).sort((a, b) => a.sportsbook.localeCompare(b.sportsbook));
   }
 
   const gradeEventsByGame = new Map<string, Array<{ eventId: string; prices: NormalizedOwlsNamedPrice[] }>>();
@@ -106,25 +118,31 @@ export function mapCfbOwlsProvider(args: {
     gradeEventsByGame.set(game.providerGameId, [...(gradeEventsByGame.get(game.providerGameId) ?? []), { eventId, prices }]);
   }
   for (const [gameId, events] of gradeEventsByGame) {
-    if (events.length !== 1) {
-      rejected.push(`grade odds ${gameId}: multiple provider events for canonical game`);
-      continue;
-    }
-    const event = events[0]!;
-    const pairs = [...groupBy(event.prices, row => `${row.sportsbook}:${row.market}`).values()].flatMap(rows => {
-      const latest = rows.map(row => row.observedAt).sort().at(-1);
-      // Repeated event-per-book rows are common. Deduplicate identical observations,
-      // reject conflicting pairs at the same source timestamp rather than vote twice.
-      const pair = [...new Map(rows.filter(row => row.observedAt === latest)
-        .map(row => [JSON.stringify([row.side, row.line, row.americanPrice]), row])).values()];
-      const hold = pair.reduce((sum, row) => sum + 1 / row.decimalPrice, 0);
-      const valid = pair.length === 2 && pair.every(row => Math.abs(row.americanPrice) >= 100 &&
-        (row.market !== "total" || (row.line !== null && row.line > 0))) && hold >= 1 && hold <= 1.2;
-      if (!valid) rejected.push(`grade odds ${event.eventId} ${rows[0]!.sportsbook}: invalid or conflicting ${rows[0]!.market} pair`);
-      return valid ? pair : [];
-    });
-    gradeBooksByGame[gameId] = buildBooks(args.games.find(game => game.providerGameId === gameId)!, event.eventId, pairs)
-      .map(book => ({ ...book, targetEligible: EXECUTION_BOOKS.has(book.sportsbook) }));
+    // Different books can label the same strictly matched fixture differently
+    // (SF Austin versus Stephen F.Austin). Keep each book's real event ID.
+    // Multiple event IDs for ONE book remain ambiguous and cannot be spliced.
+    gradeBooksByGame[gameId] = [...groupBy(events.flatMap(event => event.prices), row => row.sportsbook).entries()].flatMap(([book, prices]) => {
+      const eventIds = new Set(prices.map(row => row.providerEventId));
+      if (eventIds.size !== 1) {
+        rejected.push(`grade odds ${gameId} ${book}: multiple provider events for named book`);
+        return [];
+      }
+      const eventId = prices[0]!.providerEventId;
+      const pairs = [...groupBy(prices, row => row.market).values()].flatMap(rows => {
+        const latest = rows.map(row => row.observedAt).sort().at(-1);
+        // Repeated event-per-book rows are common. Deduplicate identical observations,
+        // reject conflicting pairs at the same source timestamp rather than vote twice.
+        const pair = [...new Map(rows.filter(row => row.observedAt === latest)
+          .map(row => [JSON.stringify([row.side, row.line, row.americanPrice]), row])).values()];
+        const hold = pair.reduce((sum, row) => sum + 1 / row.decimalPrice, 0);
+        const valid = pair.length === 2 && pair.every(row => Math.abs(row.americanPrice) >= 100 &&
+          (row.market !== "total" || (row.line !== null && row.line > 0))) && hold >= 1 && hold <= 1.2;
+        if (!valid) rejected.push(`grade odds ${eventId} ${rows[0]!.sportsbook}: invalid or conflicting ${rows[0]!.market} pair`);
+        return valid ? pair : [];
+      });
+      return buildBooks(args.games.find(game => game.providerGameId === gameId)!, eventId, pairs)
+        .map(book => ({ ...book, targetEligible: EXECUTION_BOOKS.has(book.sportsbook) }));
+    }).sort((a, b) => a.sportsbook.localeCompare(b.sportsbook));
   }
 
   const splitsByEvent = groupBy(splits.observations, (row) => row.providerEventId);
@@ -296,6 +314,7 @@ function matchGame(
     const teamMatch = cfbProviderTeamMatches({ observed: event.homeTeam, expectedName: game.home.name, abbreviation: game.home.abbreviation }) &&
       cfbProviderTeamMatches({ observed: event.awayTeam, expectedName: game.away.name, abbreviation: game.away.abbreviation });
     if (!teamMatch || !eventDate) return teamMatch;
+    if (event.scheduledStart && Math.abs(Date.parse(event.scheduledStart) - Date.parse(game.scheduledStart)) > 5 * 60_000) return false;
     return acceptedGameDates(game.scheduledStart).has(eventDate);
   });
   return matches.length === 1 ? matches[0]! : null;

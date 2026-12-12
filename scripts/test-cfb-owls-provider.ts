@@ -85,6 +85,46 @@ assert.ok(result.booksByGame[game.providerGameId]?.every((book) =>
 assert.equal(result.booksByGame[game.providerGameId]?.[0]?.spread?.homeLine, -3.5);
 assert.equal(result.booksByGame[game.providerGameId]?.[0]?.total?.line, 51.5);
 
+// Real provider shorthand must recover the existing paired source records,
+// not a fuzzy cross-school or reversed-home/away event.
+for (const [homeAbbreviation, homeName, providerHome, awayAbbreviation, awayName, providerAway] of [
+  ["SCST", "South Carolina State Bulldogs", "SC State", "PV", "Prairie View A&M Panthers", "Prairie View"],
+  ["SDST", "South Dakota State Jackrabbits", "S Dakota St", "YSU", "Youngstown State Penguins", "Youngstown St"],
+  ["SFA", "Stephen F. Austin Lumberjacks", "SF Austin", "APSU", "Austin Peay Governors", "Austin Peay"],
+] as const) {
+  const canonicalGame: NcaafGame = { ...game,
+    providerGameId: `fcs-${homeAbbreviation}`,
+    away: { ...game.away, abbreviation: awayAbbreviation, name: awayName, fbs: false },
+    home: { ...game.home, abbreviation: homeAbbreviation, name: homeName, fbs: false },
+  };
+  const oddsEvent: RawOwlsOddsEvent = {
+    id: `fcs-odds-${homeAbbreviation}`, eventId: `ncaaf:${providerAway}@${providerHome}-20261028`,
+    sport: "ncaaf", commence_time: game.scheduledStart, away_team: providerAway, home_team: providerHome,
+    bookmakers: [{ key: "pinnacle", last_update: "2026-10-28T22:40:00Z", markets: [
+      { key: "h2h", outcomes: [{ name: providerAway, price: 145 }, { name: providerHome, price: -165 }] },
+      { key: "spreads", outcomes: [{ name: providerAway, point: 3.5, price: -110 }, { name: providerHome, point: -3.5, price: -110 }] },
+      { key: "totals", outcomes: [{ name: "Over", point: 51.5, price: -105 }, { name: "Under", point: 51.5, price: -115 }] },
+    ] }],
+  };
+  const splitEvent = {
+    event_id: `ncaaf:${providerAway}@${providerHome}-20261028`, away_team: providerAway, home_team: providerHome,
+    splits: [{ book: "circa", as_of: "2026-10-28T22:41:00Z", spread: {
+      away_line: 3.5, home_line: -3.5, away_bets_pct: 40, home_bets_pct: 60, away_handle_pct: 55, home_handle_pct: 45,
+    } }],
+  };
+  const paired = mapCfbOwlsProvider({ games: [canonicalGame], odds: { data: [oddsEvent] }, splits: { data: [splitEvent] } });
+  assert.equal(paired.booksByGame[canonicalGame.providerGameId]?.[0]?.spread?.homeLine, -3.5);
+  assert.ok(Math.abs((paired.splitRecordsByGame[canonicalGame.providerGameId]?.[0]?.spread?.away.moneyPct ?? 0) - 55) < 1e-10);
+  assert.equal(paired.gradeBooksByGame[canonicalGame.providerGameId]?.[0]?.marketReadingEligible, false,
+    "identity recovery cannot grant new model price authority");
+  const reversed = mapCfbOwlsProvider({ games: [canonicalGame],
+    odds: { data: [{ ...oddsEvent, home_team: providerAway, away_team: providerHome }] }, splits: { data: [] } });
+  assert.equal(reversed.booksByGame[canonicalGame.providerGameId]?.length, 0);
+  const wrongDate = mapCfbOwlsProvider({ games: [canonicalGame], odds: { data: [] },
+    splits: { data: [{ ...splitEvent, event_id: `ncaaf:${providerAway}@${providerHome}-20261029` }] } });
+  assert.equal(wrongDate.splitRecordsByGame[canonicalGame.providerGameId]?.length, 0);
+}
+
 const eventForBook = (key: string): RawOwlsOddsEvent => ({
   id: "1638273243", sport: "ncaaf", commence_time: game.scheduledStart,
   away_team: game.away.name, home_team: game.home.name,
@@ -100,11 +140,26 @@ const gradingBooks = gradeResult.gradeBooksByGame[game.providerGameId]!;
 assert.equal(gradingBooks.length, 11, "event-per-book rows merge without overwrite; identical duplicates and exchange excluded");
 assert.equal(gradingBooks.filter(book => book.targetEligible).length, 4, "new reference books cannot become execution targets");
 assert.ok(gradingBooks.every(book => book.marketReadingEligible === false));
+const distinctNamedEvents = gradeFixture([
+  { ...eventForBook("pinnacle"), eventId: "provider-a" },
+  { ...eventForBook("caesars"), eventId: "provider-b" },
+]);
+assert.deepEqual(distinctNamedEvents.gradeBooksByGame[game.providerGameId]?.map(book => [book.sportsbook, book.providerEventId]),
+  [["caesars", "provider-b"], ["pinnacle", "provider-a"]],
+  "strictly matched per-book event IDs stay separate rather than erase another book");
+const sameBookAmbiguousEvents = gradeFixture([
+  { ...eventForBook("pinnacle"), eventId: "provider-a" },
+  { ...eventForBook("pinnacle"), eventId: "provider-b" },
+]);
+assert.equal(sameBookAmbiguousEvents.gradeBooksByGame[game.providerGameId]?.length, 0);
+assert.equal(sameBookAmbiguousEvents.booksByGame[game.providerGameId]?.length, 0,
+  "ambiguous sharp-book events cannot silently overwrite one another");
 assert.equal(gradeResult.booksByGame[game.providerGameId]?.some(book => book.sportsbook === "draftkings"), false,
   "additional retail books must not leak into sharp capture/model history");
 const mismatch = eventForBook("circa");
 mismatch.commence_time = "2026-10-29T03:30:00Z";
 assert.equal(gradeFixture([mismatch]).gradeBooksByGame[game.providerGameId]?.length, 0, "same date is insufficient when kickoff differs");
+assert.equal(gradeFixture([mismatch]).booksByGame[game.providerGameId]?.length, 0, "sharp prices require the same kickoff proof");
 assert.equal(gradeFixture([{ ...eventForBook("circa"), sport: "nba" }]).gradeBooksByGame[game.providerGameId]?.length, 0);
 assert.equal(gradeFixture([{ ...eventForBook("circa"), home_team: "Troy Trojans" }]).gradeBooksByGame[game.providerGameId]?.length, 0);
 const conflicting = eventForBook("circa");

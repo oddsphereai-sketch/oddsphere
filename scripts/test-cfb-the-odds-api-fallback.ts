@@ -324,6 +324,50 @@ assert.equal(deduplicatedReceipts.weeklyPulls, 1, "one slate request copied to m
 assert.equal(deduplicatedReceipts.weeklyCredits, 80, "one slate receipt copied to multiple game rows must count once");
 assert.equal(deduplicatedReceipts.estimatedNextCredits, 80);
 
+// Production regression:60spent credits must not halt a due Saturday slate
+// while13,390remain. One league request refreshes all supported FCS games.
+const saturdayNow = "2026-10-10T12:00:00.000Z";
+const spentSixtyRows = Array.from({ length: 10 }, (_, index) =>
+  stored(new Date(Date.parse("2026-10-06T04:00:00.000Z") + index * 4 * 3_600_000).toISOString(), 13_390));
+const saturdayRefresh = shouldFetchCfbTheOddsApiFallback({ games: [liu, citadel], existing: spentSixtyRows, now: saturdayNow });
+assert.equal(saturdayRefresh.weeklyCredits, 60);
+assert.equal(saturdayRefresh.fetch, true);
+assert.equal(saturdayRefresh.reason, "gap_refresh_due");
+
+// Every due ordinary pull across a full near-game week must fit, with no
+// extra timers/per-game requests. Earlier games keep the near cadence active.
+const weekStart = Date.parse("2026-10-06T04:00:00.000Z");
+const continuousGames = Array.from({ length: 7 }, (_, index) =>
+  game(`week-${index}`, "Long Island University Sharks", "Duquesne Dukes",
+    new Date(weekStart + index * 24 * 3_600_000 + 23.5 * 3_600_000).toISOString()));
+const weekReceipts: CfbForwardStoredEvidence[] = [];
+for (let step = 0; step < 42; step += 1) {
+  const now = new Date(weekStart + step * CFB_THE_ODDS_API_NEAR_REFRESH_MINUTES * 60_000).toISOString();
+  const need = shouldFetchCfbTheOddsApiFallback({ games: continuousGames, existing: weekReceipts, now });
+  assert.equal(need.fetch, true, `ordinary refresh ${step} blocked: ${need.reason}`);
+  assert.equal(need.cadenceMinutes, CFB_THE_ODDS_API_NEAR_REFRESH_MINUTES);
+  weekReceipts.push(stored(now, 13_390 - step * CFB_THE_ODDS_API_CREDITS_PER_PULL));
+}
+assert.equal(weekReceipts.length * CFB_THE_ODDS_API_CREDITS_PER_PULL, 252);
+
+const ordinaryBudgetSpent = Array.from({ length: CFB_THE_ODDS_API_ORDINARY_WEEKLY_CREDIT_LIMIT / CFB_THE_ODDS_API_CREDITS_PER_PULL }, (_, index) =>
+  stored(new Date(weekStart + index * 60_000).toISOString(), 13_390));
+const ordinaryStopped = shouldFetchCfbTheOddsApiFallback({ games: [liu], existing: ordinaryBudgetSpent, now: saturdayNow });
+assert.equal(ordinaryStopped.fetch, false);
+assert.equal(ordinaryStopped.reason, "ordinary_weekly_credit_limit");
+const t60ReserveStillAvailable = shouldFetchCfbTheOddsApiFallback({ games: [liu], existing: ordinaryBudgetSpent, now: saturdayNow, forceT60: true });
+assert.equal(t60ReserveStillAvailable.fetch, true);
+assert.equal(t60ReserveStillAvailable.reason, "t60_lock_refresh");
+assert.equal(CFB_THE_ODDS_API_WEEKLY_CREDIT_LIMIT - CFB_THE_ODDS_API_ORDINARY_WEEKLY_CREDIT_LIMIT, 60);
+
+// More weekly headroom may never borrow below the shared-account floor.
+const balanceFloorStillWins = shouldFetchCfbTheOddsApiFallback({
+  games: [liu], existing: [stored("2026-10-10T04:00:00.000Z", CFB_THE_ODDS_API_CREDIT_RESERVE + CFB_THE_ODDS_API_CONSERVATIVE_NEXT_REQUEST_CREDITS - 1)],
+  now: saturdayNow, forceT60: true,
+});
+assert.equal(balanceFloorStillWins.fetch, false);
+assert.equal(balanceFloorStillWins.reason, "credit_reserve");
+
 const ordinaryCreditCappedRows = Array.from({ length: CFB_THE_ODDS_API_ORDINARY_WEEKLY_CREDIT_LIMIT / CFB_THE_ODDS_API_CREDITS_PER_PULL }, (_, index) =>
   stored(new Date(Date.parse("2026-10-06T04:00:00.000Z") + index * 60_000).toISOString(), 5_000));
 const ordinaryCreditCapped = shouldFetchCfbTheOddsApiFallback({ games: [liu], existing: ordinaryCreditCappedRows, now: capturedAt });
