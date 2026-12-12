@@ -1,3 +1,4 @@
+import type { CfbPrimaryPriceIntegrityReceipt } from "./cfbPrimaryPriceIntegrity";
 import type { CfbConditionalTotalReceipt } from "./cfbConditionalTotal";
 import { CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "./cfbV1Decision";
 import { createHash } from "node:crypto";
@@ -110,7 +111,7 @@ export const CFB_FORWARD_LEGACY_EVIDENCE_SCHEMA_RELEASE =
 export const CFB_FORWARD_INITIAL_EVIDENCE_SCHEMA_RELEASE =
   "cfb_forward_evidence_snapshot_2026_08_25_r1" as const;
 export const CFB_FORWARD_EVIDENCE_COLLECTOR_RELEASE =
-  "cfb_forward_evidence_collector_2026_12_12_r67_fcs_market_identity" as const;
+  "cfb_forward_evidence_collector_2026_12_12_r68_primary_price_integrity" as const;
 export const CFB_FORWARD_MEMBER_RELEASE =
   "cfb_v1_member_release_2026_11_05_r66_professional_pressure_reaction" as const;
 export const CFB_FORWARD_PRESSURE_REACTION_PREVIOUS_MEMBER_RELEASE =
@@ -405,6 +406,8 @@ export type CfbForwardEvidencePayload = {
   t60LagMinutes: number | null;
   game: NcaafGame;
   market: {
+    /** New source-qualified publications only; absent legacy locked records retain literal precedence. */
+    primaryPriceIntegrity?: CfbPrimaryPriceIntegrityReceipt;
     /** Separate from forecast/reader price inputs, including on future refreshes. */
     supplementalGradingBooks?: NcaafBookOdds[];
     current: NcaafBookOdds | null;
