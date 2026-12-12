@@ -2144,7 +2144,7 @@ current offers under the established book priority. Valid original contracts
 remain exact before the unchanged same-contract better-payout policy. No grade,
 risk, resistance or price-cap threshold changes and no new provider calls.
 
-CFB writer is `cfb_forward_evidence_writer_2026_11_22_r157_full_season_result_capacity`.
+CFB writer is `cfb_forward_evidence_writer_2026_12_12_r158_fcs_market_integrity`.
 R157 repairs the November 22 publication failure after season identities exceeded
 the former 1,200-game ceiling. The prior-result planner permits at most 2,400
 exact game IDs, retaining the existing 100-ID / three-UTC-date batches and
@@ -8515,6 +8515,31 @@ No prediction or locked member game was written by the failed refresh.
 - Evidence: `docs/model-audits/2026-08-28-football-cross-market-coherence-predeclaration.md`, `docs/model-audits/2026-08-28-football-cross-market-coherence-r19.md`, `docs/model-audits/2026-08-26-football-market-scoped-t60-predeclaration.md`, `docs/model-audits/2026-08-25-nfl-odds-history-reader-repair.md`, `docs/model-audits/2026-08-25-nfl-public-release-transition.md`, `docs/model-audits/2026-08-25-nfl-actionable-grades-production-r9.md`, `docs/model-audits/2026-08-25-nfl-actionable-grades-r9.md`, `docs/model-audits/2026-08-25-nfl-projected-qb-context-r11.md`, `docs/model-audits/2026-08-23-nfl-discrete-drive-joint-r10.md`, and `docs/model-audits/2026-08-23-nfl-v1-comprehensive-outcome.md`.
 
 ## CFB Daily Edge generalized weekly production release
+
+- December12 paid FCS refresh-continuity repair: paid adapter
+  `cfb_the_odds_api_fcs_fallback_2026_12_12_r7_weekly_refresh_continuity` and
+  sole writer `cfb_forward_evidence_writer_2026_12_12_r158_fcs_market_integrity`.
+  Ordinary/T-60 weekly credit ceilings are300/360, preserving60credits for
+  lock waves, the250-credit shared-account floor, live quota probe and actual
+  distinct-attempt receipt accounting. Seven days of the existing four-hour
+  near-game cadence can require252credits; the preceding60-credit ceiling
+  halted normal refreshes before Saturday despite13,390remaining credits.
+  Existing four-hour/twelve-hour cadence, league-wide batching, pull ceilings,
+  identity/book hierarchy, model/calibration/grade rules, sole
+  `prediction_pipeline:cfb` lease and all immutable locks remain unchanged.
+  The same repair advances the Owls adapter to
+  `cfb_owls_provider_2026_12_12_r3_fcs_exact_team_identity` and collector to
+  `cfb_forward_evidence_collector_2026_12_12_r67_fcs_market_identity`. Exact-only
+  scoped aliases recover SC State, S Dakota St and SF Austin. Distinct named
+  books retain their own provider event IDs; competing event IDs within one
+  book remain rejected. Odds require the exact scheduled kickoff within five
+  minutes; split events retain their existing exact-date contract. The frozen
+  six-game replay restores three FCS Pinnacle records, six grading books per
+  affected game and Youngstown State–South Dakota State Circa splits. Missing
+  upstream splits remain absent. This changes future source availability, not
+  a forecast formula, and does not fix the separate Navy primary-provider
+  orientation discrepancy. Release gates and live recovery:
+  `docs/model-audits/2026-12-12-cfb-fcs-refresh-continuity.md`.
 
 - October 30 paid FCS odds budget-continuity candidate: the paid The Odds API
   adapter advances to

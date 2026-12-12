@@ -1,5 +1,16 @@
 import { CFB_TEAM_IDENTITIES } from "./cfbTeamIdentity";
 
+// Verified short labels from the named CFB odds/split feed. These identify
+// only the exact scoped team; their shorter prefixes can be ambiguous.
+const EXACT_FCS_PROVIDER_ALIASES = {
+  SCST: ["SC State"],
+  SDST: ["S Dakota St"],
+  SFA: ["SF Austin"],
+} as const;
+const EXACT_FCS_ALIAS_KEYS = new Set<string>(
+  Object.values(EXACT_FCS_PROVIDER_ALIASES).flat().map(normalizeCfbProviderTeam),
+);
+
 /**
  * Provider-facing aliases that cannot be derived safely from the canonical
  * BALLDONTLIE display name. Keep this registry abbreviation-scoped: callers
@@ -8,6 +19,7 @@ import { CFB_TEAM_IDENTITIES } from "./cfbTeamIdentity";
  * names share a prefix.
  */
 export const CFB_PROVIDER_TEAM_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  ...EXACT_FCS_PROVIDER_ALIASES,
   ALA: ["Alabama"],
   APP: ["App State", "Appalachian State", "Appalachian State Mountaineers"],
   ARIZ: ["Arizona"],
@@ -101,6 +113,7 @@ export function cfbProviderTeamMatches(args: {
 
   const expectedPrefixLength = NORMALIZED_IDENTITIES_BY_TEAM.has(abbreviation) ? 5 : 3;
   const compatibleExpected = [...expected].filter((candidate) =>
+    !EXACT_FCS_ALIAS_KEYS.has(candidate) &&
     Math.min(candidate.length, observed.length) >= expectedPrefixLength &&
     (candidate.startsWith(observed) || observed.startsWith(candidate)),
   );
@@ -108,6 +121,7 @@ export function cfbProviderTeamMatches(args: {
 
   const compatibleTeams = [...NORMALIZED_IDENTITIES_BY_TEAM.entries()].filter(([, identities]) =>
     [...identities].some((candidate) =>
+      !EXACT_FCS_ALIAS_KEYS.has(candidate) &&
       Math.min(candidate.length, observed.length) >= 5 &&
       (candidate.startsWith(observed) || observed.startsWith(candidate)),
     ),

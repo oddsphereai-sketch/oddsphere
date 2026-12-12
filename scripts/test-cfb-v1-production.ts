@@ -1496,6 +1496,20 @@ assert.equal(member.snapshot.games.length, 1);
 assert.equal(member.fixtureRelease, CFB_MEMBER_FIXTURE_RELEASE);
 assert.equal(member.snapshot.games[0]!.lockState, "locked", "only a fully valid immutable T-60 tuple is labeled locked");
 assert.equal(member.snapshot.games[0]!.lockedAt, lockedAt);
+const precedingCollectorLock: CfbForwardStoredEvidence = {
+  ...evidence,
+  payload: { ...evidence.payload, collectorRelease: "cfb_forward_evidence_collector_2026_10_29_r66_owls_grade_price_ingestion" as unknown as typeof CFB_FORWARD_EVIDENCE_COLLECTOR_RELEASE },
+};
+precedingCollectorLock.payloadSha256 = hashCfbForwardEvidencePayload(precedingCollectorLock.payload);
+const precedingCollectorBefore = JSON.stringify(precedingCollectorLock);
+const precedingCollectorMember = buildCfbMemberFixture([precedingCollectorLock]);
+assert.deepEqual(precedingCollectorMember.snapshot.games[0]!.markets, member.snapshot.games[0]!.markets,
+  "an R66 locked payload keeps every original market value under the R67 collector");
+assert.deepEqual(precedingCollectorMember.snapshot.games[0]!.projected, member.snapshot.games[0]!.projected);
+assert.equal(cfbForwardReleaseRefreshNeed([precedingCollectorLock],
+  new Date(Date.parse(precedingCollectorLock.gameStartAt) + 60_000).toISOString()), null,
+"new collector freshness cannot schedule an old completed lock for replacement");
+assert.equal(JSON.stringify(precedingCollectorLock), precedingCollectorBefore, "writer/reader migration never mutates the old locked receipt");
 assert.ok(Object.values(member.snapshot.games[0]!.markets).every(market =>
   !market.recommendationDecision?.reasonCodes.includes(CURRENT_SPLIT_EVIDENCE_READER_RELEASE)),
 "existing immutable T-60 cards keep legacy split interpretation without the open-card presentation stamp");

@@ -42,6 +42,9 @@ const confirmedProviderLabels = [
   ["TXST", "Texas State Bobcats", "Texas State"],
   ["FIU", "Florida International Panthers", "FIU Panthers"],
   ["ULM", "UL Monroe Warhawks", "Louisiana-Monroe Warhawks"],
+  ["SCST", "South Carolina State Bulldogs", "SC State"],
+  ["SDST", "South Dakota State Jackrabbits", "S Dakota St"],
+  ["SFA", "Stephen F. Austin Lumberjacks", "SF Austin"],
 ] as const;
 
 for (const [abbreviation, expectedName, observed] of confirmedProviderLabels) {
@@ -117,6 +120,12 @@ for (const [abbreviation, expectedName, observed] of [
   ["ARIZ", "Arizona Wildcats", "Arizona State"],
   ["COLO", "Colorado Buffaloes", "Colorado State"],
   ["TEX", "Texas Longhorns", "Texas State"],
+  ["SC", "South Carolina Gamecocks", "SC State"],
+  ["SDAK", "South Dakota Coyotes", "S Dakota St"],
+  ["SDSU", "San Diego State Aztecs", "S Dakota St"],
+  ["APSU", "Austin Peay Governors", "SF Austin"],
+  ["SDST", "South Dakota State Jackrabbits", "S Dakota"],
+  ["SFA", "Stephen F. Austin Lumberjacks", "SF Aus"],
 ] as const) {
   assert.equal(
     cfbProviderTeamMatches({ abbreviation, expectedName, observed }),
