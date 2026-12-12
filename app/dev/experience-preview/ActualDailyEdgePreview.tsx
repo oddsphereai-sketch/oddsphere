@@ -2080,25 +2080,24 @@ function DefaultSplitSummary({ market, sport = null }: { market: MarketEdgeDto; 
   const consensus = displayedConsensusSection(market);
   const sharpDisplay = resolveDisplayedSharpSplit(market, sport);
   const displayedSharp = sharpDisplay.section;
-  // Only new unlocked CBB overlays carry this label. Legacy locked snapshots
-  // retain their stored wording and source section without read-time revision.
+  // Source identity remains internal; use the shared public heading for every book.
   const draftKingsNetwork = sport === "cbb" && displayedSharp?.sourceBook === "draftkings_network" && displayedSharp.label === "DraftKings Splits";
   const displayedConflict = splitSourcesConflict(consensus, displayedSharp);
   if (consensus === null && displayedSharp === null) return <Unavailable label="Consensus and sharp-book split data are unavailable for this market." />;
   const hasSourceSpecificEvidence = displayedSharp !== null;
   return (
     <div className="mt-3 border-t border-white/[0.06] pt-3">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[8px] font-black uppercase tracking-[0.15em] text-gray-300">Market splits</p><p className="mt-0.5 text-[7px] text-gray-600">{draftKingsNetwork ? "Public consensus and DraftKings network splits are separate sources" : hasSourceSpecificEvidence ? "Public and sharp splits remain separate signals" : "Public money and ticket distribution"}</p></div>{displayedConflict ? <span className="rounded-full border border-amber-400/25 bg-amber-400/[0.08] px-2 py-0.5 text-[7px] font-black uppercase tracking-wider text-amber-200">Sources conflict</span> : null}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[8px] font-black uppercase tracking-[0.15em] text-gray-300">Market splits</p><p className="mt-0.5 text-[7px] text-gray-600">{hasSourceSpecificEvidence ? "Public and sharp splits remain separate signals" : "Public money and ticket distribution"}</p></div>{displayedConflict ? <span className="rounded-full border border-amber-400/25 bg-amber-400/[0.08] px-2 py-0.5 text-[7px] font-black uppercase tracking-wider text-amber-200">Sources conflict</span> : null}</div>
       <div className="mt-2 space-y-2">
         <SplitSourcePanel source="PUBLIC CONSENSUS" section={consensus} pick={market.pick} />
-        {displayedSharp ? <SplitSourcePanel source={draftKingsNetwork ? "DRAFTKINGS NETWORK SPLITS" : displayedSharp.label === "Sharp Book Signal" ? "SHARP SPLITS" : "SHARP BOOK SPLITS"} section={displayedSharp} pick={market.pick} availabilityStatus={draftKingsNetwork ? null : sharpDisplay.availabilityStatus} /> : null}
+        {displayedSharp ? <SplitSourcePanel source={displayedSharp.label === "Sharp Book Signal" ? "SHARP SPLITS" : "SHARP BOOK SPLITS"} section={displayedSharp} pick={market.pick} availabilityStatus={draftKingsNetwork ? null : sharpDisplay.availabilityStatus} /> : null}
       </div>
-      {displayedSharp?.rows.length ? <CrossSourceSplitRead consensus={consensus} sharp={displayedSharp} sourceName={draftKingsNetwork ? "DraftKings" : "Sharp"} /> : null}
+      {displayedSharp?.rows.length ? <CrossSourceSplitRead consensus={consensus} sharp={displayedSharp} /> : null}
     </div>
   );
 }
 
-function SplitSourcePanel({ source, section, pick, availabilityStatus = null }: { source: "PUBLIC CONSENSUS" | "SHARP BOOK SPLITS" | "SHARP SPLITS" | "DRAFTKINGS NETWORK SPLITS"; section: MarketSplitDisplaySection | null; pick: string | null; availabilityStatus?: SharpAvailabilityStatus }) {
+function SplitSourcePanel({ source, section, pick, availabilityStatus = null }: { source: "PUBLIC CONSENSUS" | "SHARP BOOK SPLITS" | "SHARP SPLITS"; section: MarketSplitDisplaySection | null; pick: string | null; availabilityStatus?: SharpAvailabilityStatus }) {
   const moneyLeader = splitLeader(section, "moneyPct");
   const ticketLeader = splitLeader(section, "betsPct");
   const isSharp = source === "SHARP BOOK SPLITS" || source === "SHARP SPLITS";
