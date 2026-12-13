@@ -1,3 +1,32 @@
+## December13 CFB verified bowl quote ownership
+
+Current collector `cfb_forward_evidence_collector_2026_12_13_r69_verified_bowl_ownership`,
+writer `cfb_forward_evidence_writer_2026_12_13_r160_verified_bowl_ownership`,
+primary-integrity `cfb_primary_price_integrity_2026_12_13_r2_verified_bowl_ownership`
+and ESPN reference `cfb_espn_reference_line_2026_12_13_r3_verified_kennesaw_identity`.
+Exact native DraftKings contracts prove BUF@UNT977617's primary owners reversed;
+use its existing approved complete named-book fallback, without guessing a
+price inversion. Add verified KENN→ESPN338 to the existing strict identity join.
+All ten primary-priced fixtures audited: nine correct / one reversed. AppState
+already uses fallback; both FCS games have no primary odds. All13 remain covered.
+
+Preserve Navy's actual original R1 receipt verbatim; it is never relabeled R2.
+All old source payloads/hashes/locks and pre-receipt published readers stay
+literal. Numerical modelR29/decisionR63/authorityR45/TotalR4/basecalR34/gradeR33,
+all prices/grade rules/stakes, coverage, source ceilings/cadence and the sole
+prediction_pipeline:cfb writer remain. Correct future source inputs may change
+forecasts/grades; no fitted accuracy claim, forced side or historical rewrite.
+Actual existing fallback requests may increase within unchanged budget ceilings.
+The week999 migration and NBA R47/lifecycle/original Tracking recovery remain.
+
+Require whole-priced-slate contract identity, existing fallback/bounds, wrong
+pair refusal, actual six-lock/NavyR1 plus13-publication reader parity, synthetic
+legacy Buffalo writer/reader immutability, focused/full model/type/lint/build/
+hostedPG, fresh-main/no-overlap protected PR and normal deployed full-slate/
+owned-price/release/lease/original-hash/Tracking proof. Same stored source board
+stays13/39 with zero formula-driven promotions/demotions. Report actual new-
+source board impact separately. See [audit](model-audits/2026-12-13-cfb-bowl-price-ownership.md).
+
 ## December13 NBA lifecycle and original tracking / CFB postseason storage
 
 Operational lifecycle `nba_forecast_lifecycle_2026_12_13_r1_original_before_model`
@@ -2172,7 +2201,7 @@ current offers under the established book priority. Valid original contracts
 remain exact before the unchanged same-contract better-payout policy. No grade,
 risk, resistance or price-cap threshold changes and no new provider calls.
 
-CFB writer is `cfb_forward_evidence_writer_2026_12_12_r159_primary_price_integrity`.
+CFB writer is `cfb_forward_evidence_writer_2026_12_13_r160_verified_bowl_ownership`.
 R157 repairs the November 22 publication failure after season identities exceeded
 the former 1,200-game ceiling. The prior-result planner permits at most 2,400
 exact game IDs, retaining the existing 100-ID / three-UTC-date batches and

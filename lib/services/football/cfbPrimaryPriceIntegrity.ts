@@ -2,32 +2,45 @@ import type { NcaafBookOdds, NcaafGame } from "./balldontlieNcaafSlate";
 import type { CfbForwardMarketHistoryEvidence, CfbForwardOperationalOpening } from "./cfbForwardEvidence";
 
 export const CFB_PRIMARY_PRICE_INTEGRITY_RELEASE =
+  "cfb_primary_price_integrity_2026_12_13_r2_verified_bowl_ownership" as const;
+export const CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE =
   "cfb_primary_price_integrity_2026_12_12_r1_exact_fixture_quarantine" as const;
 
 export type CfbPrimaryPriceIntegrityReceipt = {
-  release: typeof CFB_PRIMARY_PRICE_INTEGRITY_RELEASE;
-  incident: "navy_army_2026_12_12_primary_selection_ownership";
+  release: typeof CFB_PRIMARY_PRICE_INTEGRITY_RELEASE | typeof CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE;
+  incident: "navy_army_2026_12_12_primary_selection_ownership" | "buffalo_north_texas_2026_12_15_primary_selection_ownership";
   provider: "balldontlie";
-  providerGameId: "457506";
+  providerGameId: "457506" | "977617";
   disposition: "quarantined_use_existing_named_book_fallback";
 };
 
-/** Reviewed source incident, not a favorite/sign/consensus heuristic. Exact
- * DraftKings selection IDs prove the primary home fields belong to Navy while
- * the schedule names Army home. Quarantine the provider's entire fixture;
- * never guess how to flip another book or retrospectively edit stored quotes. */
+/** Exact native DraftKings contracts prove these reviewed primary fixture
+ * owners are reversed. Quarantine the source; never guess how to swap prices.
+ * Keep Navy's original R1 receipt literal so old locked readers do not migrate. */
 export function cfbPrimaryPriceIntegrityReceipt(game: NcaafGame): CfbPrimaryPriceIntegrityReceipt | null {
-  if (game.providerGameId !== "457506" || game.season !== 2026 ||
-      game.away.id !== 23 || game.away.abbreviation !== "NAVY" ||
-      game.home.id !== 18 || game.home.abbreviation !== "ARMY" ||
-      Date.parse(game.scheduledStart) !== Date.parse("2026-12-12T20:00:00Z")) return null;
-  return {
-    release: CFB_PRIMARY_PRICE_INTEGRITY_RELEASE,
-    incident: "navy_army_2026_12_12_primary_selection_ownership",
-    provider: "balldontlie",
-    providerGameId: "457506",
-    disposition: "quarantined_use_existing_named_book_fallback",
-  };
+  if (game.providerGameId === "457506" && game.season === 2026 &&
+      game.away.id === 23 && game.away.abbreviation === "NAVY" &&
+      game.home.id === 18 && game.home.abbreviation === "ARMY" &&
+      Date.parse(game.scheduledStart) === Date.parse("2026-12-12T20:00:00Z")) {
+    return {
+      release: CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE,
+      incident: "navy_army_2026_12_12_primary_selection_ownership",
+      provider: "balldontlie", providerGameId: "457506",
+      disposition: "quarantined_use_existing_named_book_fallback",
+    };
+  }
+  if (game.providerGameId === "977617" && game.season === 2026 &&
+      game.away.id === 83 && game.away.abbreviation === "BUF" &&
+      game.home.id === 24 && game.home.abbreviation === "UNT" &&
+      Date.parse(game.scheduledStart) === Date.parse("2026-12-16T02:00:00Z")) {
+    return {
+      release: CFB_PRIMARY_PRICE_INTEGRITY_RELEASE,
+      incident: "buffalo_north_texas_2026_12_15_primary_selection_ownership",
+      provider: "balldontlie", providerGameId: "977617",
+      disposition: "quarantined_use_existing_named_book_fallback",
+    };
+  }
+  return null;
 }
 
 function blocked(game: NcaafGame, book: NcaafBookOdds | null): boolean {
