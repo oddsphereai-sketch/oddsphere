@@ -133,5 +133,7 @@ jobs:
           node --import tsx scripts/test-player-props-ai-nba-durable-publication-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
       - name: Prove calibrated NBA Total and joint Margin learning with immutable locks
         run: node --import tsx scripts/test-nba-total-residual-calibration.ts && node --import tsx scripts/test-nba-margin-residual-calibration.ts && node --import tsx scripts/test-nba-feedback-finalization-discovery.ts && node --import tsx scripts/test-nba-rolling-slate.ts && node --import tsx scripts/test-nba-record-calibration-refresh.ts && node --import tsx scripts/test-nba-locked-member-snapshot.ts
+      - name: Prove CFB postseason storage and original locked payload preservation
+        run: node scripts/test-cfb-postseason-storage-postgres.mjs "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
       - name: Run mandatory model-change gate and real PostgreSQL proof
         run: npm run verify:model-change

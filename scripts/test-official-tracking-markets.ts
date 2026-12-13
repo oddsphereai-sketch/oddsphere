@@ -141,9 +141,9 @@ check("legacy-compatible tracking route applies official eligibility before aggr
   /const publiclyTrackedRows = allRows\.filter\([\s\S]{0,180}isPublicallyTracked/.test(trackingRouteSource) &&
   /buildAllTime\(publiclyTrackedRows\)/.test(trackingRouteSource));
 check("tracking caches are release-bumped so prior-contract counts cannot survive deployment",
-  trackingFoundationRouteSource.includes("member-tracking-aggregate-v16-original-lock-authority") &&
-  snapshotKeySource.includes("tracking-foundation-r13-original-lock-authority") &&
-  snapshotWriterSource.includes("tracking-foundation-v11-original-lock-authority") &&
+  trackingFoundationRouteSource.includes("member-tracking-aggregate-v17-original-nba-publication") &&
+  snapshotKeySource.includes("tracking-foundation-r14-reviewed-nba-pregame") &&
+  snapshotWriterSource.includes("tracking-foundation-v12-reviewed-nba-pregame") &&
   snapshotKeySource.includes("tracking::all::original-lock-corrections-r4"));
 
 // assertOfficialTrackingMarket — happy path doesn't throw
