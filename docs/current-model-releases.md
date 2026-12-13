@@ -1,3 +1,31 @@
+## December13 NBA lifecycle and original tracking / CFB postseason storage
+
+Operational lifecycle `nba_forecast_lifecycle_2026_12_13_r1_original_before_model`
+restores original locked/started DTOs before per-game pregame math. Keep the
+strict source clock and unchanged numerical NBA modelR47/marriageR49/TotalR5/
+MarginR2/conditional SpreadR1/gradeR31, sole prediction_pipeline:nba writer,
+leases, budgets and cadence. Newly computed audit receipts identify this
+ordering repair; every legacy locked payload retains exact precedence.
+
+Tracking `nba_retained_tracking_2026_12_13_r1_original_dec12` restores exactly
+seven missed-lock games from the last saved original member page, after an
+exact21-record scalar manifest match. Eight actual games/24 settled records;
+no model rerun, lock fabrication, historical row/grade edits or added member
+copy. The later public MIN@PHX Under215.5 / Watchlist takes precedence over
+the earlier unsealed Under216.5 / Lean. Existing settled outcomes remain exact.
+Aggregate `tracking_aggregate_v23_original_nba_publication_2026_12_13`, shared
+foundation keyr14/payloadv12; no large historical snapshot reads added.
+
+CFB migration `schema-migration-cfb-postseason-week-999-20261213.sql` accepts
+literal provider week999 alongside0..20. Preserve collectorR68/writerR159,
+all native laws, current release authority, original hashes/locks and the sole
+sport lease. One rejected CFP row previously aborted the entire13-game next
+week append; no date-horizon change, fake week remapping or alternate writer.
+Require actual-source NBA/public-price/outcome/lock tests, full model/type/lint/
+build, isolated and hostedPG16 migration proof, fresh-main protected PR and
+normal deployed writer/coverage/shared-Tracking/original-record verification.
+See [audit](model-audits/2026-12-13-nba-lock-and-cfb-postseason-recovery.md).
+
 ## December 10 NBA split-source integrity R47
 
 Prospective model/record `nba_professional_unified_2026_12_10_r47_split_source_integrity`,
@@ -3951,7 +3979,7 @@ See `docs/model-audits/2026-11-08-legacy-cfb-tracking-owner-review.md`.
 
 ## November 8 cross-sport tracking integrity and original FI lock authority
 
-Tracking aggregate is `tracking_aggregate_v22_original_lock_correction_authority_2026_11_08`;
+Tracking aggregate is `tracking_aggregate_v23_original_nba_publication_2026_12_13`;
 member cache v16 and foundation snapshot r13 end in `original-lock-authority`.
 Eight legacy MLB FI rows already retain their original actionable member lock
 but indexed Held/Toss-Up fields suppressed their grade cuts. Seven have settled win/loss results; one July 11 Lean retains its original Void at Daniel’s explicit November 8 direction. No MLB outcome correction is authorized.

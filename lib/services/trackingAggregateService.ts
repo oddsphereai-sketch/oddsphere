@@ -24,6 +24,7 @@
  */
 
 import { resolveRecordForGrading } from "./predictionGradingService";
+import { isReviewedNbaRetainedTrackingRecord, withReviewedNbaPublishedTracking } from "./nba/nbaRetainedTracking";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRpcFunction } from "../db/missingRpcFunction";
 import {
@@ -91,7 +92,7 @@ export type DimensionRow<K extends string = string> = {
 export type TrackingDisplaySport = TrackedSport | "epl";
 
 export const TRACKING_AGGREGATE_CONTRACT_VERSION =
-  "tracking_aggregate_v22_original_lock_correction_authority_2026_11_08" as const;
+  "tracking_aggregate_v23_original_nba_publication_2026_12_13" as const;
 
 /**
  * Sport+market joint split with the Best Angle / Lean cuts most members
@@ -248,11 +249,13 @@ function isTossUp(r: PredictionRecordRow): boolean {
 
 /**
  * Official public accuracy begins at the immutable member-facing lock for
- * every sport. Unlocked rows may continue refreshing and therefore cannot
- * enter a stable prediction denominator. UCL additionally excludes its
+ * every sport. The exact reviewed Dec12 NBA publication is the sole unsealed
+ * historical exception; it restores the saved page without inventing a lock.
+ * Other unlocked rows cannot enter a stable denominator. UCL also excludes its
  * null-side Held manifest rows after proving four-market completeness.
  */
 export function isTrackingRecordEligible(record: PredictionRecordRow): boolean {
+  if (isReviewedNbaRetainedTrackingRecord(record)) return true;
   if (isUclTrackingRecord(record)) {
     return record.locked_at !== null
       && (record.held !== true || uclFrozenTrackingForecastSide(record) !== null);
@@ -300,13 +303,14 @@ export function selectTrackingRecordsByScope(records: PredictionRecordRow[]): {
   const calendarRecords = dedupePredictionRecordsForTracking(
     filterCompleteUclTrackingCohorts(publicRecords)
       .filter(isTrackingRecordEligible)
+      .map(withReviewedNbaPublishedTracking)
       .map(withUclFrozenTrackingForecast),
   ).filter((record) => !isTossUp(record));
   const currentReleaseRecords = dedupePredictionRecordsForTracking(
     filterCompleteUclTrackingCohorts(
       publicRecords.filter(isCurrentUclTrackingRelease).filter(record =>
         record.sport !== "nfl" || record.source_quality !== "nfl_public_operational_forecast_r1"),
-    ).filter(isTrackingRecordEligible).map(withUclFrozenTrackingForecast),
+    ).filter(isTrackingRecordEligible).map(withReviewedNbaPublishedTracking).map(withUclFrozenTrackingForecast),
   ).filter((record) => !isTossUp(record));
   return { calendarRecords, currentReleaseRecords };
 }

@@ -1,3 +1,4 @@
+import { resolveNbaForecastLifecycle, NBA_FORECAST_LIFECYCLE_RELEASE } from "./nbaForecastLifecycle";
 import {NBA_INDEPENDENT_INPUT_RELEASE} from '../../automodel/nba/nbaChampionRuntime';
 import {nbaConditionalMarginRetainsOtherContracts} from './nbaConditionalMarginContinuation';
 import {createNbaRequestRosterLoader} from "./nbaRequestRoster";
@@ -476,8 +477,29 @@ export async function buildNbaDailyEdgePipeline(
     ? options.marginCalibrationContextLoader()
     : loadNbaMarginCalibrationContext({ client: supabase, evaluatedAt: readerEvaluatedAt }));
 
+  buildPhase = "locked_snapshot";
+  const externalToDbId = new Map<number, number>();
+  for (const [dbId, ext] of dbIdToExt.entries()) externalToDbId.set(ext, dbId);
+  let lockedRows: NbaLockedMemberRecord[] = [];
+  if ((gameRows ?? []).length > 0) {
+    const { data, error } = await supabase
+      .from("prediction_records")
+      .select("game_id,market,locked_at,snapshot_json")
+      .eq("sport", "nba")
+      .eq("slate_date", date)
+      .in("game_id", (gameRows ?? []).map((game) => game.id));
+    if (error) throw new Error(`NBA locked member snapshot lookup failed: ${error.message}`);
+    lockedRows = (data ?? []) as NbaLockedMemberRecord[];
+  }
+
   buildPhase = "forecast";
   const dynamicGames: NbaDailyEdgeGameDto[] = snapshots.flatMap((s) => {
+    const lifecycle = resolveNbaForecastLifecycle({
+      externalId: s.game_external_id, tip: s.game_time_iso,
+      now: new Date(readerEvaluatedAt), dbIdByExternalId: externalToDbId, rows: lockedRows,
+    });
+    if (lifecycle.kind === "retained") return [lifecycle.game];
+    if (lifecycle.kind === "unavailable") return [];
     const prov = provenanceByGame.get(s.game_external_id);
     if (prov === undefined) return [];
     const lines = linesByExtId.get(s.game_external_id) ?? [];
@@ -627,6 +649,7 @@ export async function buildNbaDailyEdgePipeline(
     dto.grounding_audit = {
       release: NBA_MARKET_MARRIAGE_RELEASE,
       source_read_release: NBA_READER_PUBLICATION_RELEASE,
+      forecast_lifecycle_release: NBA_FORECAST_LIFECYCLE_RELEASE,
       total_calibration: candidate.totalCalibration ?? { release: NBA_TOTAL_CALIBRATION_RELEASE,
         status: totalCalibrationContext ? "unavailable_reference" : "incumbent_audit", fallback: "unchanged_base_r7_forecast" },
       margin_calibration: candidate.marginCalibration ?? { release: NBA_MARGIN_CALIBRATION_RELEASE,
@@ -697,19 +720,6 @@ export async function buildNbaDailyEdgePipeline(
   });
 
   buildPhase = "locked_snapshot";
-  const externalToDbId = new Map<number, number>();
-  for (const [dbId, ext] of dbIdToExt.entries()) externalToDbId.set(ext, dbId);
-  let lockedRows: NbaLockedMemberRecord[] = [];
-  if ((gameRows ?? []).length > 0) {
-    const { data, error } = await supabase
-      .from("prediction_records")
-      .select("game_id,market,locked_at,snapshot_json")
-      .eq("sport", "nba")
-      .eq("slate_date", date)
-      .in("game_id", (gameRows ?? []).map((game) => game.id));
-    if (error) throw new Error(`NBA locked member snapshot lookup failed: ${error.message}`);
-    lockedRows = (data ?? []) as NbaLockedMemberRecord[];
-  }
   const lockedMemberSnapshots = applyNbaLockedMemberSnapshotPrecedence({
     games: dynamicGames,
     dbIdByExternalId: externalToDbId,
