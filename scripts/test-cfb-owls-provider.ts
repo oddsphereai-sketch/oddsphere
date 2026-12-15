@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import "./test-cfb-provider-orientation";
+import "./test-cfb-fresno-price-ownership";
 import { cfbOwlsGradeMarketBooks, fetchCfbOwlsProvider, mapCfbOwlsProvider } from "../lib/services/football/cfbOwlsProvider";
 import type { RawOwlsOddsEvent } from "../lib/providers/owls/owlsSharpBookOdds";
 import { cfbModelSharpSplits } from "../lib/services/football/cfbForwardEvidenceWriter";

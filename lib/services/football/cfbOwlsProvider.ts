@@ -19,7 +19,7 @@ import {
 } from "./cfbSharpApiSplits";
 
 export const CFB_OWLS_PROVIDER_RELEASE =
-  "cfb_owls_provider_2026_12_12_r3_fcs_exact_team_identity" as const;
+  "cfb_owls_provider_2026_12_15_r4_verified_team_orientation" as const;
 
 // Conventional named books only. Exchanges (Novig/SX/Kalshi) never cast votes.
 export const CFB_OWLS_GRADE_BOOKS = [
@@ -85,11 +85,14 @@ export function mapCfbOwlsProvider(args: {
       awayTeam: prices[0]!.awayTeam,
       scheduledStart: prices[0]!.scheduledStart,
     });
-    if (!game) {
+    if (!game || prices.some(row => matchGame(args.games, {
+      providerEventId, homeTeam: row.homeTeam, awayTeam: row.awayTeam,
+      scheduledStart: row.scheduledStart,
+    })?.providerGameId !== game.providerGameId)) {
       rejected.push(`odds ${providerEventId}: unmatched or ambiguous CFB game`);
       continue;
     }
-    sharpPricesByGame.set(game.providerGameId, [...(sharpPricesByGame.get(game.providerGameId) ?? []), ...prices]);
+    sharpPricesByGame.set(game.providerGameId, [...(sharpPricesByGame.get(game.providerGameId) ?? []), ...prices.map(row => orientToGame(game, row))]);
   }
   for (const [gameId, prices] of sharpPricesByGame) {
     const game = args.games.find(value => value.providerGameId === gameId)!;
@@ -115,7 +118,7 @@ export function mapCfbOwlsProvider(args: {
       rejected.push(`grade odds ${eventId}: ambiguous identity or kickoff mismatch`);
       continue;
     }
-    gradeEventsByGame.set(game.providerGameId, [...(gradeEventsByGame.get(game.providerGameId) ?? []), { eventId, prices }]);
+    gradeEventsByGame.set(game.providerGameId, [...(gradeEventsByGame.get(game.providerGameId) ?? []), { eventId, prices: prices.map(row => orientToGame(game, row)) }]);
   }
   for (const [gameId, events] of gradeEventsByGame) {
     // Different books can label the same strictly matched fixture differently
@@ -153,11 +156,14 @@ export function mapCfbOwlsProvider(args: {
       awayTeam: observations[0]!.awayTeam,
       scheduledStart: null,
     });
-    if (!game) {
+    if (!game || observations.some(row => matchGame(args.games, {
+      providerEventId, homeTeam: row.homeTeam, awayTeam: row.awayTeam,
+      scheduledStart: null,
+    })?.providerGameId !== game.providerGameId)) {
       rejected.push(`splits ${providerEventId}: unmatched or ambiguous CFB game`);
       continue;
     }
-    splitRecordsByGame[game.providerGameId] = buildSplitRecords(game, providerEventId, observations);
+    splitRecordsByGame[game.providerGameId] = buildSplitRecords(game, providerEventId, observations.map(row => orientToGame(game, row)));
   }
 
   return {
@@ -311,13 +317,36 @@ function matchGame(
 ): NcaafGame | null {
   const eventDate = event.scheduledStart?.slice(0, 10) ?? providerEventDate(event.providerEventId);
   const matches = games.filter((game) => {
-    const teamMatch = cfbProviderTeamMatches({ observed: event.homeTeam, expectedName: game.home.name, abbreviation: game.home.abbreviation }) &&
+    const direct = cfbProviderTeamMatches({ observed: event.homeTeam, expectedName: game.home.name, abbreviation: game.home.abbreviation }) &&
       cfbProviderTeamMatches({ observed: event.awayTeam, expectedName: game.away.name, abbreviation: game.away.abbreviation });
+    const reversed = cfbProviderTeamMatches({ observed: event.homeTeam, expectedName: game.away.name, abbreviation: game.away.abbreviation }) &&
+      cfbProviderTeamMatches({ observed: event.awayTeam, expectedName: game.home.name, abbreviation: game.home.abbreviation });
+    // Neutral-site providers can order the same named teams differently.
+    // A reverse join additionally needs the provider's own dated team-key to
+    // agree with its labels. Never infer orientation from price or line sign.
+    const teamMatch = direct || reversed && sourceTeamKeyAgrees(event);
     if (!teamMatch || !eventDate) return teamMatch;
     if (event.scheduledStart && Math.abs(Date.parse(event.scheduledStart) - Date.parse(game.scheduledStart)) > 5 * 60_000) return false;
+    if (!direct && !acceptedGameDates(game.scheduledStart).has(providerEventDate(event.providerEventId) ?? "")) return false;
     return acceptedGameDates(game.scheduledStart).has(eventDate);
   });
   return matches.length === 1 ? matches[0]! : null;
+}
+
+function sourceTeamKeyAgrees(event: { providerEventId: string; homeTeam: string; awayTeam: string }): boolean {
+  const teams = event.providerEventId.match(/^ncaaf:(.+)@(.+)-(\d{8})$/);
+  const normalized = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return !!teams && normalized(teams[1]!) === normalized(event.awayTeam) &&
+    normalized(teams[2]!) === normalized(event.homeTeam);
+}
+
+/** Carry each named team's contract unchanged into canonical schedule slots.
+ * Over/Under, signed lines, prices, percentages and original clocks are literal. */
+function orientToGame<T extends { homeTeam: string; awayTeam: string; side: string }>(game: NcaafGame, row: T): T {
+  const direct = cfbProviderTeamMatches({ observed: row.homeTeam, expectedName: game.home.name, abbreviation: game.home.abbreviation });
+  if (direct) return row;
+  return { ...row, homeTeam: game.home.name, awayTeam: game.away.name,
+    side: row.side === "home" ? "away" : row.side === "away" ? "home" : row.side };
 }
 
 function providerEventDate(value: string): string | null {
