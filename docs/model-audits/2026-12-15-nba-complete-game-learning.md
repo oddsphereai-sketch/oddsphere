@@ -1,8 +1,10 @@
 # NBA complete-game learning R50 candidate
 
-Status: locally qualified candidate, unpublished. No explicit owner exception to
-untouched-outcome validation has been granted. R48 remains production; R49 was
-never deployed and remains a frozen parent expert, not a separate champion.
+Status: locally and hosted qualified; owner approved provisional publication on
+December15,2026 in direct response to the explicit untouched-outcome exception
+request. Production deployment and ordinary adoption are still to be verified.
+The owner also directed continued improvements. R48 is the previous champion;
+R49 was never deployed and remains a frozen parent expert.
 Starting production base: `be5193b52c958807efc553379de7fdc172f4b653`.
 
 ## Change and scope
@@ -101,9 +103,12 @@ raced-lock immutability and opaque locked-reader precedence; real PostgreSQL
 native/parent updates once, malformed receipt refusal, lease-only persistence,
 JSONB exactness and all14 pending IDs preserved; focused NBA suite; complete model
 change gate;4GiB TypeScript, focused lint and normal Turbopack production build.
-Later changes and fresh-main integration must rerun affected checks. Hosted native
-and real-PG checks, clean current-main integration, exact PR/tree checks and explicit
-owner decision remain required. Nothing is approved or deployed by this document.
+Fresh-main reruns, hosted native/real-PG/model, UCL, NBA memory, Vercel build and
+clean integration checks passed on a20de4e180a2dfabe877afca291ede3eeeae7679. The
+subsequent approval documentation changes no numerical code or frozen artifact.
+The R50-only exception is recorded in docs/model-change-safety.md; expected-head
+protected publication and live proof remain required. Later base changes require
+review and affected checks again.
 
 Durable private evidence: `ops-local/learning-lab/nba-complete-game-learning-r50-20261215`.
 It contains source-fixed comparisons, release-separated tables, uncertainty,

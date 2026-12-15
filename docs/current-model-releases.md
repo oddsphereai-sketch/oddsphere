@@ -14,7 +14,7 @@ literal. See [source audit](model-audits/2026-12-15-cbb-ucsd-source-conflict.md)
 Release requires full same-input board/source accounting, paired healthy-offer
 promotion proof, focused/full gates and protected/live adoption verification.
 
-## December15 NBA complete-game learning R50 candidate — not published
+## December15 NBA owner-approved provisional complete-game learning R50
 
 Model/record `nba_professional_unified_2026_12_15_r50_complete_game_learning`,
 marriage `nba_market_marriage_2026_12_15_r52_complete_game_learning`, Margin
@@ -23,7 +23,10 @@ marriage `nba_market_marriage_2026_12_15_r52_complete_game_learning`, Margin
 `nba_margin_feedback_2026_12_15_r5_complete_game_checkpoint`, Total feedback
 `nba_native_total_feedback_2026_12_15_r6_shared_parent_checkpoint`, discovery
 `nba_feedback_discovery_2026_12_15_r2_complete_native_roots`, lock coherence R6.
-R48 remains production until a protected, verified release is explicitly authorized.
+The owner approved provisional publication on December15 after reviewing the
+actual-original comparison, calibration and board-count tradeoffs. Protected
+publication and ordinary deployed adoption proof remain mandatory; R48 is the
+previous production release and rollback target.
 R49 was not deployed and must not be restored as a separate champion.
 
 R50 preserves exact pristine independent R15/rosterR2/inputR43 and sourceR8.
@@ -51,7 +54,7 @@ live numerical algorithm replay, all-market correct calls179/346 become194/346;
 latest26 games40/78 become48/78. Team-score MAE8.95966 becomes8.90187 overall
 and8.79362 becomes8.63504 recent. Broad Margin Brier scores regress slightly;
 recent Moneyline/Spread probabilities and broad/recent Total probabilities improve.
-Preserve that tradeoff and date-cluster uncertainty; do not claim a60% future rate.
+Preserve that tradeoff and game-cluster uncertainty; do not claim a60% future rate.
 The separate continuous scale-calibration experiment remains offline.
 
 Frozen Margin head `26ee21cf1e0c37451b465a6380449a14ddc032f1dbc3db8001deabb84b82cc5c`,
@@ -65,8 +68,8 @@ actionables stay2 with one promotion/one demotion. Historical source actionables
 114→79 (16 promotions/51 demotions), and latest26 markets30→26, are explicit
 tradeoffs. Favorite-ML/dog-Spread pairing15→11 is a diagnostic, never a target.
 Fresh-main integration, protected hosted checks and deployed adoption proof
-remain required. No owner exception to untouched-outcome validation has
-been granted. See [the audit](model-audits/2026-12-15-nba-complete-game-learning.md).
+remain required. The R50-only owner exception is recorded in model-change-safety.md.
+See [the audit](model-audits/2026-12-15-nba-complete-game-learning.md).
 
 ## December15 NBA held R49 research foundation — never deployed
 

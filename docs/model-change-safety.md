@@ -1,3 +1,40 @@
+## Owner-approved provisional exception: NBA complete-game R50
+
+On December15,2026 Daniel Mengel approved the fully reviewed R50 proposal after
+its actual-original comparisons, mixed calibration results, lower historical
+actionable volume and unchanged current two-play board were presented. In direct
+response to the explicit request for an untouched-outcome exception and immediate
+publication, the owner said: “Yeah. I say let's get it up ASAP, but we got to keep
+working to find the best version possible too.” This authorizes the concrete R50
+candidate in PR1206, not a general waiver for later model experiments.
+
+Scope: model/record `nba_professional_unified_2026_12_15_r50_complete_game_learning`,
+marriage `nba_market_marriage_2026_12_15_r52_complete_game_learning`, native Margin
+`nba_native_margin_2026_12_15_r2_independent_location`, native Total
+`nba_native_total_2026_12_15_r6_forecast_path_learning`, and their existing leased
+parent/native feedback transition. Frozen heads/bootstrap hashes and all original
+comparison/source/price/board evidence remain in the R50 registry and audit.
+
+The approval accepts adaptive opened-outcome evidence provisionally: actual saved
+116-game correct calls70/56/52 compare with candidate73/65/56; the repaired current
+algorithm comparison is71/56/52. Historical source actionables114→79,16 promotions
+and51 demotions, mixed broad probability metrics and uncertainty are preserved.
+The reviewed current source board retains two priced games,13 future games and
+2→2 actionables with one promotion/one demotion. No outcome is relabeled as an
+achieved R50 result; no future60% claim or forced direction mix is authorized.
+
+Independent inputs, sourceR8 market reading, grade/stake thresholds, provider/AI
+budgets, cadence, the single `prediction_pipeline:nba` writer and all original
+locks remain authoritative. The separate scale experiment stays offline. Future
+improvements require their own versioned actual-original and prospective evidence.
+
+All technical gates still apply: clean current-main integration, preserved CBB
+R15 work, exact protected PR head/tree, green checks, deployment and ordinary
+leased adoption, current coverage/record/member coherence, unchanged original
+locked payloads, next refresh and lock sweep. Hold or roll back future unlocked
+publication on mixed heads, missing coverage, crashes, lease/lock/source failures
+or an unexpected actionable collapse. Never rewrite an existing locked record.
+
 ## December15 NBA incremental complete native Margin R49 candidate
 
 Model/record `nba_professional_unified_2026_12_15_r49_joint_native_margin`,
