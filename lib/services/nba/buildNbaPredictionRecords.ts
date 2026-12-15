@@ -507,6 +507,10 @@ export async function createNbaPredictionRecords(
         continue;
       }
       const conditionalMargin=assertNbaConditionalMarginMember(g);
+      const nativeMargin=g.grounding_audit?.native_margin_ensemble as {status?:string;evaluatedAt?:string}|undefined;
+      if(nativeMargin?.status==="applied"&&Date.parse(nativeMargin.evaluatedAt??"")>Date.parse(nbaDto.as_of)){
+        throw Error("NBA native Margin evaluation is later than its captured source");
+      }
       assertNbaPriceAwareTotalMember(g);
       assertNbaPaceOvertimeTotalMember(g);
       // Build the row payload from current pipeline intel. Used for

@@ -8,7 +8,8 @@ import { createNbaConditionalMarginLaw, type NbaConditionalMarginReceipt } from 
 /** New authoring only. Literal locked payload precedence runs before this. */
 export function assertNbaNativeMarginMember(game: NbaDailyEdgeGameDto): boolean {
   const a = game.grounding_audit?.native_margin_ensemble as NbaNativeMarginAudit | undefined;
-  if (a?.status !== 'applied') return false;
+  if (a == null) return false;
+  if (a.status !== 'applied') throw Error('NBA native Margin member status differs');
   const r = a.receipt, at = Date.parse(a.evaluatedAt), tip = Date.parse(game.tip_iso_utc ?? '');
   if (!r || !Number.isFinite(at) || !Number.isFinite(tip) || at >= tip || r.eventId !== game.game_external_id ||
       r.evaluatedAt !== a.evaluatedAt || a.release !== r.release || a.headHash !== r.headHash) throw Error('NBA native Margin member receipt/clock differs');
@@ -54,7 +55,7 @@ export function assertNbaNativeMarginMember(game: NbaDailyEdgeGameDto): boolean 
       homeLine = row.pick_side === 'home' ? line : -line;
     }
     const home = law.survival(market === 'ml' ? 0 : -homeLine!), selected = row.pick_side === 'home' ? home : 1-home;
-    if (row.model_prob_on_pick === null || !near(row.model_prob_on_pick, selected)) throw Error('NBA native Margin native contract probability differs');
+    if (selected < .5-1e-12 || row.model_prob_on_pick === null || !near(row.model_prob_on_pick, selected)) throw Error('NBA native Margin native contract probability differs');
   }
   validateNbaNativeGateFeedback(a.feedback);
   const expected = nbaNativeMarginFeedback(law.receipt, homeLine);
