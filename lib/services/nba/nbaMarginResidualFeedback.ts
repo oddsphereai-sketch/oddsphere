@@ -1,7 +1,8 @@
 import { decodeNbaTotalFrozenArtifact as decodeNbaMarginFrozenArtifact, encodeNbaConsumedPredictionIds, decodeNbaConsumedPredictionIds } from "./nbaTotalResidualFeedback";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeMarginR2.json";
-import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaMarginResidualBootstrapR2.json";
+import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeMarginR3.json";
+import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaMarginResidualBootstrapR3.json";
+import { isSupportedNbaMarginParent, NBA_MARGIN_FEEDBACK_ROOT_RELEASES } from "../../automodel/nba/nbaMarginReceiptLineage";
 import { visitNbaFinalizedFeedbackRows } from "./nbaFinalizedFeedbackDiscovery";
 import {
   NBA_MARGIN_CALIBRATION_RELEASE, advanceNbaMarginResidualState,
@@ -21,7 +22,7 @@ const bootstrap = decodeNbaMarginFrozenArtifact<{
   headRelease: string; headHash: string; state: NbaMarginResidualState;
   consumedPredictionIds: number[]; gradeCursor: number; capturedAt: string;
 }>(bootstrapArtifact as FrozenArtifact);
-export const NBA_MARGIN_FEEDBACK_RELEASE = "nba_margin_feedback_2026_12_02_r2_finalization_clock" as const;
+export const NBA_MARGIN_FEEDBACK_RELEASE = "nba_margin_feedback_2026_12_15_r3_parent_receipt_membership" as const;
 export const NBA_MARGIN_FEEDBACK_KEY = `nba::margin-calibration-state::${NBA_MARGIN_CALIBRATION_RELEASE}`;
 type Pending = NbaMarginFeedback & { gradeId: number };
 export type NbaMarginFeedbackCheckpoint = {
@@ -64,18 +65,18 @@ function initialCheckpoint(): NbaMarginFeedbackCheckpoint {
 type GradeRow = {
   id: number; prediction_record_id: number; result: string; grade_source: string; graded_at: string;
   actual_home_score: number | null; actual_away_score: number | null;
-  prediction_records: { id: number; sport: string; market: string; game_date: string; locked_at: string | null;
+  prediction_records: { id: number; sport: string; market: string; calibration_version: string; game_date: string; locked_at: string | null;
     correction: unknown; calibration: Record<string, unknown> | null } | { id: number; sport: string; market: string; game_date: string;
-    locked_at: string | null; correction: unknown; calibration: Record<string, unknown> | null }[];
+    calibration_version: string; locked_at: string | null; correction: unknown; calibration: Record<string, unknown> | null }[];
 };
-const columns = "id,prediction_record_id,result,grade_source,graded_at,actual_home_score,actual_away_score,prediction_records!inner(id,sport,market,game_date,locked_at,correction:snapshot_json->supersedes_prediction_record_id,calibration:snapshot_json->nba_grounding_audit->margin_calibration)";
+const columns = "id,prediction_record_id,result,grade_source,graded_at,actual_home_score,actual_away_score,prediction_records!inner(id,sport,market,calibration_version,game_date,locked_at,correction:snapshot_json->supersedes_prediction_record_id,calibration:snapshot_json->nba_grounding_audit->margin_calibration)";
 
 /** Bounded, scalar SELECTs only. Only the existing leased NBA refresh persists. */
 export async function loadNbaMarginCalibrationContext(args: {
   client: SupabaseClient; evaluatedAt: string;
 }): Promise<NbaMarginCalibrationContext> {
   const at = Date.parse(args.evaluatedAt);
-  if (!Number.isFinite(at)) throw new Error("Invalid NBA feedback evaluation clock");
+  if (!Number.isFinite(at) || at < Date.parse(bootstrap.capturedAt)) throw new Error("Invalid NBA feedback evaluation clock");
   const cache = await args.client.from("lab_response_snapshots").select("payload")
     .eq("snapshot_key", NBA_MARGIN_FEEDBACK_KEY).maybeSingle();
   if (cache.error) throw new Error(`NBA Margin feedback read failed: ${cache.error.message}`);
@@ -95,7 +96,9 @@ export async function loadNbaMarginCalibrationContext(args: {
     if (!record || record.id !== row.prediction_record_id || record.sport !== "nba" || record.market !== "spread") throw new Error("Cross-sport or misbound NBA feedback row");
     if (seen.has(record.id)) { pendingGradeIds.delete(row.id); return; }
     const cal = record.calibration;
-    if (!cal || cal.status !== "applied" || cal.release !== NBA_MARGIN_CALIBRATION_RELEASE || cal.headHash !== NBA_MARGIN_CALIBRATION_HEAD.hash || record.correction !== null) {
+    if (!cal || cal.status !== "applied" || !isSupportedNbaMarginParent(cal.release, cal.headHash, cal.evaluatedAt) || record.correction !== null ||
+        !NBA_MARGIN_FEEDBACK_ROOT_RELEASES.includes(record.calibration_version) ||
+        record.calibration_version !== "nba_conditional_margin_2026_12_04_r1_source_disagreement" && record.calibration_version !== cal.release) {
       ignored++; pendingGradeIds.delete(row.id); return;
     }
     if (Date.parse(row.graded_at) > at) { pendingGradeIds.add(row.id); return; }
@@ -126,6 +129,7 @@ export async function loadNbaMarginCalibrationContext(args: {
   }
   await visitNbaFinalizedFeedbackRows<GradeRow>({ client: args.client, market: "spread", columns,
     calibrationRelease: NBA_MARGIN_CALIBRATION_RELEASE,
+    compatibleRootReleases: NBA_MARGIN_FEEDBACK_ROOT_RELEASES,
     since: previous.updatedAt, through: args.evaluatedAt, consume });
   let state = { ...previous.state }, applied = 0;
   for (const o of [...pending.values()].sort((a, b) => Date.parse(a.availableAt) - Date.parse(b.availableAt) || a.id - b.id)) {

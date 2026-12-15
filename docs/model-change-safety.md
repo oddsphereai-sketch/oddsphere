@@ -1,3 +1,21 @@
+## December15 NBA compatible-parent feedback candidate
+
+Model/recordR48, marriageR50 and Margin calibration/feedbackR3 version exact
+current/legacy parent-receipt discovery below the frozen conditional SpreadR1
+root. Preserve every R2 numeric coefficient/native mixture and artifact. New
+seed259 derives exact old204 plus55 genuine locked originals; never mutate
+R2 checkpoint220 or turn the seven unsealed retained publications into locks.
+Validate exact root/parent release/hash/source/final clocks and consumed IDs
+within existing bounded finalization reads. Total query/math stays unchanged.
+Keep sole leased writer, budgets/cadence, grade/price/stake rules and every
+literal original locked writer/reader path. No F1/F2/F4 experimental model,
+shadow DB, extra refresh or forced pick balance. Evaluate the whole system,
+including older regressions and paired promotions/demotions; one lost ML Lean
+is not automatically disqualifying. No live claim until full current native/
+price/source/execution/board/lock/reader/focused/model/type/lint/build/realPG,
+fresh-base protected PR and ordinary deployed proof. See the dated audit and
+registry. Retain only reproducible offline evidence if qualification fails.
+
 ## December9 player-prop compact output priority
 
 R67/NBAwriter53/NFLpropswriter128 consolidate repeated instructions and restore

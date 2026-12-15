@@ -1,5 +1,5 @@
 /** Pure team-strength feedback. One Margin law owns moneyline and spread. */
-export const NBA_MARGIN_CALIBRATION_RELEASE = "nba_market_relative_margin_2026_12_02_r2_reference_strength" as const;
+export const NBA_MARGIN_CALIBRATION_RELEASE = "nba_market_relative_margin_2026_12_15_r3_parent_receipt_feedback" as const;
 export const NBA_MARGIN_MIXTURE_VARIANCE = .85 * .85 ** 2 + .15 * 2.5 ** 2;
 const TEAM_ALIASES: Readonly<Record<string, string>> = { GS: "GSW", NO: "NOP", NY: "NYK", SA: "SAS", UTAH: "UTA", WSH: "WAS" };
 export function canonicalNbaMarginTeam(value: string): string {
