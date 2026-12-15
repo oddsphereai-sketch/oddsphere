@@ -62,14 +62,14 @@ assert.ok(Math.abs(calibrated.final.homeScore-calibrated.final.awayScore-calibra
 assert.equal(calibrated.probabilities.margin_sd_used,calibrated.marginCalibration!.sigmaBase);assert.deepEqual(args,argsBefore);
 assert.ok(Number.isFinite(calibrated.marginCalibration!.readerMarginContribution) && calibrated.marginCalibration!.readerMarginContribution === 0,"a neutral R7 read stays a finite exact zero contribution");
 type Row = Record<string, unknown>;
-const cursor = 2638986;
-const grade = (id: number, recordId: number, gradedAt = "2026-12-03T11:00:00Z"): Row => ({ id, prediction_record_id: recordId,
+const cursor = 3173705;
+const grade = (id: number, recordId: number, gradedAt = "2026-12-16T11:00:00Z"): Row => ({ id, prediction_record_id: recordId,
   result: "win", grade_source: "auto_score_ingest", graded_at: gradedAt, actual_home_score: 110, actual_away_score: 105,
-  prediction_records: { id: recordId, sport: "nba", market: "spread", game_date: "2026-12-03T08:30:00Z", locked_at: "2026-12-03T08:15:00Z", correction: null,
+  prediction_records: { id: recordId, sport: "nba", market: "spread", calibration_version: NBA_MARGIN_CALIBRATION_RELEASE, game_date: "2026-12-16T08:30:00Z", locked_at: "2026-12-16T08:15:00Z", correction: null,
     calibration: { status: "applied", release: NBA_MARGIN_CALIBRATION_RELEASE, headHash: head.hash, baseMargin: 3, referenceMean: 2, homeTeam: "ATL", awayTeam: "BOS",
-      evaluatedAt: "2026-12-03T08:01:00Z", stateAvailableAt: "2026-12-03T08:00:00Z", reference: { capturedAt: "2026-12-03T08:00:00Z" } } } });
+      evaluatedAt: "2026-12-16T08:01:00Z", stateAvailableAt: "2026-12-16T08:00:00Z", reference: { capturedAt: "2026-12-16T08:00:00Z" } } } });
 class FakeDb {
-  payload: unknown = null; rows: Row[] = [grade(cursor - 100, 9000001), grade(cursor - 99, 9000002, "2026-12-04T11:00:00Z")]; writes = 0;
+  payload: unknown = null; rows: Row[] = [grade(cursor - 100, 9000001), grade(cursor - 99, 9000002, "2026-12-17T11:00:00Z")]; writes = 0;
   leaseRun = "test-run";
   from(table: string) {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
@@ -86,7 +86,7 @@ class FakeDb {
       gte(key: string, value: string) { if(key === "graded_at") since = Date.parse(value); return query; },
       lte(key: string, value: number | string) { if(key === "graded_at") through = Date.parse(String(value)); else high = Number(value); return query; },
       or() { return query; }, abortSignal() { return query; },
-      in(_key: string, value: number[]) { wanted = value; return query; }, maybeSingle() { return Promise.resolve(resolve(true)); },
+      in(key: string, value: number[] | string[]) { if (key === "id") wanted = value as number[]; return query; }, maybeSingle() { return Promise.resolve(resolve(true)); },
       upsert(row: { payload: unknown }) { db.writes++; db.payload = row.payload; return Promise.resolve({ error: null }); },
       then(done: (value: { data: unknown; error: null }) => unknown) { return Promise.resolve(resolve()).then(done); } };
     return query;
@@ -94,11 +94,11 @@ class FakeDb {
 }
 async function testFeedback() {
   const fake = new FakeDb(), client = fake as unknown as SupabaseClient;
-  const first = await loadNbaMarginCalibrationContext({ client, evaluatedAt: at });
-  assert.equal(first.diagnostics.applied, 1); assert.equal(first.state.observations, 205); assert.equal(fake.writes, 0);
+  const first = await loadNbaMarginCalibrationContext({ client, evaluatedAt: "2026-12-16T14:00:00Z" });
+  assert.equal(first.diagnostics.applied, 1); assert.equal(first.state.observations, 260); assert.equal(fake.writes, 0);
   assert.equal(first.checkpoint.pendingGradeIds.length, 0, "future finalization clocks are excluded until available");
   fake.payload = first.checkpoint;
-  const second = await loadNbaMarginCalibrationContext({ client, evaluatedAt: at });
+  const second = await loadNbaMarginCalibrationContext({ client, evaluatedAt: "2026-12-16T14:00:00Z" });
 {
     assert.deepEqual(second.state, first.state, "replayed cursor/pending read cannot double count a final");
     assert.equal(second.diagnostics.applied, 0); assert.equal(fake.writes, 0);
@@ -109,13 +109,13 @@ async function testFeedback() {
   fake.leaseRun = "test-run";
   await persistNbaMarginCalibrationContext({ client, context: second, writerRunId: "test-run" });
   assert.equal(fake.writes, 1);
-  const ready = await loadNbaMarginCalibrationContext({ client, evaluatedAt: "2026-12-04T14:00:00Z" });
+  const ready = await loadNbaMarginCalibrationContext({ client, evaluatedAt: "2026-12-17T14:00:00Z" });
   assert.equal(ready.diagnostics.applied, 1);
-  assert.equal(ready.state.observations, 206, "deferred final is learned only after its own receipt clock");
+  assert.equal(ready.state.observations, 261, "deferred final is learned only after its own receipt clock");
   assert.equal(ready.checkpoint.pendingGradeIds.length, 0);
   const malformed = new FakeDb();
   const malformedRecord = malformed.rows[0]!.prediction_records as { calibration: Record<string, unknown> };
-  malformedRecord.calibration.stateAvailableAt = "2026-12-05T08:00:00Z";
-  await assert.rejects(() => loadNbaMarginCalibrationContext({ client: malformed as unknown as SupabaseClient, evaluatedAt: at }), /Invalid NBA finalized feedback receipt/);
+  malformedRecord.calibration.stateAvailableAt = "2026-12-18T08:00:00Z";
+  await assert.rejects(() => loadNbaMarginCalibrationContext({ client: malformed as unknown as SupabaseClient, evaluatedAt: "2026-12-16T14:00:00Z" }), /Invalid NBA finalized feedback receipt/);
 }
 void testFeedback().then(()=>console.log("NBA Margin calibration: 53 independent coordinates, team identity/PSD/clock/source controls, both directions, native score coherence, bounded cursor feedback and leased-only persistence passed; mocked DB, zero providers/production writes."));

@@ -4,7 +4,7 @@ import { assertNbaConditionalMarginMember } from "./nbaConditionalMarginMember";
 import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
 
 export const NBA_LOCK_COHERENCE_RELEASE =
-  "nba_lock_coherence_2026_12_04_r3_native_margin_contract" as const;
+  "nba_lock_coherence_2026_12_15_r4_parent_receipt_lineage" as const;
 
 export type NbaLockRow = {
   game_id: number;

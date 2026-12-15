@@ -1,6 +1,7 @@
 import {createNbaConditionalMarginLaw,NBA_CONDITIONAL_MARGIN_HEAD,NBA_CONDITIONAL_MARGIN_RELEASE,NBA_CONDITIONAL_MARGIN_OBJECT_SHA256} from '../lib/automodel/nba/nbaConditionalMargin';
 import {computeNbaMarketProbabilities} from '../lib/automodel/nba/nbaDistribution';
-import {NBA_MARGIN_CALIBRATION_HEAD as parentRuntimeHead} from "../lib/services/nba/nbaMarginResidualFeedback";
+import originalParentArtifact from "../lib/automodel/nba/modelArtifacts/nbaMarketRelativeMarginR2.json";
+const parentRuntimeHead = {hash: originalParentArtifact.sha256};
 import type {NbaConditionalMarginReceipt} from "../lib/automodel/nba/nbaConditionalMargin";
 import {assertNbaConditionalMarginMember} from "../lib/services/nba/nbaConditionalMarginMember";
 import assert from "node:assert/strict";
