@@ -46,7 +46,8 @@ export async function loadNbaNativeTotalContext(args:{client:SupabaseClient;eval
   if(cal.release===NBA_NATIVE_TOTAL_RELEASE){
    if(record.root!==NBA_NATIVE_TOTAL_RELEASE||cal.headHash!==NBA_NATIVE_TOTAL_HEAD.hash)throw Error("NBA native Total original root differs");
    const law=createNbaNativeTotalLaw(cal.receipt as NbaNativeTotalReceipt),r=law.receipt;
-   if(r.eventId!==record.external_id||Date.parse(r.tip)!==Date.parse(record.game_date)||cal.evaluatedAt!==r.evaluatedAt||Math.abs(Number(cal.mean)-law.mean)>1e-9||Math.abs(Number(cal.variance)-law.variance)>1e-8||!isDeepStrictEqual(cal.parent,r.parent))throw Error("NBA native Total stored source differs");
+   const near=(value:unknown,expected:number)=>typeof value==="number"&&Number.isFinite(value)&&Math.abs(value-expected)<=1e-9;
+   if(r.eventId!==record.external_id||Date.parse(r.tip)!==Date.parse(record.game_date)||cal.evaluatedAt!==r.evaluatedAt||cal.stateAvailableAt!==r.stateAvailableAt||!near(cal.mean,law.mean)||!near(cal.variance,law.variance)||!near(cal.sigma,Math.sqrt(law.variance))||!isDeepStrictEqual(cal.parent,r.parent))throw Error("NBA native Total stored source differs");
    if(record.independent?.margin_home!==r.independent.margin||record.independent?.total!==r.independent.total||record.knowledge?.margin!==r.independent.margin||record.knowledge?.total!==r.independent.total||record.knowledge?.totalSigma!==r.independent.totalSigma)throw Error("NBA native Total pristine source frame differs");
    native={means:[...r.means],sigmas:[...r.sigmas]};cal=r.parent as unknown as Record<string,unknown>;
   }else if(cal.release!==NBA_PACE_OVERTIME_TOTAL_RELEASE||cal.headHash!==NBA_PACE_OVERTIME_TOTAL_HEAD.hash){ignored++;pendingGradeIds.delete(row.id);return;}

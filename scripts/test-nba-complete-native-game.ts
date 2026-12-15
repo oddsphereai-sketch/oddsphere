@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import bootstrap from '../lib/automodel/nba/modelArtifacts/nbaNativeMarginLocationBootstrapR2.json';
 import {decodeNbaNativeFrozen} from '../lib/automodel/nba/nbaNativeMarginCodec';
-import {NBA_NATIVE_MARGIN_LOCATION_HEAD as head,advanceNbaNativeLocationState,decodeNbaNativeLocationState,encodeNbaNativeLocationState,nbaNativeLocationWeight,nbaNativeLocationGeometry,createNbaNativeLocationLaw,type NbaEncodedNativeLocationState} from '../lib/automodel/nba/nbaNativeMarginLocation';
+import {NBA_NATIVE_MARGIN_LOCATION_HEAD as head,advanceNbaNativeLocationState,decodeNbaNativeLocationState,encodeNbaNativeLocationState,nbaNativeLocationWeight,nbaNativeLocationGeometry,createNbaNativeLocationLaw,type NbaEncodedNativeLocationState,type NbaNativeLocationState} from '../lib/automodel/nba/nbaNativeMarginLocation';
 import {nbaNativeMarginStoplossLaw} from '../lib/automodel/nba/nbaNativeMarginStoploss';
 import type {NbaNativeMarginReceipt} from '../lib/automodel/nba/nbaNativeMarginEnsemble';
 import {createNbaNativeTotalLaw} from '../lib/automodel/nba/nbaNativeTotal';
@@ -14,10 +14,21 @@ import {NBA_PREDICTION_RECORD_RELEASE} from '../lib/automodel/nba/nbaChampionRun
 import {applyNbaLockedMemberSnapshotPrecedence,buildNbaLockedMemberCapture} from '../lib/services/nba/nbaLockedMemberSnapshot';
 import type {DailyEdgeGameDto} from '../app/lab/lib/labTypes';
 import {computeNbaMarketProbabilities} from '../lib/automodel/nba/nbaDistribution';
+import {buildNbaProfessionalCandidate} from '../lib/services/nba/nbaProfessionalCandidate';
+import {NBA_PROFESSIONAL_MODEL_ARTIFACT} from '../lib/automodel/nba/nbaProfessionalRuntimeArtifacts';
+import {NBA_MARGIN_CALIBRATION_HEAD} from '../lib/services/nba/nbaMarginResidualFeedback';
+import {NBA_PACE_OVERTIME_TOTAL_HEAD} from '../lib/services/nba/nbaPaceOvertimeTotalFeedback';
+import {decodeNbaNativeMarginState,type NbaEncodedNativeMarginState} from '../lib/automodel/nba/nbaNativeMarginState';
+import type {NbaMarginResidualState} from '../lib/automodel/nba/nbaMarginResidualState';
+import type {NbaTotalCalibrationReference} from '../lib/services/nba/nbaTotalCalibrationReference';
+import type {NbaMarginCalibrationReference} from '../lib/services/nba/nbaMarginCalibrationReference';
+import type {NbaPaceOvertimeTotalState} from '../lib/automodel/nba/nbaPaceOvertimeTotal';
+import totalBootstrap from '../lib/automodel/nba/modelArtifacts/nbaNativeTotalBootstrapR6.json';
+import {decodeNbaNativeTotalState,type NbaEncodedNativeTotalState} from '../lib/automodel/nba/nbaNativeTotal';
 const near=(a:number,b:number,tol=1e-9)=>assert(Math.abs(a-b)<=tol,`${a} != ${b}`);
 type Observation={id:number;sourceEpoch:string;D:number;E:number;availableAt:number;teachingAllowed:boolean};
 const vectors=JSON.parse(readFileSync('scripts/fixtures/nba-native-location-r2.json','utf8'))as{observations:Observation[];geometry:(Observation&{receipt:NbaNativeMarginReceipt;independentMargin:number;actualMargin:number;stoploss:{threshold:number;value:number}[]})[]};
-let state={at:Math.min(...vectors.observations.map(r=>r.availableAt))-1,observations:0,logWeights:Float64Array.from(head.priorLogWeights)};
+let state:NbaNativeLocationState={at:Math.min(...vectors.observations.map(r=>r.availableAt))-1,observations:0,logWeights:Float64Array.from(head.priorLogWeights)};
 for(const r of vectors.observations.filter(r=>r.teachingAllowed).sort((a,b)=>a.availableAt-b.availableAt||a.id-b.id)){
  const bytes=state.logWeights.slice(),old=state;state=advanceNbaNativeLocationState({state,sourceEpoch:r.sourceEpoch,D:r.D,E:r.E,availableAt:new Date(r.availableAt*1000).toISOString()});assert.deepEqual(old.logWeights,bytes);
 }
@@ -49,5 +60,27 @@ for(let index=0;index<3;index++){
  const snap=buildNbaLockedMemberCapture({gameDto:opaque,memberGame:literal}),lockedAt=new Date(Date.parse(game.tip_iso_utc!)-3600000).toISOString(),locked=['moneyline','spread','total'].map(market=>({game_id:1,market,locked_at:lockedAt,snapshot_json:structuredClone(snap)})),lockBytes=JSON.stringify(locked);
  const restored=applyNbaLockedMemberSnapshotPrecedence({games:[game],dbIdByExternalId:new Map([[game.game_external_id,1]]),rows:locked});assert.deepEqual(restored.games[0],{...opaque,locked_at:lockedAt});assert.deepEqual(restored.memberGamesByExternalId.get(game.game_external_id)!.markets,literal.markets);assert.equal(JSON.stringify(locked),lockBytes);assert.equal(JSON.stringify(game),before);
  for(const mutate of[(r:typeof ma.receipt)=>{r.headHash='wrong';},(r:typeof ma.receipt)=>{r.evaluatedAt=new Date(Date.parse(head.availableBy)-1).toISOString();},(r:typeof ma.receipt)=>{r.independent.margin++;},(r:typeof ma.receipt)=>{r.wholeBaseFallback=!r.wholeBaseFallback;},(r:typeof ma.receipt)=>{r.stateAvailableAt=new Date(Date.parse(r.evaluatedAt)+1).toISOString();}]){const bad=structuredClone(ma.receipt);mutate(bad);assert.throws(()=>createNbaNativeLocationLaw(bad));}
+}
+// Exercise the actual shared professional assembly with BOTH new components.
+// This detects a wiring omission which isolated CDF tests cannot establish.
+{
+ const game=syntheticCompleteNativeMember(),ta=game.grounding_audit!.total_calibration as{receipt:Parameters<typeof createNbaNativeTotalLaw>[0]},r=ta.receipt;
+ const ms=decodeNbaNativeFrozen<{controlState:NbaMarginResidualState;positiveState:NbaEncodedNativeMarginState['positive'];gateState:NbaEncodedNativeMarginState['gate'];locationState:NbaEncodedNativeLocationState}>(bootstrap);
+ const ts=decodeNbaNativeFrozen<{state:NbaEncodedNativeTotalState;parentCheckpoint:{state:NbaPaceOvertimeTotalState}}>(totalBootstrap);
+ const at=r.evaluatedAt,lines=['fanduel','draftkings'].flatMap(sportsbook=>[
+  {sportsbook,market_type:'moneyline',side:'home',line_value:null,odds_american:-125,fetched_at:at},{sportsbook,market_type:'moneyline',side:'away',line_value:null,odds_american:110,fetched_at:at},
+  {sportsbook,market_type:'spread',side:'home',line_value:-3.5,odds_american:-110,fetched_at:at},{sportsbook,market_type:'spread',side:'away',line_value:3.5,odds_american:-110,fetched_at:at},
+  {sportsbook,market_type:'total',side:'over',line_value:r.evaluatedLine,odds_american:-110,fetched_at:at},{sportsbook,market_type:'total',side:'under',line_value:r.evaluatedLine,odds_american:-110,fetched_at:at}]);
+ const ref={release:'nba_margin_reference_2026_12_01_r1_attested_spread_pair',role:'named_book_reference',sportsbook:'pinnacle',provider:'owls',providerEventId:String(game.game_external_id),ingestionRunId:'synthetic-r50',observedAt:at,capturedAt:at,line:3.5,fairHome:.5,mean:3.5,low:3.5,high:3.5}as NbaMarginCalibrationReference;
+ for(const margin of[-10,-3,0,3,10]){
+  const args={artifact:NBA_PROFESSIONAL_MODEL_ARTIFACT,featureRow:{},lines,history:[],externalGameId:game.game_external_id,conditionalMarginMode:'future'as const,
+   independentOverride:{marginHome:margin,total:r.independent.total,homeScore:(r.independent.total+margin)/2,awayScore:(r.independent.total-margin)/2},
+   marginCalibration:{head:NBA_MARGIN_CALIBRATION_HEAD,state:ms.controlState,evaluatedAt:at,reference:ref,homeTeam:'ATL',awayTeam:'BOS'},
+   totalCalibration:{head:NBA_PACE_OVERTIME_TOTAL_HEAD,state:ts.parentCheckpoint.state,evaluatedAt:at,reference:r.parent.reference as NbaTotalCalibrationReference,source:r.parent.source},
+   nativeMarginState:decodeNbaNativeMarginState({positive:ms.positiveState,gate:ms.gateState}),nativeMarginLocationState:decodeNbaNativeLocationState(ms.locationState),nativeTotalState:decodeNbaNativeTotalState(ts.state)};
+  const before=JSON.stringify(args),candidate=buildNbaProfessionalCandidate(args);assert(candidate.nativeMarginLocation&&candidate.totalCalibration?.release===r.release);
+  const law=createNbaNativeLocationLaw(candidate.nativeMarginLocation.receipt),total=createNbaNativeTotalLaw((candidate.totalCalibration as {receipt:typeof r}).receipt);
+  near(candidate.final.marginHome,law.mean);near(candidate.final.total,total.mean);near(candidate.final.homeScore+candidate.final.awayScore,total.mean);near(candidate.probabilities.ml_home_win_prob,law.survival(0));near(candidate.probabilities.spread_home_cover_prob!,law.survival(3.5));near(candidate.probabilities.total_over_prob!,total.survival(r.evaluatedLine));assert.equal(JSON.stringify(args),before);
+ }
 }
 console.log('PASS complete NBA game: independent 108-original CRPS posterior, three full-native integral/stoploss oracles, combined ML/Spread/Total law, score/contract/clock/source corruption refusal, lock coherence, literal opaque locked reader precedence; no providers or production writes.');

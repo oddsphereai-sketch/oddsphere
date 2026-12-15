@@ -42,9 +42,14 @@ Frozen Margin head `26ee21cf1e0c37451b465a6380449a14ddc032f1dbc3db8001deabb84b82
 bootstrap `75280444f1a51dc5f5b7b02bd47d7169d692e8c47cf2b87b4ae35465b8cb1c37`;
 Total head `7da3cee1f85a425e1664408ae61acbf875df64fbc3b9fcb8acb6174962098846`,
 bootstrap `0251bcb7bfdde41f8822951a9b923c63b8000812aca6d0a43ed9e8d7f0ad140b`.
-Full source/price/grade/actionable-count, pipeline/writer/reader/lock, realPG,
-focused/full model, type/lint/build, fresh-main protected PR and deployed adoption
-proof remain required. No owner exception to untouched-outcome validation has
+Local source/price/grade, combined professional assembly, writer/reader/lock,
+realPG, focused/full model, TypeScript/lint and normal build checks passed.
+On the captured current board, both priced games and13 future games remain;
+actionables stay2 with one promotion/one demotion. Historical source actionables
+114→79 (16 promotions/51 demotions), and latest26 markets30→26, are explicit
+tradeoffs. Favorite-ML/dog-Spread pairing15→11 is a diagnostic, never a target.
+Fresh-main integration, protected hosted checks and deployed adoption proof
+remain required. No owner exception to untouched-outcome validation has
 been granted. See [the audit](model-audits/2026-12-15-nba-complete-game-learning.md).
 
 ## December15 NBA held R49 research foundation — never deployed
