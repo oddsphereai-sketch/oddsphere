@@ -25,6 +25,8 @@ import type { NbaPaceOvertimeSourceReceipt } from "../../automodel/nba/nbaPaceOv
 import type { NbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
 import { predictNbaCalibratedMargin, nbaMarginIndependentDeviationSlope, type NbaMarginCalibrationHead, type NbaMarginResidualState } from "../../automodel/nba/nbaMarginResidualState";
 import type { NbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
+import { buildNbaNativeMarginEnsembleReceipt, createNbaNativeMarginEnsembleLaw, nbaNativeMarginFeedback, type NbaNativeMarginAudit } from "../../automodel/nba/nbaNativeMarginEnsemble";
+import { NBA_NATIVE_MARGIN_HEAD, NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE, type NbaNativeMarginState } from "../../automodel/nba/nbaNativeMarginState";
 
 function episodeIncludesSource(episode: { authority: string; selectedSource: string | null; equivalentSources?: readonly string[] } | undefined, book: string) {
   return episode?.authority === "causal_authority" && (episode.selectedSource === book || episode.equivalentSources?.includes(book) === true);
@@ -126,6 +128,8 @@ export function buildNbaProfessionalCandidate(args: {
     evaluatedAt: string; reference: NbaMarginCalibrationReference;
     homeTeam: string; awayTeam: string;
   };
+  /** The same leased Margin context; omitted only for explicit incumbent comparisons. */
+  nativeMarginState?: NbaNativeMarginState;
   /** Offline incumbent contrast ONLY. The sole production writer never sets this. */
   retainLegacyScoreReconciliation?: boolean;
   /** The sole pipeline authors future rows; shadow_past is offline only. */
@@ -278,6 +282,27 @@ export function buildNbaProfessionalCandidate(args: {
     }
     if(reason!==null)conditionalMargin={status:'incumbent',release:NBA_CONDITIONAL_MARGIN_RELEASE,reason};
   }
+  let nativeMarginEnsemble: NbaNativeMarginAudit | null = null;
+  if (args.nativeMarginState && args.marginCalibration && marginCalibration && args.conditionalMarginMode) {
+    const m = marginCalibration;
+    const receipt = buildNbaNativeMarginEnsembleReceipt({ state: args.nativeMarginState, evaluatedAt: args.marginCalibration.evaluatedAt,
+      homeTeam: m.homeTeam, awayTeam: m.awayTeam, baseMargin: m.baseMargin, referenceMean: m.referenceMean,
+      total: final.total, eventId: args.externalGameId,
+      control: { kind: conditionalMargin?.status === "applied" ? "winner_conditioned" : "two_normal",
+        parentHeadHash: m.headHash, parentMean: m.mean, parentVariance: m.variance, referenceMean: m.referenceMean,
+        homeWinProbability: probabilities.ml_home_win_prob } });
+    const law = createNbaNativeMarginEnsembleLaw(receipt);
+    final = { ...final, marginHome: law.mean, homeScore: (final.total + law.mean) / 2, awayScore: (final.total - law.mean) / 2,
+      spreadResidual: consensus.spreadHome === null ? null : law.mean + consensus.spreadHome };
+    probabilities = computeNbaMarketProbabilities({ projected_home_margin: law.mean, projected_total: final.total,
+      market_spread_home: consensus.spreadHome, market_total: consensus.totalLine,
+      margin_sd_base: Math.sqrt(law.variance / (.85 * .85 ** 2 + .15 * 2.5 ** 2)), total_sd_base: probabilities.total_sd_used,
+      native_margin: law.receipt });
+    nativeMarginEnsemble = { status: "applied", release: NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE, headHash: NBA_NATIVE_MARGIN_HEAD.hash,
+      evaluatedAt: args.marginCalibration.evaluatedAt, receipt: law.receipt, feedback: nbaNativeMarginFeedback(law.receipt, consensus.spreadHome),
+      mean: law.mean, variance: law.variance, effectivePositiveWeight: law.effectivePositiveWeight,
+      positiveConditionalApplied: law.positiveConditionalApplied, wholeControlFallback: law.wholeControlFallback };
+  }
   const independentPicks = {
     moneyline: independent.marginHome >= 0 ? "home" as const : "away" as const,
     spread: consensus.spreadHome === null
@@ -317,6 +342,7 @@ export function buildNbaProfessionalCandidate(args: {
     ...(totalCalibration === null ? {} : { totalCalibration }),
     ...(marginCalibration === null ? {} : { marginCalibration }),
     ...(conditionalMargin===null?{}:{conditionalMargin}),
+    ...(nativeMarginEnsemble===null?{}:{nativeMarginEnsemble}),
     consensus,
     openingSpread,
     marketReader: args.marketReader ?? null,
