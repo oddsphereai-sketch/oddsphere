@@ -149,6 +149,9 @@ export async function loadNbaMarginCalibrationContext(args: {
     const actualMargin = row.actual_home_score! - row.actual_away_score!;
     let gateFeedback: NbaNativeGateFeedback | undefined;
     if (record.calibration_version === NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE) {
+      if (cal.release !== NBA_NATIVE_MARGIN_HEAD.controlParentRelease || cal.headHash !== NBA_NATIVE_MARGIN_HEAD.controlParentHeadHash) {
+        throw new Error("NBA native finalized original parent binding differs");
+      }
       gateFeedback = record.nativeFeedback ?? undefined;
       if (!gateFeedback) throw new Error("NBA native finalized original is missing its gate receipt");
       validateNbaNativeGateFeedback(gateFeedback);
