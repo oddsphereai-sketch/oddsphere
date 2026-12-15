@@ -1,4 +1,53 @@
-## December15 NBA incremental complete native Margin R49 candidate
+## December15 NBA complete-game learning R50 candidate — not published
+
+Model/record `nba_professional_unified_2026_12_15_r50_complete_game_learning`,
+marriage `nba_market_marriage_2026_12_15_r52_complete_game_learning`, Margin
+`nba_native_margin_2026_12_15_r2_independent_location`, Total
+`nba_native_total_2026_12_15_r6_forecast_path_learning`, Margin feedback
+`nba_margin_feedback_2026_12_15_r5_complete_game_checkpoint`, Total feedback
+`nba_native_total_feedback_2026_12_15_r6_shared_parent_checkpoint`, discovery
+`nba_feedback_discovery_2026_12_15_r2_complete_native_roots`, lock coherence R6.
+R48 remains production until a protected, verified release is explicitly authorized.
+R49 was not deployed and must not be restored as a separate champion.
+
+R50 preserves exact pristine independent R15/rosterR2/inputR43 and sourceR8.
+Its complete R49 parent distribution is combined with that same distribution
+translated to the pristine independent margin. Source-conditioned proper-score
+trust learns only from genuine earlier finalized original locks. One native
+Margin CDF owns score margin, Moneyline and Spread. Total has one native
+three-normal law combining the calibrated R5 parent, pristine independent and
+pre-calibration reader/source forecasts. Full posterior uncertainty is retained;
+there is no forced direction, fixed points offset or moment-normal substitute.
+GradeR31, stake rules, coverage, provider budget and refresh cadence are unchanged.
+
+One existing `prediction_pipeline:nba` writer advances new parent/native master
+checkpoints. R2/R3/R5 historical checkpoint keys and all locked public fields stay
+literal. The 259 original Total IDs, 455 Margin dedup aliases representing259
+games, and14 pending Total finalizations are preserved. Native location trust
+starts108 genuine originals. Expensive native integrals are computed only for
+future learning after a genuine final from its original stored native law, never
+on every forecast refresh or by changing a locked payload. R1's evaluator remains
+unchanged; R2 alone bounds at most1e-12 floating-point range error in far tails.
+
+Adaptive comparisons use the same116 actual original game sources/outcomes;
+they are not newly achieved R50 results or untouched confirmation. Against the
+live numerical algorithm replay, all-market correct calls179/346 become194/346;
+latest26 games40/78 become48/78. Team-score MAE8.95966 becomes8.90187 overall
+and8.79362 becomes8.63504 recent. Broad Margin Brier scores regress slightly;
+recent Moneyline/Spread probabilities and broad/recent Total probabilities improve.
+Preserve that tradeoff and date-cluster uncertainty; do not claim a60% future rate.
+The separate continuous scale-calibration experiment remains offline.
+
+Frozen Margin head `26ee21cf1e0c37451b465a6380449a14ddc032f1dbc3db8001deabb84b82cc5c`,
+bootstrap `75280444f1a51dc5f5b7b02bd47d7169d692e8c47cf2b87b4ae35465b8cb1c37`;
+Total head `7da3cee1f85a425e1664408ae61acbf875df64fbc3b9fcb8acb6174962098846`,
+bootstrap `0251bcb7bfdde41f8822951a9b923c63b8000812aca6d0a43ed9e8d7f0ad140b`.
+Full source/price/grade/actionable-count, pipeline/writer/reader/lock, realPG,
+focused/full model, type/lint/build, fresh-main protected PR and deployed adoption
+proof remain required. No owner exception to untouched-outcome validation has
+been granted. See [the audit](model-audits/2026-12-15-nba-complete-game-learning.md).
+
+## December15 NBA held R49 research foundation — never deployed
 
 Model/record `nba_professional_unified_2026_12_15_r49_joint_native_margin`,
 marriage `nba_market_marriage_2026_12_15_r51_joint_native_margin`, native Margin

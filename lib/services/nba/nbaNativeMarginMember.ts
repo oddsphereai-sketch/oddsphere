@@ -4,9 +4,13 @@ import { createNbaNativeMarginEnsembleLaw, nbaNativeMarginFeedback, type NbaNati
 import { NBA_NATIVE_MARGIN_HEAD, validateNbaNativeGateFeedback } from '../../automodel/nba/nbaNativeMarginState';
 import { isSupportedNbaMarginParent } from '../../automodel/nba/nbaMarginReceiptLineage';
 import { createNbaConditionalMarginLaw, type NbaConditionalMarginReceipt } from '../../automodel/nba/nbaConditionalMargin';
+import{assertNbaNativeLocationMember}from'./nbaNativeLocationMember';
+import{NBA_NATIVE_MARGIN_LOCATION_RELEASE}from'../../automodel/nba/nbaNativeMarginLocation';
 
 /** New authoring only. Literal locked payload precedence runs before this. */
 export function assertNbaNativeMarginMember(game: NbaDailyEdgeGameDto): boolean {
+  const current=game.grounding_audit?.native_margin_ensemble as{release?:string;receipt?:{schema?:string}}|undefined;
+  if(current?.release===NBA_NATIVE_MARGIN_LOCATION_RELEASE||current?.receipt?.schema==='nba-native-margin-location-r2')return assertNbaNativeLocationMember(game);
   const a = game.grounding_audit?.native_margin_ensemble as NbaNativeMarginAudit | undefined;
   if (a == null) return false;
   if (a.status !== 'applied') throw Error('NBA native Margin member status differs');

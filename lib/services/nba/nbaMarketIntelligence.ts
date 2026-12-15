@@ -488,7 +488,8 @@ function exactLineProbability(opts: {
   const candidate = opts.prediction as NbaAutoModelOutput & {
     v1_probabilities?: {
       conditional_margin_used?:import('../../automodel/nba/nbaConditionalMargin').NbaConditionalMarginReceipt;
-      native_margin_used?:import('../../automodel/nba/nbaNativeMarginEnsemble').NbaNativeMarginReceipt;
+      native_margin_used?:import('../../automodel/nba/nbaCompleteNativeMargin').NbaCompleteNativeMarginReceipt;
+      native_total_used?:import('../../automodel/nba/nbaNativeTotal').NbaNativeTotalReceipt;
       margin_sd_used: number;
       total_sd_used: number;
       margin_distribution_used?: {
@@ -504,6 +505,7 @@ function exactLineProbability(opts: {
   const probabilities = computeNbaMarketProbabilities({
     conditional_margin:candidate.v1_probabilities.conditional_margin_used,
     native_margin:candidate.v1_probabilities.native_margin_used,
+    native_total:candidate.v1_probabilities.native_total_used,
     projected_home_margin: opts.prediction.predicted_home_score - opts.prediction.predicted_away_score,
     projected_total: opts.prediction.predicted_total,
     market_spread_home: opts.spreadHome,

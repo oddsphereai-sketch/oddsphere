@@ -1,13 +1,16 @@
 import { decodeNbaTotalFrozenArtifact as decodeNbaMarginFrozenArtifact, encodeNbaConsumedPredictionIds, decodeNbaConsumedPredictionIds } from "./nbaTotalResidualFeedback";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import{isDeepStrictEqual}from"node:util";
 import parametersArtifact from "../../automodel/nba/modelArtifacts/nbaMarketRelativeMarginR3.json";
 import bootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaMarginResidualBootstrapR3.json";
-import ensembleBootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaNativeMarginEnsembleBootstrapR1.json";
+import ensembleBootstrapArtifact from "../../automodel/nba/modelArtifacts/nbaNativeMarginLocationBootstrapR2.json";
 import { decodeNbaNativeFrozen } from "../../automodel/nba/nbaNativeMarginCodec";
 import { NBA_NATIVE_MARGIN_HEAD, NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE, advanceNbaPositiveMargin, advanceNbaNativeGate,
   decodeNbaNativeMarginState, encodeNbaNativeMarginState, validateNbaNativeGateFeedback,
   type NbaEncodedNativeMarginState, type NbaNativeMarginState, type NbaNativeGateFeedback } from "../../automodel/nba/nbaNativeMarginState";
 import { isSupportedNbaMarginParent, NBA_MARGIN_FEEDBACK_ROOT_RELEASES } from "../../automodel/nba/nbaMarginReceiptLineage";
+import{NBA_NATIVE_MARGIN_LOCATION_RELEASE,NBA_NATIVE_MARGIN_LOCATION_HEAD,decodeNbaNativeLocationState,encodeNbaNativeLocationState,advanceNbaNativeLocationState,createNbaNativeLocationLaw,nbaNativeLocationFeedbackScore,type NbaEncodedNativeLocationState,type NbaNativeLocationState,type NbaNativeLocationReceipt}from"../../automodel/nba/nbaNativeMarginLocation";
+import{nbaNativeMarginFeedback}from"../../automodel/nba/nbaNativeMarginEnsemble";
 import { visitNbaFinalizedFeedbackRows } from "./nbaFinalizedFeedbackDiscovery";
 import {
   NBA_MARGIN_CALIBRATION_RELEASE, advanceNbaMarginResidualState,
@@ -31,32 +34,36 @@ const nativeBootstrap = decodeNbaNativeFrozen<{
   headRelease: string; headHash: string; controlBootstrapSha256: string; controlState: NbaMarginResidualState;
   consumedPredictionIds: number[]; gradeCursor: number; capturedAt: string;
   positiveState: NbaEncodedNativeMarginState["positive"]; gateState: NbaEncodedNativeMarginState["gate"];
+  baseHeadRelease:string;baseHeadHash:string;locationState:NbaEncodedNativeLocationState;
 }>(ensembleBootstrapArtifact);
-if (nativeBootstrap.headRelease !== NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE || nativeBootstrap.headHash !== NBA_NATIVE_MARGIN_HEAD.hash ||
+if (nativeBootstrap.headRelease !== NBA_NATIVE_MARGIN_LOCATION_RELEASE || nativeBootstrap.headHash !== NBA_NATIVE_MARGIN_LOCATION_HEAD.hash ||
+    nativeBootstrap.baseHeadRelease!==NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE||nativeBootstrap.baseHeadHash!==NBA_NATIVE_MARGIN_HEAD.hash||
     nativeBootstrap.controlBootstrapSha256 !== bootstrapArtifact.sha256 ||
-    JSON.stringify(nativeBootstrap.controlState) !== JSON.stringify(legacyBootstrap.state)) throw new Error("NBA native/control bootstrap binding differs");
+    !isDeepStrictEqual(nativeBootstrap.controlState,legacyBootstrap.state)) throw new Error("NBA native/control bootstrap binding differs");
 const bootstrap = { ...legacyBootstrap, state: nativeBootstrap.controlState, consumedPredictionIds: nativeBootstrap.consumedPredictionIds,
   gradeCursor: nativeBootstrap.gradeCursor, capturedAt: nativeBootstrap.capturedAt };
-export const NBA_MARGIN_FEEDBACK_RELEASE = "nba_margin_feedback_2026_12_15_r4_joint_native_checkpoint" as const;
+export const NBA_MARGIN_FEEDBACK_RELEASE = "nba_margin_feedback_2026_12_15_r5_complete_game_checkpoint" as const;
 // One new master row. Historical R2 and R3 checkpoints remain unchanged.
-export const NBA_MARGIN_FEEDBACK_KEY = `nba::margin-calibration-state::${NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE}`;
-type Pending = NbaMarginFeedback & { gradeId: number; eventId?: number; gateFeedback?: NbaNativeGateFeedback };
+export const NBA_MARGIN_FEEDBACK_KEY = `nba::margin-calibration-state::${NBA_NATIVE_MARGIN_LOCATION_RELEASE}`;
+type Pending = NbaMarginFeedback & { gradeId: number; eventId?: number; gateFeedback?: NbaNativeGateFeedback;locationReceipt?:NbaNativeLocationReceipt };
 export type NbaMarginFeedbackCheckpoint = {
   release: typeof NBA_MARGIN_FEEDBACK_RELEASE; headHash: string;
   state: NbaMarginResidualState; gradeCursor: number; pending: Pending[];
   pendingGradeIds: number[]; consumedIdsGzipBase64: string; updatedAt: string;
   ensembleHeadHash: string; ensembleState: NbaEncodedNativeMarginState;
+  locationHeadHash:string;locationState:NbaEncodedNativeLocationState;
 };
 export type NbaMarginCalibrationContext = {
   head: NbaMarginCalibrationHead; state: NbaMarginResidualState;
   checkpoint: NbaMarginFeedbackCheckpoint;
   nativeState: NbaNativeMarginState;
+  nativeLocationState:NbaNativeLocationState;
   diagnostics: { fromBootstrap: boolean; gradeRowsRead: number; applied: number; pending: number; ignored: number; checkpointBytes: number };
 };
 
 function validateCheckpoint(c: NbaMarginFeedbackCheckpoint, at: string) {
   assertNbaMarginCalibrationHead(NBA_MARGIN_CALIBRATION_HEAD); assertNbaMarginResidualState(c.state, NBA_MARGIN_CALIBRATION_HEAD);
-  if (c.release !== NBA_MARGIN_FEEDBACK_RELEASE || c.headHash !== NBA_MARGIN_CALIBRATION_HEAD.hash || c.ensembleHeadHash !== NBA_NATIVE_MARGIN_HEAD.hash ||
+  if (c.release !== NBA_MARGIN_FEEDBACK_RELEASE || c.headHash !== NBA_MARGIN_CALIBRATION_HEAD.hash || c.ensembleHeadHash !== NBA_NATIVE_MARGIN_HEAD.hash ||c.locationHeadHash!==NBA_NATIVE_MARGIN_LOCATION_HEAD.hash||
       !Number.isSafeInteger(c.gradeCursor) || c.gradeCursor < bootstrap.gradeCursor ||
       !Array.isArray(c.pending) || !Array.isArray(c.pendingGradeIds) || c.pending.length > 512 || c.pendingGradeIds.length > 512 ||
       !Number.isFinite(Date.parse(c.updatedAt)) || c.state.at * 1000 > Date.parse(at)) throw new Error("Invalid NBA Margin feedback checkpoint");
@@ -71,6 +78,8 @@ function validateCheckpoint(c: NbaMarginFeedbackCheckpoint, at: string) {
   }
   decodeNbaConsumedPredictionIds(c.consumedIdsGzipBase64);
   const native = decodeNbaNativeMarginState(c.ensembleState);
+  const location=decodeNbaNativeLocationState(c.locationState);
+  if(location.observations<108||location.at>c.state.at)throw Error("NBA location/master posterior clocks differ");
   if (native.positive.at !== c.state.at || native.positive.observations !== c.state.observations ||
       native.positive.at * 1000 > Date.parse(at)) throw new Error("NBA master posterior clocks differ");
   for (const pending of c.pending) if (pending.gateFeedback) {
@@ -79,6 +88,7 @@ function validateCheckpoint(c: NbaMarginFeedbackCheckpoint, at: string) {
       throw new Error("NBA master pending gate binding differs");
     }
   }
+  for(const pending of c.pending)if(pending.locationReceipt){const law=createNbaNativeLocationLaw(pending.locationReceipt);if(law.receipt.eventId!==pending.eventId||!pending.gateFeedback||law.receipt.evaluatedAt!==pending.gateFeedback.evaluatedAt||Date.parse(law.receipt.evaluatedAt)>=Date.parse(pending.availableAt))throw Error("NBA pending location original binding differs");}
 }
 function initialCheckpoint(): NbaMarginFeedbackCheckpoint {
   if (bootstrap.headRelease !== NBA_MARGIN_CALIBRATION_RELEASE || bootstrap.headHash !== NBA_MARGIN_CALIBRATION_HEAD.hash) {
@@ -87,19 +97,20 @@ function initialCheckpoint(): NbaMarginFeedbackCheckpoint {
   return { release: NBA_MARGIN_FEEDBACK_RELEASE, headHash: bootstrap.headHash, state: { ...bootstrap.state },
     gradeCursor: bootstrap.gradeCursor, pending: [], pendingGradeIds: [],
     consumedIdsGzipBase64: encodeNbaConsumedPredictionIds(bootstrap.consumedPredictionIds), updatedAt: bootstrap.capturedAt,
-    ensembleHeadHash: NBA_NATIVE_MARGIN_HEAD.hash, ensembleState: { positive: nativeBootstrap.positiveState, gate: nativeBootstrap.gateState } };
+    ensembleHeadHash: NBA_NATIVE_MARGIN_HEAD.hash, ensembleState: { positive: nativeBootstrap.positiveState, gate: nativeBootstrap.gateState },
+    locationHeadHash:NBA_NATIVE_MARGIN_LOCATION_HEAD.hash,locationState:nativeBootstrap.locationState };
 }
 
+type OriginalRow={id:number;external_id?:number;side?:string;line_value?:number;nativeFeedback?:NbaNativeGateFeedback|null;
+  nativeAudit?:{status?:string;release?:string;headHash?:string;evaluatedAt?:string;mean?:number;variance?:number;receipt?:NbaNativeLocationReceipt;baseFeedback?:NbaNativeGateFeedback}|null;
+  independent?:{margin_home?:number;total?:number}|null;knowledge?:{margin?:number;total?:number}|null;
+  sport:string;market:string;calibration_version:string;game_date:string;locked_at:string|null;correction:unknown;calibration:Record<string,unknown>|null};
 type GradeRow = {
   id: number; prediction_record_id: number; result: string; grade_source: string; graded_at: string;
   actual_home_score: number | null; actual_away_score: number | null;
-  prediction_records: { id: number; external_id?: number; side?: string; line_value?: number; nativeFeedback?: NbaNativeGateFeedback | null;
-    sport: string; market: string; calibration_version: string; game_date: string; locked_at: string | null;
-    correction: unknown; calibration: Record<string, unknown> | null } | { id: number; external_id?: number; side?: string; line_value?: number;
-    nativeFeedback?: NbaNativeGateFeedback | null; sport: string; market: string; game_date: string;
-    calibration_version: string; locked_at: string | null; correction: unknown; calibration: Record<string, unknown> | null }[];
+  prediction_records:OriginalRow|OriginalRow[];
 };
-const columns = "id,prediction_record_id,result,grade_source,graded_at,actual_home_score,actual_away_score,prediction_records!inner(id,external_id,side,line_value,sport,market,calibration_version,game_date,locked_at,correction:snapshot_json->supersedes_prediction_record_id,calibration:snapshot_json->nba_grounding_audit->margin_calibration,nativeFeedback:snapshot_json->nba_grounding_audit->native_margin_ensemble->feedback)";
+const columns = "id,prediction_record_id,result,grade_source,graded_at,actual_home_score,actual_away_score,prediction_records!inner(id,external_id,side,line_value,sport,market,calibration_version,game_date,locked_at,correction:snapshot_json->supersedes_prediction_record_id,calibration:snapshot_json->nba_grounding_audit->margin_calibration,nativeFeedback:snapshot_json->nba_grounding_audit->native_margin_ensemble->feedback,nativeAudit:snapshot_json->nba_grounding_audit->native_margin_ensemble,independent:snapshot_json->nba_grounding_audit->independent_projection,knowledge:snapshot_json->nba_grounding_audit->market_reader_knowledge_state->independentInput)";
 
 /** Bounded, scalar SELECTs only. Only the existing leased NBA refresh persists. */
 export async function loadNbaMarginCalibrationContext(args: {
@@ -126,9 +137,10 @@ export async function loadNbaMarginCalibrationContext(args: {
     if (!record || record.id !== row.prediction_record_id || record.sport !== "nba" || record.market !== "spread") throw new Error("Cross-sport or misbound NBA feedback row");
     if (seen.has(record.id)) { pendingGradeIds.delete(row.id); return; }
     const cal = record.calibration;
+    if(record.calibration_version===NBA_NATIVE_MARGIN_LOCATION_RELEASE&&(!cal||cal.release!==NBA_NATIVE_MARGIN_HEAD.controlParentRelease||cal.headHash!==NBA_NATIVE_MARGIN_HEAD.controlParentHeadHash))throw Error("NBA location finalized original parent binding differs");
     if (!cal || cal.status !== "applied" || !isSupportedNbaMarginParent(cal.release, cal.headHash, cal.evaluatedAt) || record.correction !== null ||
         !NBA_MARGIN_FEEDBACK_ROOT_RELEASES.includes(record.calibration_version) ||
-        record.calibration_version !== "nba_conditional_margin_2026_12_04_r1_source_disagreement" && record.calibration_version !== NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE && record.calibration_version !== cal.release) {
+        record.calibration_version !== "nba_conditional_margin_2026_12_04_r1_source_disagreement" && record.calibration_version !== NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE && record.calibration_version!==NBA_NATIVE_MARGIN_LOCATION_RELEASE && record.calibration_version !== cal.release) {
       ignored++; pendingGradeIds.delete(row.id); return;
     }
     if (Date.parse(row.graded_at) > at) { pendingGradeIds.add(row.id); return; }
@@ -148,6 +160,17 @@ export async function loadNbaMarginCalibrationContext(args: {
         !NBA_MARGIN_CALIBRATION_HEAD.teams.includes(cal.homeTeam) || !NBA_MARGIN_CALIBRATION_HEAD.teams.includes(cal.awayTeam) || cal.homeTeam === cal.awayTeam) throw new Error("Invalid NBA finalized feedback receipt");
     const actualMargin = row.actual_home_score! - row.actual_away_score!;
     let gateFeedback: NbaNativeGateFeedback | undefined;
+    let locationReceipt:NbaNativeLocationReceipt|undefined;
+    if(record.calibration_version===NBA_NATIVE_MARGIN_LOCATION_RELEASE){
+      const audit=record.nativeAudit;if(audit?.status!=="applied"||audit.release!==NBA_NATIVE_MARGIN_LOCATION_RELEASE||audit.headHash!==NBA_NATIVE_MARGIN_LOCATION_HEAD.hash||!audit.receipt||!audit.baseFeedback)throw Error("NBA finalized location original is missing its typed evidence");
+      const law=createNbaNativeLocationLaw(audit.receipt),r=law.receipt,homeLine=record.line_value==null?null:record.side==="home"?record.line_value:record.side==="away"?-record.line_value:undefined;
+      const expected=nbaNativeMarginFeedback(r.base,homeLine??null);validateNbaNativeGateFeedback(audit.baseFeedback);
+      const near=(a:unknown,b:number)=>typeof a==="number"&&Number.isFinite(a)&&Math.abs(a-b)<1e-10;
+      if(Number(record.external_id)!==r.eventId||r.evaluatedAt!==cal.evaluatedAt||audit.evaluatedAt!==r.evaluatedAt||!near(audit.mean,law.mean)||!near(audit.variance,law.variance)||homeLine===undefined||audit.baseFeedback.sha256!==expected.sha256||
+        r.base.control.parentHeadHash!==cal.headHash||!near(cal.mean,r.base.control.parentMean)||!near(cal.variance,r.base.control.parentVariance)||!near(cal.referenceMean,r.base.control.referenceMean)||cal.baseReaderRelease!==r.sourceEpoch||
+        !near(record.independent?.margin_home,r.independent.margin)||!near(record.independent?.total,r.independent.total)||!near(record.knowledge?.margin,r.independent.margin)||!near(record.knowledge?.total,r.independent.total))throw Error("NBA finalized location source/contract binding differs");
+      gateFeedback=audit.baseFeedback;locationReceipt=r;
+    }
     if (record.calibration_version === NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE) {
       if (cal.release !== NBA_NATIVE_MARGIN_HEAD.controlParentRelease || cal.headHash !== NBA_NATIVE_MARGIN_HEAD.controlParentHeadHash) {
         throw new Error("NBA native finalized original parent binding differs");
@@ -161,7 +184,7 @@ export async function loadNbaMarginCalibrationContext(args: {
     }
     pending.set(record.id, { id: record.id, gradeId: row.id, availableAt: new Date(Math.max(start + 5 * 3600000, graded)).toISOString(),
       homeTeam: cal.homeTeam, awayTeam: cal.awayTeam, baseMargin, referenceMean, actualMargin,
-      ...(gateFeedback ? { eventId: gateFeedback.eventId, gateFeedback } : {}) });
+      ...(gateFeedback ? { eventId: gateFeedback.eventId, gateFeedback } : {}),...(locationReceipt?{locationReceipt}:{}) });
   };
   for (let offset = 0; offset < previous.pendingGradeIds.length; offset += 100) {
     const ids = previous.pendingGradeIds.slice(offset, offset + 100);
@@ -176,12 +199,14 @@ export async function loadNbaMarginCalibrationContext(args: {
     since: previous.updatedAt, through: args.evaluatedAt, consume });
   let state = { ...previous.state }, applied = 0;
   let nativeState = decodeNbaNativeMarginState(previous.ensembleState);
+  let nativeLocationState=decodeNbaNativeLocationState(previous.locationState);
   for (const o of [...pending.values()].sort((a, b) => Date.parse(a.availableAt) - Date.parse(b.availableAt) || a.id - b.id)) {
     if (Date.parse(o.availableAt) > at) continue;
     if (!seen.has(o.id)) {
       state = advanceNbaMarginResidualState({ head: NBA_MARGIN_CALIBRATION_HEAD, state, observation: o });
       nativeState = { positive: advanceNbaPositiveMargin(nativeState.positive, o),
         gate: o.gateFeedback ? advanceNbaNativeGate(nativeState.gate, o.gateFeedback, o.actualMargin) : nativeState.gate };
+      if(o.locationReceipt){const score=nbaNativeLocationFeedbackScore(o.locationReceipt,o.actualMargin);nativeLocationState=advanceNbaNativeLocationState({state:nativeLocationState,sourceEpoch:o.locationReceipt.sourceEpoch,...score,availableAt:o.availableAt});}
       seen.add(o.id); applied++;
     }
     pending.delete(o.id);
@@ -189,11 +214,12 @@ export async function loadNbaMarginCalibrationContext(args: {
   const checkpoint: NbaMarginFeedbackCheckpoint = { release: NBA_MARGIN_FEEDBACK_RELEASE, headHash: NBA_MARGIN_CALIBRATION_HEAD.hash,
     state, gradeCursor: highWater, pending: [...pending.values()], pendingGradeIds: [...pendingGradeIds].sort((a, b) => a - b),
     consumedIdsGzipBase64: encodeNbaConsumedPredictionIds([...seen]), updatedAt: args.evaluatedAt,
-    ensembleHeadHash: NBA_NATIVE_MARGIN_HEAD.hash, ensembleState: encodeNbaNativeMarginState(nativeState) };
+    ensembleHeadHash: NBA_NATIVE_MARGIN_HEAD.hash, ensembleState: encodeNbaNativeMarginState(nativeState),
+    locationHeadHash:NBA_NATIVE_MARGIN_LOCATION_HEAD.hash,locationState:encodeNbaNativeLocationState(nativeLocationState) };
   validateCheckpoint(checkpoint, args.evaluatedAt);
   const checkpointBytes = Buffer.byteLength(JSON.stringify(checkpoint));
   if (checkpointBytes > 1024 ** 2) throw new Error("NBA feedback checkpoint byte budget exceeded");
-  return { head: NBA_MARGIN_CALIBRATION_HEAD, state, checkpoint, nativeState,
+  return { head: NBA_MARGIN_CALIBRATION_HEAD, state, checkpoint, nativeState,nativeLocationState,
     diagnostics: { fromBootstrap: !cache.data, gradeRowsRead, applied, pending: pending.size + pendingGradeIds.size, ignored, checkpointBytes } };
 }
 

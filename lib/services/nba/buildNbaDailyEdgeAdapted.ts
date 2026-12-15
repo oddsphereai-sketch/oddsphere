@@ -128,12 +128,13 @@ import { isNbaAuthoritativeSportsbook } from "./nbaMarketSourceEligibility";
 import { loadNbaConsumerMemberLineHistory } from "./nbaConsumerMemberLineHistory";
 import { nbaIndependentInputFingerprint } from "./nbaIndependentKnowledge";
 import { loadNbaMarketKnowledgeStates } from "./nbaMarketKnowledgeStore";
-import { loadNbaPaceOvertimeTotalContext as loadNbaTotalCalibrationContext, type NbaPaceOvertimeTotalContext } from "./nbaPaceOvertimeTotalFeedback";
+import type{NbaPaceOvertimeTotalContext}from"./nbaPaceOvertimeTotalFeedback";
+import {loadNbaNativeTotalContext as loadNbaTotalCalibrationContext,type NbaNativeTotalContext}from"./nbaNativeTotalFeedback";
 import { scoreNbaPaceOvertimeSource } from "../../automodel/nba/nbaPaceOvertimeSource";
 import type { NbaTotalCalibrationContext as NbaLegacyTotalCalibrationContext } from "./nbaTotalResidualFeedback";
-type NbaTotalCalibrationContext = NbaPaceOvertimeTotalContext | NbaLegacyTotalCalibrationContext;
+type NbaTotalCalibrationContext = NbaNativeTotalContext|NbaPaceOvertimeTotalContext | NbaLegacyTotalCalibrationContext;
 import { selectNbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
-import { NBA_PACE_OVERTIME_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaPaceOvertimeTotal";
+import { NBA_NATIVE_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from "../../automodel/nba/nbaNativeTotal";
 import { loadNbaMarginCalibrationContext, type NbaMarginCalibrationContext } from "./nbaMarginResidualFeedback";
 import { selectNbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
 import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginResidualState";
@@ -224,6 +225,9 @@ export async function buildNbaDailyEdgePipeline(
     marginCalibrationContextLoader?: () => Promise<NbaMarginCalibrationContext | null>;
     /** Offline incumbent contrast; no production writer supplies this. */
     retainLegacyConditionalMargin?: boolean;
+    /** Explicit same-input research controls; the sole writer never sets them. */
+    retainLegacyNativeTotal?:boolean;
+    retainLegacyNativeLocation?:boolean;
     /** Offline original-source replay only. */
     conditionalMarginMode?: "future"|"shadow_past";
   } = {},
@@ -551,6 +555,8 @@ export async function buildNbaDailyEdgePipeline(
     const makePreview = (conditionalMarginMode?: "future"|"shadow_past", nativeEnabled = false) => buildNbaProfessionalCandidate({
       conditionalMarginMode,
       nativeMarginState: nativeEnabled ? marginCalibrationContext?.nativeState : undefined,
+      nativeMarginLocationState:nativeEnabled&&!options.retainLegacyNativeLocation?marginCalibrationContext?.nativeLocationState:undefined,
+      nativeTotalState:!options.retainLegacyNativeTotal&&totalCalibrationContext&&"nativeState"in totalCalibrationContext?totalCalibrationContext.nativeState:undefined,
       artifact: professionalArtifact,
       featureRow: portableFeatureRow,
       lines,
@@ -594,6 +600,8 @@ export async function buildNbaDailyEdgePipeline(
       return buildNbaProfessionalCandidate({
       conditionalMarginMode,
       nativeMarginState: nativeEnabled ? marginCalibrationContext?.nativeState : undefined,
+      nativeMarginLocationState:nativeEnabled&&!options.retainLegacyNativeLocation?marginCalibrationContext?.nativeLocationState:undefined,
+      nativeTotalState:!options.retainLegacyNativeTotal&&totalCalibrationContext&&"nativeState"in totalCalibrationContext?totalCalibrationContext.nativeState:undefined,
       artifact: professionalArtifact,
       featureRow: portableFeatureRow,
       lines,
@@ -668,7 +676,9 @@ export async function buildNbaDailyEdgePipeline(
       margin_calibration: candidate.marginCalibration ?? { release: NBA_MARGIN_CALIBRATION_RELEASE,
         status: marginCalibrationContext ? "unavailable_reference" : "incumbent_audit", fallback: "unchanged_base_r7_forecast" },
       ...(conditionalMode?{conditional_margin_calibration:candidate.conditionalMargin??(retained?null:{status:"incumbent",reason:"original_winner_or_total_contract_changed"})}:{}),
-      ...(candidate.nativeMarginEnsemble?{native_margin_ensemble:{...candidate.nativeMarginEnsemble,
+      ...(candidate.nativeMarginLocation?{native_margin_ensemble:{...candidate.nativeMarginLocation,
+        baseFeedback:nbaNativeMarginFeedback(candidate.nativeMarginLocation.receipt.base,finalHomeLine)}}:
+        candidate.nativeMarginEnsemble?{native_margin_ensemble:{...candidate.nativeMarginEnsemble,
         feedback:nbaNativeMarginFeedback(candidate.nativeMarginEnsemble.receipt,finalHomeLine)}}:{}),
       reader_read_coverage: readerReadCoverage,
       independent_primary: false,
@@ -718,9 +728,9 @@ export async function buildNbaDailyEdgePipeline(
           total: candidate.final.total,
           margin_home: candidate.final.marginHome,
         },
-        margin_probability_calibration: candidate.nativeMarginEnsemble ? {
+        margin_probability_calibration: candidate.nativeMarginLocation||candidate.nativeMarginEnsemble ? {
           ...candidate.probabilityCalibration, native_shape_release: candidate.probabilityCalibration.release,
-          release: candidate.nativeMarginEnsemble.release, headHash: candidate.nativeMarginEnsemble.headHash,
+          release: (candidate.nativeMarginLocation??candidate.nativeMarginEnsemble)!.release, headHash: (candidate.nativeMarginLocation??candidate.nativeMarginEnsemble)!.headHash,
         } : candidate.marginCalibration === undefined ? candidate.probabilityCalibration : {
           ...candidate.probabilityCalibration, native_shape_release: candidate.probabilityCalibration.release,
           release: candidate.marginCalibration.release, headHash: candidate.marginCalibration.headHash,

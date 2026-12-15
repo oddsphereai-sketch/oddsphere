@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const NBA_FEEDBACK_DISCOVERY_RELEASE = "nba_feedback_discovery_2026_12_02_r1_finalization_clock" as const;
+export const NBA_FEEDBACK_DISCOVERY_RELEASE = "nba_feedback_discovery_2026_12_15_r2_complete_native_roots" as const;
 const PAGE_SIZE = 250;
 const MAX_PAGES = 20;
 const MAX_BYTES = 4 * 1024 ** 2;
@@ -32,7 +32,7 @@ export async function visitNbaFinalizedFeedbackRows<T extends { id: number; grad
   const checkpoint = Date.parse(args.since), upper = Date.parse(args.through);
   if (![checkpoint, upper].every(Number.isFinite) || checkpoint > upper) throw new Error("Invalid NBA feedback discovery window");
   const roots = args.compatibleRootReleases;
-  if (roots && (roots.length < 1 || roots.length > 4 || new Set(roots).size !== roots.length ||
+  if (roots && (roots.length < 1 || roots.length > 5 || new Set(roots).size !== roots.length ||
       roots.some(value => typeof value !== "string" || !value.length))) throw new Error("Invalid NBA feedback root membership");
   // Grading stamps its timestamp before the database upsert commits. Revisit
   // one bounded day to catch in-flight updates behind a prior request clock;

@@ -1,6 +1,7 @@
 import {createNbaConditionalMarginLaw,type NbaConditionalMarginReceipt} from './nbaConditionalMargin';
 import { nbaNormalCdf as normalCdf, nbaErf as erf } from './nbaNormalProbability';
-import { createNbaNativeMarginEnsembleLaw, type NbaNativeMarginReceipt } from './nbaNativeMarginEnsemble';
+import { createNbaCompleteNativeMarginLaw, type NbaCompleteNativeMarginReceipt } from './nbaCompleteNativeMargin';
+import {createNbaNativeTotalLaw,type NbaNativeTotalReceipt}from'./nbaNativeTotal';
 /**
  * Phase 7C — NBA v1 distribution layer.
  *
@@ -36,7 +37,8 @@ function clamp01(p: number): number {
 
 export type NbaMarketProbabilities = {
   conditional_margin_used?:NbaConditionalMarginReceipt;
-  native_margin_used?:NbaNativeMarginReceipt;
+  native_margin_used?:NbaCompleteNativeMarginReceipt;
+  native_total_used?:NbaNativeTotalReceipt;
   /** P(home wins) — derived from projected home margin and margin SD. */
   ml_home_win_prob: number;
   /** P(away wins) = 1 - ml_home_win_prob. */
@@ -65,7 +67,8 @@ export type NbaMarketProbabilities = {
 
 export type NbaDistributionInput = {
   conditional_margin?:NbaConditionalMarginReceipt;
-  native_margin?:NbaNativeMarginReceipt;
+  native_margin?:NbaCompleteNativeMarginReceipt;
+  native_total?:NbaNativeTotalReceipt;
   /** Projected home_score - away_score from the model. */
   projected_home_margin: number;
   /** Projected home_score + away_score from the model. */
@@ -133,9 +136,11 @@ export function computeNbaMarketProbabilities(
     (input.sd_inflations?.injury_unknown ?? 0) +
     (input.sd_inflations?.limited_books ?? 0);
   const marginSd = input.margin_sd_base + inflation;
-  const totalSd = input.total_sd_base + inflation;
+  const nativeTotal=input.native_total?createNbaNativeTotalLaw(input.native_total):null;
+  if(nativeTotal&&(Math.abs(nativeTotal.mean-input.projected_total)>1e-9||inflation!==0))throw Error('NBA native Total projection or uncertainty owner differs');
+  const totalSd = nativeTotal?Math.sqrt(nativeTotal.variance):input.total_sd_base + inflation;
   if(input.native_margin&&input.conditional_margin)throw Error('NBA Margin has two competing native owners');
-  const native=input.native_margin?createNbaNativeMarginEnsembleLaw(input.native_margin):input.conditional_margin?createNbaConditionalMarginLaw(input.conditional_margin):null;
+  const native=input.native_margin?createNbaCompleteNativeMarginLaw(input.native_margin):input.conditional_margin?createNbaConditionalMarginLaw(input.conditional_margin):null;
   if(native&&(Math.abs(native.mean-input.projected_home_margin)>1e-9||('meanWinnerCoherent'in native&&!native.meanWinnerCoherent)))throw Error('NBA conditional native projection differs from its complete law');
 
   // ML: P(home margin > 0) = 1 - F_margin(0 - projected).
@@ -169,7 +174,7 @@ export function computeNbaMarketProbabilities(
   let totalOver: number | null = null;
   let totalUnder: number | null = null;
   if (input.market_total !== null) {
-    totalOver = clamp01(
+    totalOver = nativeTotal?.survival(input.market_total)??clamp01(
       1 - normalCdf((input.market_total - input.projected_total) / totalSd),
     );
     totalUnder = clamp01(1 - totalOver);
@@ -177,7 +182,8 @@ export function computeNbaMarketProbabilities(
 
   return {
     ...(input.conditional_margin?{conditional_margin_used:{...input.conditional_margin}}:{}),
-    ...(input.native_margin?{native_margin_used:(native as ReturnType<typeof createNbaNativeMarginEnsembleLaw>).receipt}:{}),
+    ...(input.native_margin?{native_margin_used:(native as ReturnType<typeof createNbaCompleteNativeMarginLaw>).receipt}:{}),
+    ...(nativeTotal?{native_total_used:nativeTotal.receipt}:{}),
     ml_home_win_prob: mlHome,
     ml_away_win_prob: mlAway,
     spread_home_cover_prob: spreadHomeCover,

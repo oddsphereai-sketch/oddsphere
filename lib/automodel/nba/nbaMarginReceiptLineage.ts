@@ -4,6 +4,7 @@ import currentArtifact from "./modelArtifacts/nbaMarketRelativeMarginR3.json";
 import bootstrapArtifact from "./modelArtifacts/nbaMarginResidualBootstrapR3.json";
 import { NBA_MARGIN_CALIBRATION_RELEASE } from "./nbaMarginResidualState";
 import { NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE } from "./nbaNativeMarginState";
+import { NBA_NATIVE_MARGIN_LOCATION_RELEASE } from "./nbaNativeMarginLocation";
 
 for (const artifact of [legacyArtifact, currentArtifact, bootstrapArtifact]) {
   if (createHash("sha256").update(artifact.body).digest("hex") !== artifact.sha256) {
@@ -16,6 +17,7 @@ export const NBA_MARGIN_FEEDBACK_ROOT_RELEASES = Object.freeze([
   NBA_LEGACY_MARGIN_CALIBRATION_RELEASE,
   "nba_conditional_margin_2026_12_04_r1_source_disagreement",
   NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE,
+  NBA_NATIVE_MARGIN_LOCATION_RELEASE,
 ]);
 const availableBy = Date.parse(JSON.parse(bootstrapArtifact.body).capturedAt);
 
