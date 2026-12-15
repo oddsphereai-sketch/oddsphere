@@ -77,7 +77,7 @@ import {
 } from "@/app/lab/lib/dailyEdgeMarketPulseMovement";
 import { resolveDailyEdgeCurrentOnlyMovement } from "@/app/lab/lib/dailyEdgeCurrentOnlyMovement";
 import { dailyEdgeOpposingQuotePairMatches } from "@/app/lab/lib/dailyEdgeOpposingQuotePair";
-import { publicMarketDisplayStops,publicMarketDisplayedPrice,publicMarketDisplayedSportsbook } from "@/app/lab/lib/publicMarketDisplayTrail";
+import { publicMarketBookKey,publicMarketDisplayStops,publicMarketDisplayedPrice,publicMarketDisplayedSportsbook } from "@/app/lab/lib/publicMarketDisplayTrail";
 import { nflSelectedBetGrade } from "@/app/lab/lib/nflReaderPresentation";
 import { pickRelativeImpliedProbabilityDelta } from "@/app/lab/lib/lineMoveTone";
 import {
@@ -1608,7 +1608,7 @@ function CompactPointLineMovement({ market }: { market: MarketEdgeDto }) {
   const current = terminal?.line ?? market.line;
   if (current === null) return null;
   const sameBook = terminal?.sportsbook
-    ? stops.filter((stop) => stop.sportsbook === terminal.sportsbook)
+    ? stops.filter((stop) => publicMarketBookKey(stop.sportsbook) === publicMarketBookKey(terminal.sportsbook))
     : [];
   const coherent = sameBook.length >= 2 && (terminal?.label === "current" || terminal?.label === "locked");
   const first = coherent ? sameBook[0]?.line ?? null : null;
@@ -1800,7 +1800,7 @@ function resolveStandaloneMovement(
   const valid = stops.filter((stop) => Number.isFinite(stop.american));
   const terminal = valid.at(-1) ?? null;
   const terminalBook = terminal?.sportsbook ?? fallbackSportsbook;
-  const sameBook = terminalBook ? valid.filter((stop) => stop.sportsbook === terminalBook) : valid;
+  const sameBook = terminalBook ? valid.filter((stop) => publicMarketBookKey(stop.sportsbook) === publicMarketBookKey(terminalBook)) : valid;
   const hasProviderOpening = sameBook.some((stop) => stop.source === "provider_opening");
   const coherentTrail = sameBook.length >= 2 && (
     terminal?.label === "current" ||
@@ -1838,7 +1838,7 @@ function resolveOpposingMovement(market: MarketEdgeDto): CoherentMovement | null
   if (stops.length === 0) return null;
   const terminal = stops[stops.length - 1]!;
   const sameBook = terminal.sportsbook
-    ? stops.filter((stop) => stop.sportsbook === terminal.sportsbook)
+    ? stops.filter((stop) => publicMarketBookKey(stop.sportsbook) === publicMarketBookKey(terminal.sportsbook))
     : [];
   const coherentTrail =
     sameBook.length >= 2 &&
