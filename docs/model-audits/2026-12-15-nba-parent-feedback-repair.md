@@ -132,3 +132,15 @@ No settings were changed. Remote main still matched the starting base. Older
 open NBA research drafts were inspected; the shared workflow/docs are preserved
 from latest main, and those held branches remain behind the enforced current
 base. Publication and ordinary live adoption are still pending.
+
+## Fresh production-base integration
+
+Production advanced to `ae84b31bd11769feb2f7c3ae562240270cc3e6cf` (CFB provider
+orientation and Fresno ownership, PR1202) during the original hosted checks.
+Publication stopped. The NBA branch integrated that exact new base, preserving
+both registry additions and the new main's equivalent non-null legacy-grade
+test assertion. Every CFB runtime/fixture/test file is byte-identical to that
+new production base. The earlier preview/checks are not credited to this tree;
+full model, new CFB focused regressions, TypeScript, lint, default build,
+fresh-base integration safety and hosted checks are rerun for the integrated
+candidate before any merge. No older held research PR or working tree is reset.

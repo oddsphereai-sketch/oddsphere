@@ -4,7 +4,7 @@ import { gunzipSync } from "node:zlib";
 import { __BALLDONTLIE_NCAAF_SLATE_TEST__ as bdl, type NcaafBookOdds, type NcaafGame } from "../lib/services/football/balldontlieNcaafSlate";
 import { fetchCfbEspnCurrentOdds } from "../lib/services/football/cfbEspnCurrentOdds";
 import { espnCfbTeamId } from "../lib/services/football/cfbEspnReferenceLine";
-import { CFB_PRIMARY_PRICE_INTEGRITY_RELEASE, CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE, cfbPrimaryPriceIntegrityReceipt, cfbPublicationUsesPrimaryPriceIntegrity, trustedCfbSourceBooks, trustedCfbOperationalOpening, trustedCfbSourceHistory } from "../lib/services/football/cfbPrimaryPriceIntegrity";
+import { CFB_PRIMARY_PRICE_INTEGRITY_BOWL_RELEASE, CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE, cfbPrimaryPriceIntegrityReceipt, cfbPublicationUsesPrimaryPriceIntegrity, trustedCfbSourceBooks, trustedCfbOperationalOpening, trustedCfbSourceHistory } from "../lib/services/football/cfbPrimaryPriceIntegrity";
 import { cfbBooksNeedSharpFallback, buildCfbNamedBookPriceHierarchy, retainLatestCfbNamedBookMarkets } from "../lib/services/football/cfbSharpApiOdds";
 import { buildCfbMemberFixture, type CfbMemberFixture } from "../lib/services/football/cfbMemberFixture";
 import { hashCfbForwardEvidencePayload, planCfbForwardEvidenceCaptures, type CfbForwardStoredEvidence } from "../lib/services/football/cfbForwardEvidence";
@@ -49,7 +49,7 @@ async function main() {
     if (isIncident) {
       reversed++;
       const receipt = cfbPrimaryPriceIntegrityReceipt(game)!;
-      assert.equal(receipt.release, CFB_PRIMARY_PRICE_INTEGRITY_RELEASE);
+      assert.equal(receipt.release, CFB_PRIMARY_PRICE_INTEGRITY_BOWL_RELEASE);
       assert.equal(receipt.incident, "buffalo_north_texas_2026_12_15_primary_selection_ownership");
       assert(cfbPublicationUsesPrimaryPriceIntegrity(game, receipt));
       assert(!cfbPublicationUsesPrimaryPriceIntegrity(game, undefined), "an older publication cannot silently opt into new quote semantics");
@@ -69,8 +69,15 @@ async function main() {
       assert.equal(wrongOrientation.matchedGames, 0);
     } else {
       same++;
-      assert.equal(cfbPrimaryPriceIntegrityReceipt(game), null);
-      assert.equal(trustedCfbSourceBooks(game, normalized), normalized, "every other verified native pairing stays literal");
+      if (game.providerGameId === "981132") {
+        // These December13 contracts were correct. The independently frozen
+        // December15 incident now quarantines new primary captures; original
+        // published readers are still compared literally below.
+        assert.equal(cfbPrimaryPriceIntegrityReceipt(game)?.incident, "south_alabama_fresno_2026_12_16_primary_selection_ownership");
+      } else {
+        assert.equal(cfbPrimaryPriceIntegrityReceipt(game), null);
+        assert.equal(trustedCfbSourceBooks(game, normalized), normalized, "unaffected verified native pairing stays literal");
+      }
     }
   }
   assert.equal(reversed, 1);

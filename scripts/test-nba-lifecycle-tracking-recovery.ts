@@ -53,7 +53,7 @@ for(const original of source.records){
  assert.equal(recovered.model_probability,publicMarket.modelProb);
  assert.equal(recovered.market_probability,publicMarket.marketFairProb);
  assert.equal(recovered.confidence,publicMarket.recommendationConfidence);
- assert(publicMarket.grade!==null,'reviewed original published grade must exist');
+ assert(publicMarket.grade !== null, 'original public grade is present');
  assert.equal(recovered.play_grade,({market_watch:'market_aligned',model_only:'lean',best_signal:'best_angle'} as Record<string,string>)[publicMarket.grade]);
  assert.equal(recovered.published_at,source.publication.payload.as_of);
  const actual=source.games.find(g=>g.id===original.game_id)! as typeof source.games[number]&{status:string;home_score:number;away_score:number};
