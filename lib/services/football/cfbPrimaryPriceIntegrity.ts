@@ -2,15 +2,17 @@ import type { NcaafBookOdds, NcaafGame } from "./balldontlieNcaafSlate";
 import type { CfbForwardMarketHistoryEvidence, CfbForwardOperationalOpening } from "./cfbForwardEvidence";
 
 export const CFB_PRIMARY_PRICE_INTEGRITY_RELEASE =
+  "cfb_primary_price_integrity_2026_12_15_r3_verified_fresno_ownership" as const;
+export const CFB_PRIMARY_PRICE_INTEGRITY_BOWL_RELEASE =
   "cfb_primary_price_integrity_2026_12_13_r2_verified_bowl_ownership" as const;
 export const CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE =
   "cfb_primary_price_integrity_2026_12_12_r1_exact_fixture_quarantine" as const;
 
 export type CfbPrimaryPriceIntegrityReceipt = {
-  release: typeof CFB_PRIMARY_PRICE_INTEGRITY_RELEASE | typeof CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE;
-  incident: "navy_army_2026_12_12_primary_selection_ownership" | "buffalo_north_texas_2026_12_15_primary_selection_ownership";
+  release: typeof CFB_PRIMARY_PRICE_INTEGRITY_RELEASE | typeof CFB_PRIMARY_PRICE_INTEGRITY_BOWL_RELEASE | typeof CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE;
+  incident: "navy_army_2026_12_12_primary_selection_ownership" | "buffalo_north_texas_2026_12_15_primary_selection_ownership" | "south_alabama_fresno_2026_12_16_primary_selection_ownership";
   provider: "balldontlie";
-  providerGameId: "457506" | "977617";
+  providerGameId: "457506" | "977617" | "981132";
   disposition: "quarantined_use_existing_named_book_fallback";
 };
 
@@ -34,9 +36,20 @@ export function cfbPrimaryPriceIntegrityReceipt(game: NcaafGame): CfbPrimaryPric
       game.home.id === 24 && game.home.abbreviation === "UNT" &&
       Date.parse(game.scheduledStart) === Date.parse("2026-12-16T02:00:00Z")) {
     return {
-      release: CFB_PRIMARY_PRICE_INTEGRITY_RELEASE,
+      release: CFB_PRIMARY_PRICE_INTEGRITY_BOWL_RELEASE,
       incident: "buffalo_north_texas_2026_12_15_primary_selection_ownership",
       provider: "balldontlie", providerGameId: "977617",
+      disposition: "quarantined_use_existing_named_book_fallback",
+    };
+  }
+  if (game.providerGameId === "981132" && game.season === 2026 &&
+      game.away.id === 132 && game.away.abbreviation === "USA" &&
+      game.home.id === 96 && game.home.abbreviation === "FRES" &&
+      Date.parse(game.scheduledStart) === Date.parse("2026-12-17T00:30:00Z")) {
+    return {
+      release: CFB_PRIMARY_PRICE_INTEGRITY_RELEASE,
+      incident: "south_alabama_fresno_2026_12_16_primary_selection_ownership",
+      provider: "balldontlie", providerGameId: "981132",
       disposition: "quarantined_use_existing_named_book_fallback",
     };
   }

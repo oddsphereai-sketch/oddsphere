@@ -1,3 +1,33 @@
+## December 15 CFB verified provider team orientation
+
+Current Owls adapter `cfb_owls_provider_2026_12_15_r4_verified_team_orientation`,
+collector `cfb_forward_evidence_collector_2026_12_15_r70_verified_team_orientation`
+and sole writer `cfb_forward_evidence_writer_2026_12_15_r161_verified_team_orientation`
+recover exact source events whose named teams use the opposite home/away order
+from the schedule. Require unique strict team identity, a dated source team-key
+consistent with its own labels, and the existing kickoff tolerance. Carry each
+team's price, signed line, percentages, provider event and timestamp literally
+into its canonical slot; preserve Over/Under. Ambiguous/wrong/missing proof is
+rejected. Direct source matches and source authority remain unchanged.
+
+Frozen December15 provider evidence restores BUF@UNT and USA@FRES splits and
+named prices: 9→11 FBS split games. The orientation-only same-response replay
+retains13 games/33 priced evaluations/eight actionables and exact decisions.
+The completed repair also quarantines USA@FRES981132's exact primary selection-ID
+reversal using integrity `cfb_primary_price_integrity_2026_12_15_r3_verified_fresno_ownership`
+and the existing verified ESPN/DraftKings fallback. NavyR1 and BuffaloR2 receipts
+stay literal. The final production-baseline comparison retains13/33, moves
+actionables8→9 with one native Moneyline promotion/no demotions, corrects Fresno's
+Spread+3.5→−4.5, and leaves every other game's decisions exact. Owls
+grade-only prices retain their existing flags; Circa splits retain their
+existing freshness/line/model gates. This is a source correctness repair, not
+a fitted forecast-accuracy claim or forced promotion. Numerical
+modelR29/decisionR63/authorityR45/TotalR4/basecalR34/gradeR33,
+providers, request bounds, cadence and `prediction_pipeline:cfb` stay unchanged.
+Historical payloads and locks retain literal reader/writer precedence. New
+collector/writer identifiers apply only to new captures. See
+[source audit](model-audits/2026-12-15-cfb-provider-orientation.md).
+
 ## December13 CFB verified bowl quote ownership
 
 Current collector `cfb_forward_evidence_collector_2026_12_13_r69_verified_bowl_ownership`,
