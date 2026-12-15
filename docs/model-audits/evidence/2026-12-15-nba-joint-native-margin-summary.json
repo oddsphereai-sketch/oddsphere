@@ -1,0 +1,548 @@
+{
+  "status": "candidate_not_deployed",
+  "meaning": "Adaptive chronological comparison against unchanged actual original public records. Repeatedly opened outcomes, not pristine holdout or actual R49 tracking.",
+  "startingBase": "be5193b52c958807efc553379de7fdc172f4b653",
+  "decision": {
+    "decidedAt": "2026-12-15T15:33:03.425480+00:00",
+    "candidateForReleaseQualification": "F10 global_only",
+    "ownerSteering": "Incremental improvements are worthwhile when other areas remain reasonably stable; do not seek one perfect all-at-once solution or veto solely for one MLLean. Latest user message15Dec2026 while work active.",
+    "choiceReason": "Both adaptive variants have identical correct-call counts. Global-only removes the extra release-specific gate/input/state and keeps the broad/recent improvements; the source-aware proper-score increment is small. Decision made before global current-board and production runtime validation. This is adaptive selection, never pristine evidence.",
+    "numericalScreen": {
+      "original116": {
+        "ML": 70,
+        "spread": 56,
+        "total": 52
+      },
+      "repairedF3Counterfactual116": {
+        "ML": 71,
+        "spread": 56,
+        "total": 52
+      },
+      "candidate116": {
+        "ML": 73,
+        "spread": 60,
+        "total": 52
+      },
+      "originalR47_26": {
+        "ML": 14,
+        "spread": 13,
+        "total": 10
+      },
+      "repairedF3Counterfactual26": {
+        "ML": 15,
+        "spread": 15,
+        "total": 10
+      },
+      "candidate26": {
+        "ML": 18,
+        "spread": 17,
+        "total": 10
+      }
+    },
+    "priceGradeScreen": "All232 original source grades/confidences reproduce. All116 source games retain paired actual quotes. Global candidate actionables76\u219272 with6promotions/10demotions, current22\u219225 with3promotions/0demotions; Best3\u21921 overall andcurrent1\u21921. Formal108 source-priced stratum and7 earlier-public retained cases/one source-clock fallback remain separate. No public ROI claim.",
+    "guardrail": "Preserve exact native mixture and uncertainty, Total path, all original locks and one shared leased NBA prediction writer. No new provider/AI/manual refresh. New versioned compound model with one checkpoint path; full source/native/current-board/price/grade/writer/reader/model/type/lint/build/realPG/fresh-main/protected/live gates before release.",
+    "status": "Research/scientific and full-original source price screens passed with disclosed older regressions. NOT LIVE; full implementation/qualification pending.",
+    "next": "Validate hierarchy arithmetic/timing/native/cluster uncertainty, freeze seeds. Implement the single versioned runtime and existing lease/checkpoint path in dedicated fresh-base worktree. Run all required production gates; do not auto-veto modest older regressions if whole-system improvement qualifies.",
+    "globalPriceGradeScreen": "All232 original source grade/confidence controls exact,464 paired comparison rows, no missing quotes. Actionables76\u219272 (6promotions/10demotions), current22\u219225 (3promotions/no demotions), Best3\u21921 overall/current1\u21921; exact formal108 same-source flat-unit diagnostic\u22120.54855\u2192+2.23383, not actual public or guaranteed ROI.",
+    "productionDesign": "One new master checkpoint with unchanged parent R3 control, full positive-source posterior and33-node global model-trust posterior; same existing NBA leased writer and bounded scalar feedback read. Existing R2/R3 checkpoints and all locked values remain literal. Native complete mixture receipt keeps full uncertainty via lossless compressed doubles; no moment-collapse. New modelR49/marriageR51/nativeMarginEnsembleR1/feedbackR4 required. No new provider/job/cadence.",
+    "asOf": "2026-12-15T15:35:38.280477+00:00"
+  },
+  "artifact": {
+    "head": "2f65bbbe1c29c0c5c5f92094208dda0b132aeb0ac9e88509bc8ea796d4ad5414",
+    "bootstrap": "e3529513b0fa0d5da83028a961bcfe3330160aa9002840ce705de019f74964e0",
+    "positiveObservations": 259,
+    "gateObservations": 108,
+    "positiveGameMembershipExactlyControl": true,
+    "legacyIDsPreserved": 259,
+    "newMasterDedupIDs": 455,
+    "gateF4Weight": 0.47945242492560947,
+    "headAvailableBy": "2026-12-15T15:37:06.852950+00:00",
+    "encodedBootstrapBytes": 381705,
+    "productionWrites": 0,
+    "providerCalls": 0
+  },
+  "summary": {
+    "moneyline": {
+      "records": 116,
+      "decided": 116,
+      "originalWins": 70,
+      "candidateWins": 73,
+      "originalBrier": 0.24299132337979376,
+      "candidateBrier": 0.23785767708071337,
+      "originalLog": 0.6803492697277783,
+      "candidateLog": 0.668903654014571,
+      "changedPicks": 7,
+      "fallbacks": 0,
+      "originalMarginMAE": 10.715861829972843,
+      "candidateMarginMAE": 10.61365264288625
+    },
+    "spread": {
+      "records": 116,
+      "decided": 115,
+      "originalWins": 56,
+      "candidateWins": 60,
+      "originalBrier": 0.25957413857943384,
+      "candidateBrier": 0.25398691914009397,
+      "originalLog": 0.7130324368775149,
+      "candidateLog": 0.701656359191159,
+      "changedPicks": 20,
+      "fallbacks": 0,
+      "originalMarginMAE": 10.715861829972843,
+      "candidateMarginMAE": 10.61365264288625
+    },
+    "total": {
+      "records": 116,
+      "decided": 115,
+      "originalWins": 52,
+      "candidateWins": 52,
+      "originalBrier": 0.2629828860404811,
+      "candidateBrier": 0.2629828860404811,
+      "originalLog": 0.7209570550790897,
+      "candidateLog": 0.7209570550790897,
+      "changedPicks": 0,
+      "fallbacks": 0,
+      "originalMarginMAE": 10.715861829972843,
+      "candidateMarginMAE": 10.61365264288625
+    }
+  },
+  "byOriginalRelease": {
+    "nba_professional_unified_2026_11_23_r39_request_scoped_roster": {
+      "moneyline": {
+        "records": 45,
+        "decided": 45,
+        "originalWins": 25,
+        "candidateWins": 24,
+        "originalBrier": 0.23951018565993337,
+        "candidateBrier": 0.2473514816396007,
+        "originalLog": 0.6707971529186413,
+        "candidateLog": 0.6868661163209988,
+        "changedPicks": 1,
+        "fallbacks": 0,
+        "originalMarginMAE": 10.602025947571203,
+        "candidateMarginMAE": 10.73047964204747
+      },
+      "spread": {
+        "records": 45,
+        "decided": 45,
+        "originalWins": 19,
+        "candidateWins": 19,
+        "originalBrier": 0.25817156418079995,
+        "candidateBrier": 0.2607431082150106,
+        "originalLog": 0.7093811745021583,
+        "candidateLog": 0.715133694351282,
+        "changedPicks": 12,
+        "fallbacks": 0,
+        "originalMarginMAE": 10.602025947571203,
+        "candidateMarginMAE": 10.73047964204747
+      },
+      "total": {
+        "records": 45,
+        "decided": 44,
+        "originalWins": 20,
+        "candidateWins": 20,
+        "originalBrier": 0.26348121626318177,
+        "candidateBrier": 0.26348121626318177,
+        "originalLog": 0.7207659380673072,
+        "candidateLog": 0.7207659380673072,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 10.602025947571203,
+        "candidateMarginMAE": 10.73047964204747
+      }
+    },
+    "nba_professional_unified_2026_12_01_r42_team_margin_residual": {
+      "moneyline": {
+        "records": 8,
+        "decided": 8,
+        "originalWins": 5,
+        "candidateWins": 4,
+        "originalBrier": 0.305310362209,
+        "candidateBrier": 0.30459319791693096,
+        "originalLog": 0.8157054533225107,
+        "candidateLog": 0.8143339080314088,
+        "changedPicks": 1,
+        "fallbacks": 0,
+        "originalMarginMAE": 8.884954205960003,
+        "candidateMarginMAE": 8.822033774948942
+      },
+      "spread": {
+        "records": 8,
+        "decided": 8,
+        "originalWins": 4,
+        "candidateWins": 5,
+        "originalBrier": 0.23588378167750002,
+        "candidateBrier": 0.22795995522972798,
+        "originalLog": 0.6631063187012011,
+        "candidateLog": 0.6471177952192687,
+        "changedPicks": 1,
+        "fallbacks": 0,
+        "originalMarginMAE": 8.884954205960003,
+        "candidateMarginMAE": 8.822033774948942
+      },
+      "total": {
+        "records": 8,
+        "decided": 8,
+        "originalWins": 5,
+        "candidateWins": 5,
+        "originalBrier": 0.229670786470875,
+        "candidateBrier": 0.229670786470875,
+        "originalLog": 0.6520157004378446,
+        "candidateLog": 0.6520157004378446,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 8.884954205960003,
+        "candidateMarginMAE": 8.822033774948942
+      }
+    },
+    "nba_professional_unified_2026_12_02_r43_reference_strength_feedback": {
+      "moneyline": {
+        "records": 14,
+        "decided": 14,
+        "originalWins": 10,
+        "candidateWins": 10,
+        "originalBrier": 0.22685131764171432,
+        "candidateBrier": 0.22348782796403155,
+        "originalLog": 0.6458528079420471,
+        "candidateLog": 0.6322238029045985,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 9.292054071086152,
+        "candidateMarginMAE": 9.21514864149214
+      },
+      "spread": {
+        "records": 14,
+        "decided": 14,
+        "originalWins": 8,
+        "candidateWins": 9,
+        "originalBrier": 0.2632524531413571,
+        "candidateBrier": 0.254094566055987,
+        "originalLog": 0.7204283407314429,
+        "candidateLog": 0.701993934994395,
+        "changedPicks": 1,
+        "fallbacks": 0,
+        "originalMarginMAE": 9.292054071086152,
+        "candidateMarginMAE": 9.21514864149214
+      },
+      "total": {
+        "records": 14,
+        "decided": 14,
+        "originalWins": 7,
+        "candidateWins": 7,
+        "originalBrier": 0.25632324688935715,
+        "candidateBrier": 0.25632324688935715,
+        "originalLog": 0.705946799000426,
+        "candidateLog": 0.705946799000426,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 9.292054071086152,
+        "candidateMarginMAE": 9.21514864149214
+      }
+    },
+    "nba_professional_unified_2026_12_04_r45_price_aware_total": {
+      "moneyline": {
+        "records": 17,
+        "decided": 17,
+        "originalWins": 14,
+        "candidateWins": 14,
+        "originalBrier": 0.1564288346454706,
+        "candidateBrier": 0.1687353920520257,
+        "originalLog": 0.4869819056065322,
+        "candidateLog": 0.5164172020522911,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 9.817608718457198,
+        "candidateMarginMAE": 10.04198681800097
+      },
+      "spread": {
+        "records": 17,
+        "decided": 16,
+        "originalWins": 8,
+        "candidateWins": 8,
+        "originalBrier": 0.2547749662590625,
+        "candidateBrier": 0.26481745406411317,
+        "originalLog": 0.7038266546931888,
+        "candidateLog": 0.7247437120753466,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 9.817608718457198,
+        "candidateMarginMAE": 10.04198681800097
+      },
+      "total": {
+        "records": 17,
+        "decided": 17,
+        "originalWins": 6,
+        "candidateWins": 6,
+        "originalBrier": 0.2885016954795294,
+        "candidateBrier": 0.2885016954795294,
+        "originalLog": 0.7809709436568557,
+        "candidateLog": 0.7809709436568557,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 9.817608718457198,
+        "candidateMarginMAE": 10.04198681800097
+      }
+    },
+    "nba_professional_unified_2026_12_10_r46_pace_overtime_total": {
+      "moneyline": {
+        "records": 6,
+        "decided": 6,
+        "originalWins": 2,
+        "candidateWins": 3,
+        "originalBrier": 0.37992885396750004,
+        "candidateBrier": 0.39369882900729064,
+        "originalLog": 0.9893793054300759,
+        "candidateLog": 1.0378819820625973,
+        "changedPicks": 1,
+        "fallbacks": 0,
+        "originalMarginMAE": 17.148580848470647,
+        "candidateMarginMAE": 17.402897623299314
+      },
+      "spread": {
+        "records": 6,
+        "decided": 6,
+        "originalWins": 4,
+        "candidateWins": 2,
+        "originalBrier": 0.2643599334333333,
+        "candidateBrier": 0.2627172484066738,
+        "originalLog": 0.7251539759261757,
+        "candidateLog": 0.7200517568640973,
+        "changedPicks": 2,
+        "fallbacks": 0,
+        "originalMarginMAE": 17.148580848470647,
+        "candidateMarginMAE": 17.402897623299314
+      },
+      "total": {
+        "records": 6,
+        "decided": 6,
+        "originalWins": 4,
+        "candidateWins": 4,
+        "originalBrier": 0.2305405561441667,
+        "candidateBrier": 0.2305405561441667,
+        "originalLog": 0.6538374993977994,
+        "candidateLog": 0.6538374993977994,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 17.148580848470647,
+        "candidateMarginMAE": 17.402897623299314
+      }
+    },
+    "nba_professional_unified_2026_12_10_r47_split_source_integrity": {
+      "moneyline": {
+        "records": 26,
+        "decided": 26,
+        "originalWins": 14,
+        "candidateWins": 18,
+        "originalBrier": 0.263529634612503,
+        "candidateBrier": 0.21786169437771738,
+        "originalLog": 0.7289266246701226,
+        "candidateLog": 0.6273715307332726,
+        "changedPicks": 4,
+        "fallbacks": 0,
+        "originalMarginMAE": 11.34575310341012,
+        "candidateMarginMAE": 10.52279268678365
+      },
+      "spread": {
+        "records": 26,
+        "decided": 26,
+        "originalWins": 13,
+        "candidateWins": 17,
+        "originalBrier": 0.2691593034751881,
+        "candidateBrier": 0.2415642118979934,
+        "originalLog": 0.7335992206853544,
+        "candidateLog": 0.6764768336580691,
+        "changedPicks": 4,
+        "fallbacks": 0,
+        "originalMarginMAE": 11.34575310341012,
+        "candidateMarginMAE": 10.52279268678365
+      },
+      "total": {
+        "records": 26,
+        "decided": 26,
+        "originalWins": 10,
+        "candidateWins": 10,
+        "originalBrier": 0.2667767104169355,
+        "candidateBrier": 0.2667767104169355,
+        "originalLog": 0.7268249319642978,
+        "candidateLog": 0.7268249319642978,
+        "changedPicks": 0,
+        "fallbacks": 0,
+        "originalMarginMAE": 11.34575310341012,
+        "candidateMarginMAE": 10.52279268678365
+      }
+    }
+  },
+  "priceGrade": {
+    "all116": {
+      "repaired_f3": {
+        "actionables": 76,
+        "best": 3,
+        "flatSourceUnitNet": 1.9809636982174714
+      },
+      "candidate_f10": {
+        "actionables": 72,
+        "best": 1,
+        "flatSourceUnitNet": 5.672426830299107
+      },
+      "promotions": 6,
+      "demotions": 10
+    },
+    "current26": {
+      "repaired_f3": {
+        "actionables": 22,
+        "best": 1,
+        "flatSourceUnitNet": -0.6122040325240637
+      },
+      "candidate_f10": {
+        "actionables": 25,
+        "best": 1,
+        "flatSourceUnitNet": 1.6917144627737417
+      },
+      "promotions": 3,
+      "demotions": 0
+    },
+    "formal108": {
+      "repaired_f3": {
+        "actionables": 69,
+        "best": 3,
+        "flatSourceUnitNet": -0.5485465247593786
+      },
+      "candidate_f10": {
+        "actionables": 64,
+        "best": 1,
+        "flatSourceUnitNet": 2.2338256982313496
+      },
+      "promotions": 5,
+      "demotions": 10
+    }
+  },
+  "nativeArithmetic": {
+    "cases": 115,
+    "probabilityError": 6.235071425830796e-08,
+    "meanError": 6.393262985682213e-07,
+    "varianceError": 1.2155459785390121e-05,
+    "factoryMedianMs": 7.535167000000001,
+    "factoryP95Ms": 11.052000000000021,
+    "totalProofMs": 1090.1487909999998,
+    "originalControls": "232 original source ML/Spread probability cases reproduce independently before candidate vectors",
+    "fixtureMeaning": "Synthetic eligible clocks on frozen numerical vectors; not original locked records or historical eligible publications.",
+    "providerCalls": 0,
+    "productionWrites": 0
+  },
+  "clockAndUncertainty": {
+    "gateClockPoisonControls": [
+      {
+        "gameId": 277877,
+        "ownAndFutureLabelsPoisoned": 115,
+        "earlierForecastMaximumInfluence": 0.0
+      },
+      {
+        "gameId": 344158,
+        "ownAndFutureLabelsPoisoned": 87,
+        "earlierForecastMaximumInfluence": 0.0
+      },
+      {
+        "gameId": 352568,
+        "ownAndFutureLabelsPoisoned": 62,
+        "earlierForecastMaximumInfluence": 0.0
+      },
+      {
+        "gameId": 404183,
+        "ownAndFutureLabelsPoisoned": 32,
+        "earlierForecastMaximumInfluence": 0.0
+      }
+    ],
+    "dateClusterUncertainty": {
+      "all116": {
+        "dates": 19,
+        "gameClusters": 116,
+        "metrics": [
+          "accuracyDelta",
+          "brierDelta",
+          "logLossDelta"
+        ],
+        "delta": [
+          0.017341040462427744,
+          -0.0013150461671871904,
+          -0.0030960637475100023
+        ],
+        "dateCluster95PercentileInterval": [
+          [
+            -0.002755202490785467,
+            0.03856769747651862
+          ],
+          [
+            -0.005932845265249544,
+            0.0030006667744928144
+          ],
+          [
+            -0.012977044424771688,
+            0.006228951071327801
+          ]
+        ],
+        "meaning": "Descriptive clustered uncertainty on repeatedly opened adaptive retrospective comparisons. Not a pristine superiority test or future60percent assurance."
+      },
+      "originalR47_26": {
+        "dates": 4,
+        "gameClusters": 26,
+        "metrics": [
+          "accuracyDelta",
+          "brierDelta",
+          "logLossDelta"
+        ],
+        "delta": [
+          0.0641025641025641,
+          -0.01175620958496813,
+          -0.025645417211802614
+        ],
+        "dateCluster95PercentileInterval": [
+          [
+            0.037037037037037035,
+            0.08547008547008547
+          ],
+          [
+            -0.01937040519108303,
+            -0.005229756208298218
+          ],
+          [
+            -0.041441594307357034,
+            -0.012105836844184552
+          ]
+        ],
+        "meaning": "Descriptive clustered uncertainty on repeatedly opened adaptive retrospective comparisons. Not a pristine superiority test or future60percent assurance."
+      }
+    },
+    "productionWrites": 0,
+    "providerCalls": 0
+  },
+  "directions": {
+    "meaning": "Retrospective same26 original R47 games, unchanged original reference lines; counts are diagnostics, never fit targets or quotas.",
+    "counts": {
+      "games": 26,
+      "originalFavoriteML": 25,
+      "candidateFavoriteML": 21,
+      "originalDogSpread": 19,
+      "candidateDogSpread": 23,
+      "originalBoth": 18,
+      "candidateBoth": 18,
+      "originalUnder": 25,
+      "candidateUnder": 25
+    }
+  },
+  "frozenCurrentSource": {
+    "meaning": "Frozen 54-game member census and15 original source DTOs. Actual original controls exact. Candidate arithmetic uses synthetic head-eligible forecast clock; not a fresh live-board publication or actual new results. Total full contract exact. No production writes.",
+    "capturedAt": "2026-12-15T14:44:13.464Z",
+    "records": 15,
+    "pricedNativeGames": 2,
+    "unchangedWholeIncumbentGames": 13,
+    "actionablePricedMarkets": {
+      "old": 2,
+      "new": 2,
+      "promotions": 1,
+      "demotions": 1
+    },
+    "providerCalls": 0,
+    "productionWrites": 0
+  },
+  "providerCalls": 0,
+  "productionWrites": 0
+}

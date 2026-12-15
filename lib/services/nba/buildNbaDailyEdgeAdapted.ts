@@ -1,6 +1,6 @@
 import { resolveNbaForecastLifecycle, NBA_FORECAST_LIFECYCLE_RELEASE } from "./nbaForecastLifecycle";
 import {NBA_INDEPENDENT_INPUT_RELEASE} from '../../automodel/nba/nbaChampionRuntime';
-import {nbaConditionalMarginRetainsOtherContracts} from './nbaConditionalMarginContinuation';
+import {nbaConditionalMarginRetainsOtherContracts, nbaNativeMarginRetainsTotalContract} from './nbaConditionalMarginContinuation';
 import {createNbaRequestRosterLoader} from "./nbaRequestRoster";
 import {markNbaReaderBuildFailure, type NbaReaderBuildPhase} from "./nbaReaderBuildPhase";
 import {readNbaSplitEvidence} from "./nbaSplitEvidenceRead";
@@ -137,6 +137,7 @@ import { NBA_PACE_OVERTIME_TOTAL_RELEASE as NBA_TOTAL_CALIBRATION_RELEASE } from
 import { loadNbaMarginCalibrationContext, type NbaMarginCalibrationContext } from "./nbaMarginResidualFeedback";
 import { selectNbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
 import { NBA_MARGIN_CALIBRATION_RELEASE } from "../../automodel/nba/nbaMarginResidualState";
+import { nbaNativeMarginFeedback } from "../../automodel/nba/nbaNativeMarginEnsemble";
 import type { NbaPrelockCaptureReceipt } from "./nbaPrelockMarketCapture";
 import { resolveNbaExecutionFixedPoint, type NbaExecutionExclusions } from "./nbaMarketExecution";
 
@@ -547,8 +548,9 @@ export async function buildNbaDailyEdgePipeline(
       return reference === null ? undefined : { head: marginCalibrationContext.head, state: marginCalibrationContext.state,
         evaluatedAt: readerEvaluatedAt, reference, homeTeam: s.home_team.abbreviation, awayTeam: s.away_team.abbreviation };
     };
-    const makePreview = (conditionalMarginMode?: "future"|"shadow_past") => buildNbaProfessionalCandidate({
+    const makePreview = (conditionalMarginMode?: "future"|"shadow_past", nativeEnabled = false) => buildNbaProfessionalCandidate({
       conditionalMarginMode,
+      nativeMarginState: nativeEnabled ? marginCalibrationContext?.nativeState : undefined,
       artifact: professionalArtifact,
       featureRow: portableFeatureRow,
       lines,
@@ -576,7 +578,7 @@ export async function buildNbaDailyEdgePipeline(
         spread: book("spread", c.picks.spread, c.consensus.spreadHome === null ? null : c.picks.spread === "home" ? c.consensus.spreadHome : -c.consensus.spreadHome),
         total: book("total", c.picks.total, c.consensus.totalLine) };
     };
-    const resolveExecution = (conditionalMarginMode?: "future"|"shadow_past") => resolveNbaExecutionFixedPoint({ initial: conditionalMarginMode?makePreview(conditionalMarginMode):previewCandidate, executionBooks,
+    const resolveExecution = (conditionalMarginMode?: "future"|"shadow_past", nativeEnabled = false) => resolveNbaExecutionFixedPoint({ initial: conditionalMarginMode?makePreview(conditionalMarginMode,nativeEnabled):previewCandidate, executionBooks,
       evaluate: (executionExclusions, disabledMarkets) => {
       const reader = buildNbaProfessionalMarketReader({
       evaluatedAt: readerEvaluatedAt,
@@ -591,6 +593,7 @@ export async function buildNbaDailyEdgePipeline(
     });
       return buildNbaProfessionalCandidate({
       conditionalMarginMode,
+      nativeMarginState: nativeEnabled ? marginCalibrationContext?.nativeState : undefined,
       artifact: professionalArtifact,
       featureRow: portableFeatureRow,
       lines,
@@ -642,10 +645,20 @@ export async function buildNbaDailyEdgePipeline(
     // A new execution/reference fixed point cannot silently change the original
     // winner or Total contract. Preserve the whole original family on a change.
     const retained=nbaConditionalMarginRetainsOtherContracts(parentAuth.dto,proposedAuth.dto);
-    const resolvedExecution=retained?proposedResolution:parentResolution;
+    const controlResolution=retained?proposedResolution:parentResolution;
+    const controlAuth=retained?proposedAuth:parentAuth;
+    const nativeResolution=conditionalMode&&marginCalibrationContext?.nativeState?resolveExecution(conditionalMode,true):controlResolution;
+    const nativeAuth=nativeResolution===controlResolution?controlAuth:authorDto(nativeResolution.candidate);
+    // A complete new Margin/winner law may change both ML and Spread, while
+    // retaining the entire incumbent Total contract across source selection.
+    const nativeRetained=nbaNativeMarginRetainsTotalContract(controlAuth.dto,nativeAuth.dto);
+    const resolvedExecution=nativeRetained?nativeResolution:controlResolution;
     const candidate = resolvedExecution.candidate;
     const reader = candidate.marketReader!;
-    const {pred,dto}=retained?proposedAuth:parentAuth;
+    const {pred,dto}=nativeRetained?nativeAuth:controlAuth;
+    const spreadContract=dto.intelligence.spread;
+    const finalHomeLine=spreadContract.pick_side===null||spreadContract.consensus_line===null?null:
+      spreadContract.pick_side==="home"?spreadContract.consensus_line:-spreadContract.consensus_line;
     dto.grounding_audit = {
       release: NBA_MARKET_MARRIAGE_RELEASE,
       source_read_release: NBA_READER_PUBLICATION_RELEASE,
@@ -654,7 +667,9 @@ export async function buildNbaDailyEdgePipeline(
         status: totalCalibrationContext ? "unavailable_reference" : "incumbent_audit", fallback: "unchanged_base_r7_forecast" },
       margin_calibration: candidate.marginCalibration ?? { release: NBA_MARGIN_CALIBRATION_RELEASE,
         status: marginCalibrationContext ? "unavailable_reference" : "incumbent_audit", fallback: "unchanged_base_r7_forecast" },
-      ...(conditionalMode?{conditional_margin_calibration:retained?candidate.conditionalMargin??null:{status:"incumbent",reason:"original_winner_or_total_contract_changed"}}:{}),
+      ...(conditionalMode?{conditional_margin_calibration:candidate.conditionalMargin??(retained?null:{status:"incumbent",reason:"original_winner_or_total_contract_changed"})}:{}),
+      ...(candidate.nativeMarginEnsemble?{native_margin_ensemble:{...candidate.nativeMarginEnsemble,
+        feedback:nbaNativeMarginFeedback(candidate.nativeMarginEnsemble.receipt,finalHomeLine)}}:{}),
       reader_read_coverage: readerReadCoverage,
       independent_primary: false,
       independent_role: "pristine_forecast_input_to_joint_market_decision",
@@ -703,7 +718,10 @@ export async function buildNbaDailyEdgePipeline(
           total: candidate.final.total,
           margin_home: candidate.final.marginHome,
         },
-        margin_probability_calibration: candidate.marginCalibration === undefined ? candidate.probabilityCalibration : {
+        margin_probability_calibration: candidate.nativeMarginEnsemble ? {
+          ...candidate.probabilityCalibration, native_shape_release: candidate.probabilityCalibration.release,
+          release: candidate.nativeMarginEnsemble.release, headHash: candidate.nativeMarginEnsemble.headHash,
+        } : candidate.marginCalibration === undefined ? candidate.probabilityCalibration : {
           ...candidate.probabilityCalibration, native_shape_release: candidate.probabilityCalibration.release,
           release: candidate.marginCalibration.release, headHash: candidate.marginCalibration.headHash,
         },

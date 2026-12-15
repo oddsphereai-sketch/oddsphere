@@ -17,6 +17,12 @@ on:
       - "lib/automodel/nba/modelArtifacts/nbaMarketRelativeTotal*.json"
       - "lib/automodel/nba/modelArtifacts/nbaTotalResidualBootstrap*.json"
       - "scripts/test-nba-total-residual-calibration.ts"
+      - "lib/automodel/nba/nbaNativeMargin*.ts"
+      - "lib/automodel/nba/nbaNormalProbability.ts"
+      - "lib/automodel/nba/modelArtifacts/nbaNativeMargin*.json"
+      - "lib/services/nba/nbaNativeMarginMember.ts"
+      - "scripts/test-nba-native-margin-ensemble.ts"
+      - "scripts/fixtures/nba-native-margin-ensemble-r1.json"
       - "lib/services/nba/nbaMarginResidualFeedback.ts"
       - "lib/automodel/nba/nbaMarginResidualState.ts"
       - "lib/automodel/nba/nbaMarginReceiptLineage.ts"
@@ -140,7 +146,7 @@ jobs:
       - name: Prove calibrated NBA Total and joint Margin learning with immutable locks
         run: node --import tsx scripts/test-nba-total-residual-calibration.ts && node --import tsx scripts/test-nba-margin-residual-calibration.ts && node --import tsx scripts/test-nba-feedback-finalization-discovery.ts && node --import tsx scripts/test-nba-rolling-slate.ts && node --import tsx scripts/test-nba-record-calibration-refresh.ts && node --import tsx scripts/test-nba-locked-member-snapshot.ts
       - name: Prove compatible NBA parent feedback on real PostgreSQL
-        run: node --import tsx scripts/test-nba-compatible-margin-feedback.ts && node --import tsx scripts/test-nba-margin-feedback-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
+        run: node --import tsx scripts/test-nba-native-margin-ensemble.ts && node --import tsx scripts/test-nba-compatible-margin-feedback.ts && node --import tsx scripts/test-nba-margin-feedback-postgres.ts "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
       - name: Prove CFB postseason storage and original locked payload preservation
         run: node scripts/test-cfb-postseason-storage-postgres.mjs "$RUNNER_TEMP/props-pg-deps/node_modules/pg/lib/index.js" --ci-disposable
       - name: Run mandatory model-change gate and real PostgreSQL proof

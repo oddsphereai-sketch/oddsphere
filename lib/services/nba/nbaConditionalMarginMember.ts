@@ -2,9 +2,11 @@ import {computeNbaMarketProbabilities} from '../../automodel/nba/nbaDistribution
 import {createNbaConditionalMarginLaw,NBA_CONDITIONAL_MARGIN_HEAD,NBA_CONDITIONAL_MARGIN_RELEASE,type NbaConditionalMarginReceipt} from '../../automodel/nba/nbaConditionalMargin';
 import type {NbaDailyEdgeGameDto} from './buildNbaDailyEdgeDto';
 import {isSupportedNbaMarginParent} from '../../automodel/nba/nbaMarginReceiptLineage';
+import {assertNbaNativeMarginMember} from './nbaNativeMarginMember';
 /** New authoring only, after original locked-record precedence. Never call on
  * legacy locks to reinterpret their projection or grade. */
 export function assertNbaConditionalMarginMember(game:NbaDailyEdgeGameDto){
+ if(assertNbaNativeMarginMember(game))return true;
  const a=game.grounding_audit?.conditional_margin_calibration as {status?:string;release?:string;receipt?:NbaConditionalMarginReceipt;mean?:number;variance?:number;evaluatedAt?:string;parentHeadHash?:string}|undefined;
  if(a?.status!=='applied')return false;
  if(!game.tip_iso_utc||!Number.isFinite(Date.parse(game.tip_iso_utc))||Date.parse(a.evaluatedAt??'')>=Date.parse(game.tip_iso_utc))throw Error('NBA conditional Margin authoring requires a pregame clock');

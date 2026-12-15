@@ -2,6 +2,7 @@ import { assertNbaPaceOvertimeTotalMember } from "./nbaPaceOvertimeTotalMember";
 import { assertNbaPriceAwareTotalMember } from "./nbaPriceAwareTotalMember";
 import {assertNbaConditionalMarginMember} from './nbaConditionalMarginMember';
 import {NBA_CONDITIONAL_MARGIN_RELEASE} from '../../automodel/nba/nbaConditionalMargin';
+import {NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE} from '../../automodel/nba/nbaNativeMarginState';
 /**
  * Phase 7H — NBA prediction_records writer.
  *
@@ -527,7 +528,7 @@ export async function createNbaPredictionRecords(
         odds_decimal: null,
         model_used: "nba_professional_unified",
         model_version: NBA_PREDICTION_RECORD_MODEL_VERSION,
-        calibration_version: market === "spread"&&conditionalMargin?NBA_CONDITIONAL_MARGIN_RELEASE:market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
+        calibration_version: market !== "total"&&(g.grounding_audit?.native_margin_ensemble as {status?:string}|undefined)?.status==="applied"?NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE:market === "spread"&&conditionalMargin?NBA_CONDITIONAL_MARGIN_RELEASE:market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
           ? (g.grounding_audit?.total_calibration as { release?: string } | undefined)?.release ?? NBA_TOTAL_CALIBRATION_RELEASE
           : market !== "total" && (g.grounding_audit?.margin_calibration as { status?: string } | undefined)?.status === "applied"
             ? NBA_MARGIN_CALIBRATION_RELEASE : null,
