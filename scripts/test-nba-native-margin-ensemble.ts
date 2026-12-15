@@ -40,6 +40,8 @@ for(let index=0;index<vectors.rows.length;index++){
  assert.deepEqual(assessNbaLockCoherence({gameIds:[1],rows}).coherentGameIds,[1]);
  for(const mutate of[(g:typeof game)=>g.projection.home_score++,g=>g.intelligence.spread.model_prob_on_pick!+=.01,g=>g.intelligence.spread.consensus_line!+=1,
   g=>g.game_external_id++,g=>{(g.grounding_audit!.margin_calibration as {headHash:string}).headHash='wrong';},
+  g=>{(g.grounding_audit!.native_margin_ensemble as {status:string}).status='incumbent';},
+  g=>{g.intelligence.ml.pick_side=g.intelligence.ml.pick_side==='home'?'away':'home';g.intelligence.ml.model_prob_on_pick=1-g.intelligence.ml.model_prob_on_pick!;},
   g=>{(g.grounding_audit!.native_margin_ensemble as {receipt:{headHash:string}}).receipt.headHash='wrong';}] as Array<(g:typeof game)=>void>){
   const wrong=structuredClone(game);mutate(wrong);assert.throws(()=>assertNbaNativeMarginMember(wrong));
  }
