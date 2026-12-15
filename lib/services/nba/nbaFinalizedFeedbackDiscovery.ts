@@ -22,6 +22,8 @@ export async function visitNbaFinalizedFeedbackRows<T extends { id: number; grad
   client: SupabaseClient;
   market: "spread" | "total";
   calibrationRelease: string;
+  /** Exact root labels only; the caller must validate each original parent receipt. */
+  compatibleRootReleases?: readonly string[];
   columns: string;
   since: string;
   through: string;
@@ -29,6 +31,9 @@ export async function visitNbaFinalizedFeedbackRows<T extends { id: number; grad
 }): Promise<void> {
   const checkpoint = Date.parse(args.since), upper = Date.parse(args.through);
   if (![checkpoint, upper].every(Number.isFinite) || checkpoint > upper) throw new Error("Invalid NBA feedback discovery window");
+  const roots = args.compatibleRootReleases;
+  if (roots && (roots.length < 1 || roots.length > 4 || new Set(roots).size !== roots.length ||
+      roots.some(value => typeof value !== "string" || !value.length))) throw new Error("Invalid NBA feedback root membership");
   // Grading stamps its timestamp before the database upsert commits. Revisit
   // one bounded day to catch in-flight updates behind a prior request clock;
   // the consumed-original ledger makes these repeat reads non-learning.
@@ -39,8 +44,10 @@ export async function visitNbaFinalizedFeedbackRows<T extends { id: number; grad
   const signal = AbortSignal.timeout(15_000);
   for (let page = 0; page < MAX_PAGES; page++) {
     let query = args.client.from("prediction_grades").select(args.columns)
-      .eq("prediction_records.sport", "nba").eq("prediction_records.market", args.market)
-      .eq("prediction_records.calibration_version", args.calibrationRelease)
+      .eq("prediction_records.sport", "nba").eq("prediction_records.market", args.market);
+    query = roots ? query.in("prediction_records.calibration_version", [...roots])
+      : query.eq("prediction_records.calibration_version", args.calibrationRelease);
+    query = query
       .gte("graded_at", since).lte("graded_at", through)
       .order("graded_at", { ascending: true }).order("id", { ascending: true }).limit(PAGE_SIZE).abortSignal(signal);
     if (page > 0) {

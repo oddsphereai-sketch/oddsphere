@@ -1,16 +1,16 @@
 import {computeNbaMarketProbabilities} from '../../automodel/nba/nbaDistribution';
 import {createNbaConditionalMarginLaw,NBA_CONDITIONAL_MARGIN_HEAD,NBA_CONDITIONAL_MARGIN_RELEASE,type NbaConditionalMarginReceipt} from '../../automodel/nba/nbaConditionalMargin';
 import type {NbaDailyEdgeGameDto} from './buildNbaDailyEdgeDto';
-const PARENT='918b7bf29cd88963895d29fdb0e6730afb1870f32dc10df945f17fbd374f2a5d';
+import {isSupportedNbaMarginParent} from '../../automodel/nba/nbaMarginReceiptLineage';
 /** New authoring only, after original locked-record precedence. Never call on
  * legacy locks to reinterpret their projection or grade. */
 export function assertNbaConditionalMarginMember(game:NbaDailyEdgeGameDto){
  const a=game.grounding_audit?.conditional_margin_calibration as {status?:string;release?:string;receipt?:NbaConditionalMarginReceipt;mean?:number;variance?:number;evaluatedAt?:string;parentHeadHash?:string}|undefined;
  if(a?.status!=='applied')return false;
  if(!game.tip_iso_utc||!Number.isFinite(Date.parse(game.tip_iso_utc))||Date.parse(a.evaluatedAt??'')>=Date.parse(game.tip_iso_utc))throw Error('NBA conditional Margin authoring requires a pregame clock');
- if(a.release!==NBA_CONDITIONAL_MARGIN_RELEASE||!a.receipt||a.parentHeadHash!==PARENT||!Number.isFinite(Date.parse(a.evaluatedAt??''))||Date.parse(a.evaluatedAt!)<Date.parse(NBA_CONDITIONAL_MARGIN_HEAD.availableBy))throw Error('NBA conditional Margin authoring receipt/clock differs');
+ if(a.release!==NBA_CONDITIONAL_MARGIN_RELEASE||!a.receipt||!Number.isFinite(Date.parse(a.evaluatedAt??''))||Date.parse(a.evaluatedAt!)<Date.parse(NBA_CONDITIONAL_MARGIN_HEAD.availableBy))throw Error('NBA conditional Margin authoring receipt/clock differs');
  const parent=game.grounding_audit?.margin_calibration as {status?:string;release?:string;headHash?:string;mean?:number;variance?:number;referenceMean?:number;sigmaBase?:number;evaluatedAt?:string}|undefined;
- if(parent?.status!=='applied'||parent.release!=='nba_market_relative_margin_2026_12_02_r2_reference_strength'||parent.headHash!==PARENT||parent.evaluatedAt!==a.evaluatedAt||
+ if(parent?.status!=='applied'||!isSupportedNbaMarginParent(parent.release,parent.headHash,parent.evaluatedAt)||a.parentHeadHash!==parent.headHash||parent.evaluatedAt!==a.evaluatedAt||
    parent.mean!==a.receipt.parentMean||parent.variance!==a.receipt.parentVariance||parent.referenceMean!==a.receipt.referenceMean||!Number.isFinite(parent.sigmaBase))throw Error('NBA conditional Margin original parent binding differs');
  const total=game.projection.total,sourceMean=((total+parent.mean!)/2)-((total-parent.mean!)/2),source=computeNbaMarketProbabilities({projected_home_margin:sourceMean,projected_total:total,market_spread_home:null,market_total:null,margin_sd_base:parent.sigmaBase!,total_sd_base:1,
   margin_residual_mixture:{core_sigma_multiplier:.85,tail_sigma_multiplier:2.5,tail_weight:.15}});

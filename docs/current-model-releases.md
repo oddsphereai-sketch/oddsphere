@@ -1,3 +1,37 @@
+## December15 NBA parent-receipt feedback R48 candidate
+
+Prospective model/record `nba_professional_unified_2026_12_15_r48_parent_receipt_feedback`,
+marriage `nba_market_marriage_2026_12_15_r50_parent_receipt_feedback`, Margin
+`nba_market_relative_margin_2026_12_15_r3_parent_receipt_feedback` and feedback
+`nba_margin_feedback_2026_12_15_r3_parent_receipt_membership`. Runtime head
+`e6703a56aa729b3a2b45f00a4490a6f186ca6d123dfc22b132a5c8d3b6c5eea2`;
+scientific C47 and every R2 numerical coefficient/covariance/native mixture remain
+exact. New seed259 is exact old204 plus55 genuine chronological original-parent
+finals. Existing R2 checkpoint220/artifacts/locked payloads remain unchanged.
+
+The existing bounded finalization visitor selects exact R2/R3/conditionalR1 roots
+then validates literal parent release/hash and root/source/lock/final clocks.
+This recovers39 skipped valid originals and prevents child-root starvation.
+Exact legacy R2 and new R3 member bindings are separate; crossed heads fail.
+No reader may reinterpret a legacy lock. Keep TotalR5, conditionalR1 shape,
+independent R15/rosterR2/input epochR43, sourceR8, gradeR31, prices/stakes, budgets,
+cadence and the sole `prediction_pipeline:nba` writer/lease. Larger experimental
+F1/F2/F4 laws remain offline. No shadow DB, manual refresh or forced pick balance.
+
+Report modest whole-system counterfactual improvement (current37→40/78 calls,
+broader178→179/346; Total unchanged), olderR46 regressions, current actionables
+19→22 and five promotions/two demotions in the62-game source probe. Four retained
+source prices differ from actual later publication; source-price diagnostics are
+not public executable ROI. One ML Lean is not an automatic veto; qualification
+uses the complete accuracy/probability/point/board/price picture. Full native/
+source/execution/current-board/writer/reader/model/type/lint/build/realPG,
+fresh-main protected PR and normal live proof remain required before release.
+Current15-game same-input board: two priced games,13 whole missing-reference
+incumbents; priced actionables3→2 (one tested ML promotion/two Spread demotions),
+all Total tuples exact. Full local model/type/changed-lint/default build and
+disposable realPG passed; hosted protected release/live proof remains pending.
+See [audit](model-audits/2026-12-15-nba-parent-feedback-repair.md).
+
 ## December13 CFB verified bowl quote ownership
 
 Current collector `cfb_forward_evidence_collector_2026_12_13_r69_verified_bowl_ownership`,
