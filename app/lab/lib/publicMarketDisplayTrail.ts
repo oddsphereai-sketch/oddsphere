@@ -2,6 +2,9 @@ import type {MarketEdgeDto,OddsTrailStopDto} from "./labTypes";
 import type {PredictionMarketBookTrail} from "./predictionMarketDisplay";
 import {resolveDailyEdgeCurrentOnlyMovement} from "./dailyEdgeCurrentOnlyMovement";
 
+/** Display identity only. Keep every original quote field and timestamp. */
+export const publicMarketBookKey=(book:string|null|undefined)=>book?.trim().toLowerCase()??"";
+
 /** The same source selection used by the public Opening/Prior/Current map.
  * This is presentation evidence only; no professional-reader or model input. */
 export function publicMarketDisplayStops(market:MarketEdgeDto,displayedPrice:number|null,displayedBook:string|null){
@@ -10,7 +13,8 @@ export function publicMarketDisplayStops(market:MarketEdgeDto,displayedPrice:num
  const groups=new Map<string,OddsTrailStopDto[]>();
  for(const stop of trail){
   if(!stop.sportsbook||stop.sportsbook==="recommendation_snapshot"||stop.sportsbook==="locked_snapshot")continue;
-  const group=groups.get(stop.sportsbook)??[];group.push(stop);groups.set(stop.sportsbook,group);
+  const key=publicMarketBookKey(stop.sportsbook);
+  const group=groups.get(key)??[];group.push(stop);groups.set(key,group);
  }
  const coherent=Array.from(groups.values()).filter(group=>group.length>=2&&group.some(stop=>stop.label==="current"||stop.label==="locked")).sort((a,b)=>b.length-a.length)[0];
  return {trail,coherent};
@@ -38,14 +42,14 @@ export function publicMarketDisplayBook(market:MarketEdgeDto):PredictionMarketBo
  const currentOnly=resolveDailyEdgeCurrentOnlyMovement({trail,displayedPrice:price,displayedBook:source,fallbackLine:market.line});
  const book=coherent?.at(-1)?.sportsbook??currentOnly.sportsbook;
  if(!book)return null;
- const stops=coherent??trail.filter(s=>s.sportsbook===book);
+ const stops=coherent??trail.filter(s=>publicMarketBookKey(s.sportsbook)===publicMarketBookKey(book));
  const terminal=coherent?.at(-1)??[...stops].reverse().find(s=>s.label==="current"||s.label==="locked");
  const end=Date.parse(terminal?.observedAt??""),line=terminal?.line??currentOnly.currentLine;
  if(!terminal||!Number.isFinite(end))return null;
  const valid=stops.filter(s=>{const t=Date.parse(s.observedAt??"");return Number.isFinite(t)&&t<=end&&Number.isFinite(s.american)&&Math.abs(s.american)>=100;});
  const points=[...new Map(valid.filter(s=>s.line===line).map(s=>{const t=Date.parse(s.observedAt!);return [t,[t,implied(s.american),s.american] as [number,number,number]];})).values()].sort((a,b)=>a[0]-b[0]);
  if(!points.length)return null;
- const lineStops=(market.lineTrail??[]).filter(s=>s.sportsbook===book&&Number.isFinite(Date.parse(s.observedAt??""))&&Date.parse(s.observedAt!)<=end&&Number.isFinite(s.american)&&Math.abs(s.american)>=100);
+ const lineStops=(market.lineTrail??[]).filter(s=>publicMarketBookKey(s.sportsbook)===publicMarketBookKey(book)&&Number.isFinite(Date.parse(s.observedAt??""))&&Date.parse(s.observedAt!)<=end&&Number.isFinite(s.american)&&Math.abs(s.american)>=100);
  const all=[...valid,...lineStops],opening=all.find(s=>s.source==="provider_opening");
  return {sportsbook:book,line,points,locked:terminal.label==="locked",marketHistory:[...new Map(all.map(s=>{const at=Date.parse(s.observedAt!);return [at+"|"+s.line,[at,s.american,s.line] as [number,number,number|null]];})).values()].sort((a,b)=>a[0]-b[0]),...(opening?{opening:{line:opening.line,point:[Date.parse(opening.observedAt!),implied(opening.american),opening.american]}}:{})};
 }
@@ -55,9 +59,9 @@ export function publicMarketDisplayBook(market:MarketEdgeDto):PredictionMarketBo
  * ACTUAL receipt, never a held value or a synthetic current quote. */
 export function publicMarketRecordedReferenceBook(market:MarketEdgeDto):PredictionMarketBookTrail|null {
  const trail=market.recordedReferenceTrail??[],first=trail[0],last=trail.at(-1);
- if(!first||!last||!first.sportsbook||trail.some(s=>s.sportsbook!==first.sportsbook)||
+ if(!first||!last||!first.sportsbook||trail.some(s=>publicMarketBookKey(s.sportsbook)!==publicMarketBookKey(first.sportsbook))||
   new Set(trail.map(s=>Date.parse(s.observedAt??""))).size<2||
-  first.sportsbook===market.currentPriceSportsbook)return null;
+  publicMarketBookKey(first.sportsbook)===publicMarketBookKey(market.currentPriceSportsbook))return null;
  const currentAt=Date.parse(market.currentPriceObservedAt??"");
  if(!Number.isFinite(currentAt)||Date.parse(last.observedAt??"")>currentAt)return null;
  const valid=trail.filter(s=>Number.isFinite(Date.parse(s.observedAt??""))&&Number.isFinite(s.american)&&Math.abs(s.american)>=100);
@@ -74,7 +78,7 @@ export function publicMarketRecordedReferenceBook(market:MarketEdgeDto):Predicti
  * It cannot replace the public terminal quote/time or add another threshold's
  * prices to this curve. Stored observations always win timestamp ties. */
 export function publicMarketDisplayHistory(stored:PredictionMarketBookTrail|null,history:PredictionMarketBookTrail|null):PredictionMarketBookTrail|null {
- if(!stored||stored.locked||!history||history.sportsbook!==stored.sportsbook||history.line!==stored.line)return stored;
+ if(!stored||stored.locked||!history||publicMarketBookKey(history.sportsbook)!==publicMarketBookKey(stored.sportsbook)||history.line!==stored.line)return stored;
  const last=stored.points.at(-1)?.[0];if(last===undefined)return stored;
  const allowed=(at:number)=>Number.isFinite(at)&&at<=last;
  const ambiguousTimes=[...new Set([...(stored.ambiguousLineTimes??[]),...(history.ambiguousLineTimes??[]).filter(allowed)])].sort((a,b)=>a-b);
