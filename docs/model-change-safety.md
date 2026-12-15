@@ -1,3 +1,80 @@
+## Owner-approved provisional exception: NBA complete-game R50
+
+On December15,2026 Daniel Mengel approved the fully reviewed R50 proposal after
+its actual-original comparisons, mixed calibration results, lower historical
+actionable volume and unchanged current two-play board were presented. In direct
+response to the explicit request for an untouched-outcome exception and immediate
+publication, the owner said: “Yeah. I say let's get it up ASAP, but we got to keep
+working to find the best version possible too.” This authorizes the concrete R50
+candidate in PR1206, not a general waiver for later model experiments.
+
+Scope: model/record `nba_professional_unified_2026_12_15_r50_complete_game_learning`,
+marriage `nba_market_marriage_2026_12_15_r52_complete_game_learning`, native Margin
+`nba_native_margin_2026_12_15_r2_independent_location`, native Total
+`nba_native_total_2026_12_15_r6_forecast_path_learning`, and their existing leased
+parent/native feedback transition. Frozen heads/bootstrap hashes and all original
+comparison/source/price/board evidence remain in the R50 registry and audit.
+
+The approval accepts adaptive opened-outcome evidence provisionally: actual saved
+116-game correct calls70/56/52 compare with candidate73/65/56; the repaired current
+algorithm comparison is71/56/52. Historical source actionables114→79,16 promotions
+and51 demotions, mixed broad probability metrics and uncertainty are preserved.
+The reviewed current source board retains two priced games,13 future games and
+2→2 actionables with one promotion/one demotion. No outcome is relabeled as an
+achieved R50 result; no future60% claim or forced direction mix is authorized.
+
+Independent inputs, sourceR8 market reading, grade/stake thresholds, provider/AI
+budgets, cadence, the single `prediction_pipeline:nba` writer and all original
+locks remain authoritative. The separate scale experiment stays offline. Future
+improvements require their own versioned actual-original and prospective evidence.
+
+All technical gates still apply: clean current-main integration, preserved CBB
+R15 work, exact protected PR head/tree, green checks, deployment and ordinary
+leased adoption, current coverage/record/member coherence, unchanged original
+locked payloads, next refresh and lock sweep. Hold or roll back future unlocked
+publication on mixed heads, missing coverage, crashes, lease/lock/source failures
+or an unexpected actionable collapse. Never rewrite an existing locked record.
+
+## December15 NBA incremental complete native Margin R49 candidate
+
+Model/record `nba_professional_unified_2026_12_15_r49_joint_native_margin`,
+marriage `nba_market_marriage_2026_12_15_r51_joint_native_margin`, native Margin
+`nba_native_margin_ensemble_2026_12_15_r1_joint_source_learning`, feedback
+`nba_margin_feedback_2026_12_15_r4_joint_native_checkpoint`, and lock coherence
+R5 version one full native winner/Spread mixture. R3 parent numerical control,
+conditionalR1 shape, TotalR5, independentR15/rosterR2/inputR43, sourceR8 and gradeR31
+remain exact. One existing sport-leased writer and scalar bounded feedback read
+advance one new master checkpoint; original R2/R3 keys and locked values stay
+literal. Total's full selected contract must remain identical across execution.
+
+The owner explicitly accepts incremental accuracy gains with reasonably stable
+other areas; a modest older regression is not an automatic veto. F10 global
+trust mixes complete R3-control and positive-source native distributions, retaining
+parameter/team/process/shape uncertainty. It learns one joint winner/cover outcome,
+never independent duplicate labels or forced direction counts. Source-aware extra
+context stayed offline because it produced the same correct-call counts. No extra
+provider, AI request, writer, cron, threshold, stake, quota or member copy.
+
+Adaptive retrospective comparison on the same116 original games: repaired R48
+counterfactual ML71/Spread56/Total52 correct becomes73/60/52; current original
+R47's26 games improve15/15/10 to18/17/10. These are not actual R49 results or
+pristine held-out evidence. Preserve older R39/R45 regressions and uncertainty.
+Full source price screen: actionables76→72, six promotions/ten demotions;
+current26 actionables22→25 with three promotions/no demotions; Best3→1 overall
+and1→1 current. Historical source diagnostics do not replace actual tracking.
+
+Frozen head `2f65bbbe1c29c0c5c5f92094208dda0b132aeb0ac9e88509bc8ea796d4ad5414`;
+bootstrap `e3529513b0fa0d5da83028a961bcfe3330160aa9002840ce705de019f74964e0`.
+Control and positive posteriors start259 genuine earlier games; trust starts108.
+The455-ID dedup union preserves259 legacy IDs plus the same-game Spread aliases;
+it does not claim455 training games. Seven retained publications never teach.
+
+Not live until complete native/source/price/fixed-point/current-board/lock/member/
+realPG/focused/model/type/lint/build, clean fresh-main/protected expected-head/tree
+PR and ordinary deployed adoption checks pass. See the
+[audit](model-audits/2026-12-15-nba-joint-native-margin.md). All failed Total,
+lineup and alternative Margin candidates remain offline. No historical changes.
+
 ## December15 NBA compatible-parent feedback candidate
 
 Model/recordR48, marriageR50 and Margin calibration/feedbackR3 version exact

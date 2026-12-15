@@ -18,6 +18,9 @@ function logTail(x:number):number{
  throw Error('NBA native Normal tail unresolved');
 }
 function logSum(values:readonly number[]){const max=Math.max(...values);return max===-Infinity?max:max+Math.log(values.reduce((s,v)=>s+Math.exp(v-max),0));}
+// The new prospective complete-mixture law uses the identical stable kernel.
+// Keep all legacy R1 calculations and receipt semantics unchanged.
+export {logTail as nbaConditionalMarginLogNormalTail};
 export function createNbaConditionalMarginLaw(receipt:NbaConditionalMarginReceipt){
  const r={...receipt};
  if(r.coreSigmaMultiplier!==.85||r.tailSigmaMultiplier!==2.5||r.tailWeight!==.15||r.release!==NBA_CONDITIONAL_MARGIN_RELEASE||r.objectSha256!==NBA_CONDITIONAL_MARGIN_OBJECT_SHA256||![r.parentMean,r.parentVariance,r.referenceMean,r.homeWinProbability,r.coreSigmaMultiplier,r.tailSigmaMultiplier,r.tailWeight].every(Number.isFinite)||!(r.parentVariance>0&&r.coreSigmaMultiplier>0&&r.tailSigmaMultiplier>0&&r.tailWeight>0&&r.tailWeight<1&&r.homeWinProbability>0&&r.homeWinProbability<1))throw Error('NBA conditional native family receipt invalid');

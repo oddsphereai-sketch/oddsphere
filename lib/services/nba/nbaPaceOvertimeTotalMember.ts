@@ -4,9 +4,13 @@ import { computeNbaMarketProbabilities } from "../../automodel/nba/nbaDistributi
 import { NBA_PACE_OVERTIME_TOTAL_RELEASE } from "../../automodel/nba/nbaPaceOvertimeTotal";
 import { NBA_PACE_OVERTIME_TOTAL_HEAD } from "./nbaPaceOvertimeTotalFeedback";
 import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
+import{assertNbaNativeTotalMember}from"./nbaNativeTotalMember";
+import{NBA_NATIVE_TOTAL_RELEASE}from"../../automodel/nba/nbaNativeTotal";
 
 /** New authoring only, after locked-row precedence. Never migrate a lock. */
 export function assertNbaPaceOvertimeTotalMember(game: NbaDailyEdgeGameDto): boolean {
+  const active=game.grounding_audit?.total_calibration as{release?:string;receipt?:{schema?:string}}|undefined;
+  if(active?.release===NBA_NATIVE_TOTAL_RELEASE||active?.receipt?.schema==="nba-native-total-receipt-r6")return assertNbaNativeTotalMember(game);
   const c = game.grounding_audit?.total_calibration as {
     status?: string; release?: string; headHash?: string; evaluatedAt?: string;
     stateAvailableAt?: string; mean?: number; variance?: number; sigma?: number;

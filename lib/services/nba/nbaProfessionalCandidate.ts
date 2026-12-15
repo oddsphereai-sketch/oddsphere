@@ -25,6 +25,10 @@ import type { NbaPaceOvertimeSourceReceipt } from "../../automodel/nba/nbaPaceOv
 import type { NbaTotalCalibrationReference } from "./nbaTotalCalibrationReference";
 import { predictNbaCalibratedMargin, nbaMarginIndependentDeviationSlope, type NbaMarginCalibrationHead, type NbaMarginResidualState } from "../../automodel/nba/nbaMarginResidualState";
 import type { NbaMarginCalibrationReference } from "./nbaMarginCalibrationReference";
+import { buildNbaNativeMarginEnsembleReceipt, createNbaNativeMarginEnsembleLaw, nbaNativeMarginFeedback, type NbaNativeMarginAudit } from "../../automodel/nba/nbaNativeMarginEnsemble";
+import { NBA_NATIVE_MARGIN_HEAD, NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE, type NbaNativeMarginState } from "../../automodel/nba/nbaNativeMarginState";
+import{buildNbaNativeTotalReceipt,createNbaNativeTotalLaw,NBA_NATIVE_TOTAL_RELEASE,NBA_NATIVE_TOTAL_HEAD,type NbaNativeTotalState,type NbaNativeTotalAudit,type NbaNativeTotalParent,type NbaNativeTotalReceipt}from"../../automodel/nba/nbaNativeTotal";
+import{buildNbaNativeLocationReceipt,createNbaNativeLocationLaw,NBA_NATIVE_MARGIN_LOCATION_RELEASE,NBA_NATIVE_MARGIN_LOCATION_HEAD,type NbaNativeLocationState,type NbaNativeLocationAudit}from"../../automodel/nba/nbaNativeMarginLocation";
 
 function episodeIncludesSource(episode: { authority: string; selectedSource: string | null; equivalentSources?: readonly string[] } | undefined, book: string) {
   return episode?.authority === "causal_authority" && (episode.selectedSource === book || episode.equivalentSources?.includes(book) === true);
@@ -126,6 +130,10 @@ export function buildNbaProfessionalCandidate(args: {
     evaluatedAt: string; reference: NbaMarginCalibrationReference;
     homeTeam: string; awayTeam: string;
   };
+  /** The same leased Margin context; omitted only for explicit incumbent comparisons. */
+  nativeMarginState?: NbaNativeMarginState;
+  nativeMarginLocationState?: NbaNativeLocationState;
+  nativeTotalState?: NbaNativeTotalState;
   /** Offline incumbent contrast ONLY. The sole production writer never sets this. */
   retainLegacyScoreReconciliation?: boolean;
   /** The sole pipeline authors future rows; shadow_past is offline only. */
@@ -212,13 +220,25 @@ export function buildNbaProfessionalCandidate(args: {
         baseTotal:baseFinal.total,referenceMean:totalInput.reference.mean,evaluatedAt:totalInput.evaluatedAt});
   const totalSlope = totalProjection !== null && "independentDeviationSlope" in totalProjection
     ? totalProjection.independentDeviationSlope : totalInput === undefined ? 0 : (totalInput.head as NbaTotalCalibrationHead).beta;
-  const totalCalibration = totalProjection === null ? null : {
+  const legacyTotalCalibration = totalProjection === null ? null : {
     ...totalProjection,
     reference: totalInput!.reference,
     baseReaderRelease: baseFinal.release,
     baseReaderTotal: baseFinal.total,
     readerTotalContribution: totalSlope * (baseFinal.total - independent.total),
   };
+  let totalCalibration:typeof legacyTotalCalibration|NbaNativeTotalAudit=legacyTotalCalibration;
+  let nativeTotalReceipt:NbaNativeTotalReceipt|undefined;
+  if(args.nativeTotalState&&sourceTotal&&legacyTotalCalibration&&consensus.totalLine!==null){
+    const parent=legacyTotalCalibration as NbaNativeTotalParent;
+    nativeTotalReceipt=buildNbaNativeTotalReceipt({state:args.nativeTotalState,parent,
+      independent:{margin:independent.marginHome,total:independent.total,totalSigma:args.artifact.distribution.totalSigma},
+      eventId:args.externalGameId,tip:parent.source.featureCutoff,line:consensus.totalLine,evaluatedAt:parent.evaluatedAt});
+    const law=createNbaNativeTotalLaw(nativeTotalReceipt),w=nativeTotalReceipt.weights;
+    totalCalibration={status:"applied",release:NBA_NATIVE_TOTAL_RELEASE,headHash:NBA_NATIVE_TOTAL_HEAD.hash,evaluatedAt:nativeTotalReceipt.evaluatedAt,
+      stateAvailableAt:nativeTotalReceipt.stateAvailableAt,mean:law.mean,variance:law.variance,sigma:Math.sqrt(law.variance),receipt:law.receipt,parent:law.receipt.parent,
+      readerTotalContribution:(w[0]*totalSlope+w[2])*(baseFinal.total-independent.total)};
+  }
   const marginCalibration = args.marginCalibration === undefined ? null : {
     ...predictNbaCalibratedMargin({ head: args.marginCalibration.head, state: args.marginCalibration.state,
       homeTeam: args.marginCalibration.homeTeam, awayTeam: args.marginCalibration.awayTeam,
@@ -237,6 +257,7 @@ export function buildNbaProfessionalCandidate(args: {
   let probabilities = computeNbaMarketProbabilities({
     projected_home_margin: final.marginHome,
     projected_total: final.total,
+    native_total:nativeTotalReceipt,
     market_spread_home: consensus.spreadHome,
     market_total: consensus.totalLine,
     margin_sd_base: marginCalibration?.sigmaBase ?? args.artifact.distribution.marginSigma * (consequence?.marginScale ?? 1),
@@ -271,12 +292,42 @@ export function buildNbaProfessionalCandidate(args: {
         final={...final,marginHome:law.mean,homeScore:(total+law.mean)/2,awayScore:(total-law.mean)/2,spreadResidual:consensus.spreadHome===null?null:law.mean+consensus.spreadHome};
         const norm=(1-mixture.tailWeight)*mixture.coreSigmaMultiplier**2+mixture.tailWeight*mixture.tailSigmaMultiplier**2;
         probabilities=computeNbaMarketProbabilities({projected_home_margin:law.mean,projected_total:total,market_spread_home:consensus.spreadHome,market_total:consensus.totalLine,
-          margin_sd_base:Math.sqrt(law.variance/norm),total_sd_base:probabilities.total_sd_used,margin_residual_mixture:{core_sigma_multiplier:mixture.coreSigmaMultiplier,tail_sigma_multiplier:mixture.tailSigmaMultiplier,tail_weight:mixture.tailWeight},conditional_margin:receipt});
+          margin_sd_base:Math.sqrt(law.variance/norm),total_sd_base:probabilities.total_sd_used,native_total:nativeTotalReceipt,margin_residual_mixture:{core_sigma_multiplier:mixture.coreSigmaMultiplier,tail_sigma_multiplier:mixture.tailSigmaMultiplier,tail_weight:mixture.tailWeight},conditional_margin:receipt});
         conditionalMargin={status:'applied',release:NBA_CONDITIONAL_MARGIN_RELEASE,reason:'complete_native_conditional_source_disagreement',receipt,mean:law.mean,variance:law.variance,evaluatedAt:marginCalibration.evaluatedAt,parentHeadHash:marginCalibration.headHash};
       }
       }
     }
     if(reason!==null)conditionalMargin={status:'incumbent',release:NBA_CONDITIONAL_MARGIN_RELEASE,reason};
+  }
+  let nativeMarginEnsemble: NbaNativeMarginAudit | null = null;
+  if (args.nativeMarginState && args.marginCalibration && marginCalibration && args.conditionalMarginMode) {
+    const m = marginCalibration;
+    const receipt = buildNbaNativeMarginEnsembleReceipt({ state: args.nativeMarginState, evaluatedAt: args.marginCalibration.evaluatedAt,
+      homeTeam: m.homeTeam, awayTeam: m.awayTeam, baseMargin: m.baseMargin, referenceMean: m.referenceMean,
+      total: final.total, eventId: args.externalGameId,
+      control: { kind: conditionalMargin?.status === "applied" ? "winner_conditioned" : "two_normal",
+        parentHeadHash: m.headHash, parentMean: m.mean, parentVariance: m.variance, referenceMean: m.referenceMean,
+        homeWinProbability: probabilities.ml_home_win_prob } });
+    const law = createNbaNativeMarginEnsembleLaw(receipt);
+    final = { ...final, marginHome: law.mean, homeScore: (final.total + law.mean) / 2, awayScore: (final.total - law.mean) / 2,
+      spreadResidual: consensus.spreadHome === null ? null : law.mean + consensus.spreadHome };
+    probabilities = computeNbaMarketProbabilities({ projected_home_margin: law.mean, projected_total: final.total,
+      market_spread_home: consensus.spreadHome, market_total: consensus.totalLine,
+      margin_sd_base: Math.sqrt(law.variance / (.85 * .85 ** 2 + .15 * 2.5 ** 2)), total_sd_base: probabilities.total_sd_used,
+      native_margin: law.receipt,native_total:nativeTotalReceipt });
+    nativeMarginEnsemble = { status: "applied", release: NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE, headHash: NBA_NATIVE_MARGIN_HEAD.hash,
+      evaluatedAt: args.marginCalibration.evaluatedAt, receipt: law.receipt, feedback: nbaNativeMarginFeedback(law.receipt, consensus.spreadHome),
+      mean: law.mean, variance: law.variance, effectivePositiveWeight: law.effectivePositiveWeight,
+      positiveConditionalApplied: law.positiveConditionalApplied, wholeControlFallback: law.wholeControlFallback };
+  }
+  let nativeMarginLocation:NbaNativeLocationAudit|null=null;
+  if(args.nativeMarginLocationState&&nativeMarginEnsemble){
+    const receipt=buildNbaNativeLocationReceipt({state:args.nativeMarginLocationState,sourceEpoch:consequence?.release??NBA_MARKET_CONSEQUENCE_RELEASE,
+      base:nativeMarginEnsemble.receipt,independent:{margin:independent.marginHome,total:independent.total}}),law=createNbaNativeLocationLaw(receipt);
+    final={...final,marginHome:law.mean,homeScore:(total+law.mean)/2,awayScore:(total-law.mean)/2,spreadResidual:consensus.spreadHome===null?null:law.mean+consensus.spreadHome};
+    probabilities=computeNbaMarketProbabilities({projected_home_margin:law.mean,projected_total:total,market_spread_home:consensus.spreadHome,market_total:consensus.totalLine,
+      margin_sd_base:Math.sqrt(law.variance/(.85*.85**2+.15*2.5**2)),total_sd_base:probabilities.total_sd_used,native_margin:law.receipt,native_total:nativeTotalReceipt});
+    nativeMarginLocation={status:"applied",release:NBA_NATIVE_MARGIN_LOCATION_RELEASE,headHash:NBA_NATIVE_MARGIN_LOCATION_HEAD.hash,evaluatedAt:law.receipt.evaluatedAt,receipt:law.receipt,mean:law.mean,variance:law.variance};
   }
   const independentPicks = {
     moneyline: independent.marginHome >= 0 ? "home" as const : "away" as const,
@@ -317,6 +368,8 @@ export function buildNbaProfessionalCandidate(args: {
     ...(totalCalibration === null ? {} : { totalCalibration }),
     ...(marginCalibration === null ? {} : { marginCalibration }),
     ...(conditionalMargin===null?{}:{conditionalMargin}),
+    ...(nativeMarginEnsemble===null?{}:{nativeMarginEnsemble}),
+    ...(nativeMarginLocation===null?{}:{nativeMarginLocation}),
     consensus,
     openingSpread,
     marketReader: args.marketReader ?? null,

@@ -10,6 +10,7 @@ import {NBA_MARGIN_CALIBRATION_HEAD as head,loadNbaMarginCalibrationContext} fro
 import {createNbaConditionalMarginLaw,NBA_CONDITIONAL_MARGIN_RELEASE,NBA_CONDITIONAL_MARGIN_OBJECT_SHA256} from '../lib/automodel/nba/nbaConditionalMargin';
 import {computeNbaMarketProbabilities} from '../lib/automodel/nba/nbaDistribution';
 import {assertNbaConditionalMarginMember} from '../lib/services/nba/nbaConditionalMarginMember';
+import {NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE} from '../lib/automodel/nba/nbaNativeMarginState';
 const oldHead=JSON.parse(oldHeadArtifact.body),oldSeed=JSON.parse(oldSeedArtifact.body),seed=JSON.parse(newSeedArtifact.body);
 for(const key of ['coefficients','coefficientCovariance','trainingFeatureMean','qPerDay','observationVariance','varianceMultiplier','candidateHeadHash','teams'])assert.deepEqual(head[key as keyof typeof head],oldHead[key],`unchanged numerical head ${key}`);
 assert.equal(observations.originalBootstrapSha256,oldSeedArtifact.sha256);
@@ -30,6 +31,8 @@ class Db{
   const q={select(v:string){fields=v;return q;},eq:(k:string,v:string)=>{if(k==='prediction_records.calibration_version'){roots=[v];this.rootSelections.push(roots);}return q;},in:(k:string,v:string[]|number[])=>{if(k==='id')wanted=v as number[];else if(k==='prediction_records.calibration_version'){roots=v as string[];this.rootSelections.push(roots);}return q;},gte(k:string,v:string){if(k==='graded_at')lower=Date.parse(v);return q;},lte(k:string,v:string){if(k==='graded_at')upper=Date.parse(v);return q;},order(){return q;},limit(){return q;},abortSignal(){return q;},or(){return q;},maybeSingle(){return Promise.resolve(resolve());},upsert:()=>{this.writes++;throw Error('Read-only test refuses writes');},then(done:(v:ReturnType<typeof resolve>)=>unknown){return Promise.resolve(resolve()).then(done);}};return q;}
 }
 async function main(){
+ const crossedNative=new Db();crossedNative.rows=[row(NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE,oldHead.release,oldHeadArtifact.sha256)];
+ await assert.rejects(()=>loadNbaMarginCalibrationContext({client:crossedNative as never,evaluatedAt:now}),/native finalized original parent binding/);assert.equal(crossedNative.writes,0);
  for(const [root,release,hash]of[[child,oldHead.release,oldHeadArtifact.sha256],[oldHead.release,oldHead.release,oldHeadArtifact.sha256],[child,NBA_MARGIN_CALIBRATION_RELEASE,head.hash],[NBA_MARGIN_CALIBRATION_RELEASE,NBA_MARGIN_CALIBRATION_RELEASE,head.hash]]){
   const db=new Db();db.rows=[row(root,release,hash)];const before=JSON.stringify(db.rows);const result=await loadNbaMarginCalibrationContext({client:db as never,evaluatedAt:now});assert.equal(result.diagnostics.applied,1);assert.equal(result.state.observations,260);assert.equal(db.writes,0);assert.equal(JSON.stringify(db.rows),before);assert.deepEqual(db.rootSelections[0],[...NBA_MARGIN_FEEDBACK_ROOT_RELEASES]);db.payload=result.checkpoint;const again=await loadNbaMarginCalibrationContext({client:db as never,evaluatedAt:now});assert.deepEqual(again.state,result.state);assert.equal(again.diagnostics.applied,0);
  }

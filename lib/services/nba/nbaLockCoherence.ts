@@ -1,10 +1,13 @@
 import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import { createNbaConditionalMarginLaw, type NbaConditionalMarginReceipt } from "../../automodel/nba/nbaConditionalMargin";
+import { createNbaCompleteNativeMarginLaw, type NbaCompleteNativeMarginReceipt } from "../../automodel/nba/nbaCompleteNativeMargin";
+import{createNbaNativeTotalLaw,NBA_NATIVE_TOTAL_RELEASE,type NbaNativeTotalReceipt}from"../../automodel/nba/nbaNativeTotal";
+import{assertNbaNativeTotalMember}from"./nbaNativeTotalMember";
 import { assertNbaConditionalMarginMember } from "./nbaConditionalMarginMember";
 import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
 
 export const NBA_LOCK_COHERENCE_RELEASE =
-  "nba_lock_coherence_2026_12_15_r4_parent_receipt_lineage" as const;
+  "nba_lock_coherence_2026_12_15_r6_complete_native_game" as const;
 
 export type NbaLockRow = {
   game_id: number;
@@ -24,7 +27,7 @@ type NbaLockSnapshot = {
   nba_game_dto_at_capture?: NbaDailyEdgeGameDto;
   nba_grounding_audit?: { conditional_margin_calibration?: {
     status?: string; receipt?: NbaConditionalMarginReceipt;
-  } };
+  }; native_margin_ensemble?: {status?:string;receipt?:NbaCompleteNativeMarginReceipt};total_calibration?:{status?:string;release?:string;receipt?:NbaNativeTotalReceipt} };
   displayed_context_markets?: {
     spread?: {
       displayed_at_lock?: boolean;
@@ -43,11 +46,23 @@ const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical) :
   ? Object.fromEntries(Object.entries(v).sort(([a],[b]) => a.localeCompare(b)).map(([k,x]) => [k,canonical(x)])) : v;
 const same = (a: unknown,b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 function nativeReceipt(snapshot: NbaLockSnapshot | null) {
-  return snapshot?.nba_grounding_audit?.conditional_margin_calibration;
+  return snapshot?.nba_grounding_audit?.native_margin_ensemble ?? snapshot?.nba_grounding_audit?.conditional_margin_calibration;
 }
 function hasNativeMargin(snapshot: NbaLockSnapshot | null) {
-  const raw = nativeReceipt(snapshot), dto = snapshot?.nba_game_dto_at_capture?.grounding_audit?.conditional_margin_calibration as {status?:string;receipt?:unknown} | undefined;
+  const audit=snapshot?.nba_game_dto_at_capture?.grounding_audit;
+  const raw = nativeReceipt(snapshot), dto = (audit?.native_margin_ensemble??audit?.conditional_margin_calibration) as {status?:string;receipt?:unknown} | undefined;
   return raw?.status === "applied" || raw?.receipt !== undefined || dto?.status === "applied" || dto?.receipt !== undefined;
+}
+function hasNativeTotal(snapshot:NbaLockSnapshot|null):boolean{
+ const a=snapshot?.nba_grounding_audit?.total_calibration,b=snapshot?.nba_game_dto_at_capture?.grounding_audit?.total_calibration as{release?:string;receipt?:{schema?:string}}|undefined;
+ return a?.release===NBA_NATIVE_TOTAL_RELEASE||a?.receipt?.schema==="nba-native-total-receipt-r6"||b?.release===NBA_NATIVE_TOTAL_RELEASE||b?.receipt?.schema==="nba-native-total-receipt-r6";
+}
+function nativeTotalsCoherent(decoded:{row:NbaLockRow;snapshot:NbaLockSnapshot|null}[]):boolean{
+ const first=decoded[0].snapshot,a=first?.nba_grounding_audit?.total_calibration;
+ if(a?.status!=="applied"||!a.receipt)return false;const law=createNbaNativeTotalLaw(a.receipt);
+ return decoded.every(({row,snapshot})=>{const dto=snapshot?.nba_game_dto_at_capture;if(!snapshot||!dto||!same(snapshot.nba_grounding_audit?.total_calibration,a)||!same(dto.grounding_audit?.total_calibration,a)||!assertNbaNativeTotalMember(dto)||Math.abs(law.mean-snapshot.predicted_total!)>1e-9||Math.abs(dto.projection.home_score-snapshot.predicted_home_score!)>1e-9||Math.abs(dto.projection.away_score-snapshot.predicted_away_score!)>1e-9)return false;
+  if(row.market!=="total")return true;const intel=dto.intelligence.total;if(!finite(row.line_value)||row.pick!==intel.pick_side||row.line_value!==intel.consensus_line||(row.pick!=="over"&&row.pick!=="under"))return false;const p=law.survival(row.line_value),selected=row.pick==="over"?p:1-p;return selected>=.5-1e-12&&finite(intel.model_prob_on_pick)&&Math.abs(selected-intel.model_prob_on_pick)<1e-9;
+ });
 }
 
 /** A conditional mixture's mean is not its median. Admit the exact captured
@@ -56,12 +71,13 @@ function hasNativeMargin(snapshot: NbaLockSnapshot | null) {
 function nativePicksCoherent(decoded: {row:NbaLockRow;snapshot:NbaLockSnapshot|null}[]): boolean {
   const first = decoded[0].snapshot!, native = nativeReceipt(first);
   if (native?.status !== "applied" || !native.receipt) return false;
-  const law = createNbaConditionalMarginLaw(native.receipt);
-  if (!law.meanWinnerCoherent) return false;
+  const ensemble='schema'in native.receipt;
+  const law = ensemble?createNbaCompleteNativeMarginLaw(native.receipt as NbaCompleteNativeMarginReceipt):createNbaConditionalMarginLaw(native.receipt as NbaConditionalMarginReceipt);
+  if ('meanWinnerCoherent'in law&&!law.meanWinnerCoherent) return false;
   return decoded.every(({row,snapshot}) => {
     const dto = snapshot?.nba_game_dto_at_capture;
     if (!snapshot || !dto || !same(nativeReceipt(snapshot),native) ||
-        !same(dto.grounding_audit?.conditional_margin_calibration,native) || !assertNbaConditionalMarginMember(dto) ||
+        !same(ensemble?dto.grounding_audit?.native_margin_ensemble:dto.grounding_audit?.conditional_margin_calibration,native) || !assertNbaConditionalMarginMember(dto) ||
         Math.abs(dto.projection.home_score-snapshot.predicted_home_score!) > 1e-9 ||
         Math.abs(dto.projection.away_score-snapshot.predicted_away_score!) > 1e-9 ||
         Math.abs(dto.projection.total-snapshot.predicted_total!) > 1e-9 ||
@@ -71,7 +87,7 @@ function nativePicksCoherent(decoded: {row:NbaLockRow;snapshot:NbaLockSnapshot|n
     if (market !== "ml" && market !== "spread" && market !== "total") return false;
     const contract = dto.intelligence[market];
     if (row.pick !== contract.pick_side || row.line_value !== (market === "ml" ? null : contract.consensus_line)) return false;
-    if (market === "total") return row.pick === (row.line_value === null || snapshot.predicted_total! >= row.line_value ? "over" : "under");
+    if (market === "total") return hasNativeTotal(snapshot)||row.pick === (row.line_value === null || snapshot.predicted_total! >= row.line_value ? "over" : "under");
     if (row.pick !== "home" && row.pick !== "away") return false;
     if (market === "spread" && !finite(row.line_value)) return false;
     const home = law.survival(market === "ml" ? 0 : row.pick === "home" ? -row.line_value! : row.line_value!);
@@ -129,6 +145,7 @@ export function assessNbaLockCoherence(opts: {
       errors.push(`game_id=${gameId}: NBA score/release tuple is incoherent`);
       continue;
     }
+    if(decoded.some(({snapshot})=>hasNativeTotal(snapshot))){let coherent=false;try{coherent=nativeTotalsCoherent(decoded);}catch{/* Typed source failure remains blocked. */}if(!coherent){blockedGameIds.push(gameId);errors.push(`game_id=${gameId}: NBA native Total contract/receipt is incoherent`);continue;}}
     if (decoded.some(({snapshot}) => hasNativeMargin(snapshot))) {
       let coherent = false;
       try { coherent = nativePicksCoherent(decoded); } catch { /* Invalid original native evidence stays blocked. */ }
@@ -154,7 +171,7 @@ export function assessNbaLockCoherence(opts: {
           : Number.NEGATIVE_INFINITY;
     const spreadCoherent = spreadEdge === null || spreadEdge >= 0;
     const picksCoherent = ml.pick === mlExpected &&
-      total.pick === totalExpected &&
+      (hasNativeTotal(first)||total.pick === totalExpected) &&
       spreadCoherent;
     if (!picksCoherent) {
       blockedGameIds.push(gameId);

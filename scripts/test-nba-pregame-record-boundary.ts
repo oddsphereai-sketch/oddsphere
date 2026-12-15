@@ -1,3 +1,4 @@
+import { NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE } from "../lib/automodel/nba/nbaNativeMarginState";
 import { assertNbaPaceOvertimeTotalMember } from "../lib/services/nba/nbaPaceOvertimeTotalMember";
 import { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure } from "../lib/services/nba/nbaPredictionRecordAuthoring";
 import assert from "node:assert/strict";
@@ -74,6 +75,7 @@ async function scenario(options: {
   };
   const member = { external_id: 123, markets: Object.fromEntries(["moneyline", "first_inning", "total"].map(market => [market, { publicSplits: [], oddsTrail: [], lineTrail: [] }])) };
   const imports: Record<string, unknown> = {
+    "../../automodel/nba/nbaNativeMarginState": { NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE },
     "./nbaPredictionRecordAuthoring": { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure },
     "./nbaPaceOvertimeTotalMember":{assertNbaPaceOvertimeTotalMember},"./nbaPriceAwareTotalMember": { assertNbaPriceAwareTotalMember },
     "./nbaConditionalMarginMember": { assertNbaConditionalMarginMember },

@@ -1,4 +1,7 @@
 import {createNbaConditionalMarginLaw,type NbaConditionalMarginReceipt} from './nbaConditionalMargin';
+import { nbaNormalCdf as normalCdf, nbaErf as erf } from './nbaNormalProbability';
+import { createNbaCompleteNativeMarginLaw, type NbaCompleteNativeMarginReceipt } from './nbaCompleteNativeMargin';
+import {createNbaNativeTotalLaw,type NbaNativeTotalReceipt}from'./nbaNativeTotal';
 /**
  * Phase 7C — NBA v1 distribution layer.
  *
@@ -21,27 +24,6 @@ import {createNbaConditionalMarginLaw,type NbaConditionalMarginReceipt} from './
 // Pure, no external dependency.
 // ─────────────────────────────────────────────────────────────
 
-function erf(x: number): number {
-  // A&S 7.1.26 — max error ~1.5e-7. Sufficient for probability layer.
-  const sign = x < 0 ? -1 : 1;
-  const ax = Math.abs(x);
-  const a1 = 0.254829592;
-  const a2 = -0.284496736;
-  const a3 = 1.421413741;
-  const a4 = -1.453152027;
-  const a5 = 1.061405429;
-  const p = 0.3275911;
-  const t = 1.0 / (1.0 + p * ax);
-  const y =
-    1.0 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-ax * ax);
-  return sign * y;
-}
-
-function normalCdf(z: number): number {
-  if (z === 0) return .5; // Exact symmetry: the approximation must not invent a tie-breaking side.
-  return 0.5 * (1 + erf(z / Math.SQRT2));
-}
-
 function clamp01(p: number): number {
   if (Number.isNaN(p)) return 0.5;
   if (p < 0) return 0;
@@ -55,6 +37,8 @@ function clamp01(p: number): number {
 
 export type NbaMarketProbabilities = {
   conditional_margin_used?:NbaConditionalMarginReceipt;
+  native_margin_used?:NbaCompleteNativeMarginReceipt;
+  native_total_used?:NbaNativeTotalReceipt;
   /** P(home wins) — derived from projected home margin and margin SD. */
   ml_home_win_prob: number;
   /** P(away wins) = 1 - ml_home_win_prob. */
@@ -74,7 +58,7 @@ export type NbaMarketProbabilities = {
   total_sd_used: number;
   /** Full margin-distribution state required for exact-line recomputation. */
   margin_distribution_used: {
-    family: "normal_residual" | "two_component_normal_mixture" | "winner_conditioned_normal_mixture";
+    family: "normal_residual" | "two_component_normal_mixture" | "winner_conditioned_normal_mixture" | "complete_native_model_mixture";
     core_sigma_multiplier: number;
     tail_weight: number;
     tail_sigma_multiplier: number;
@@ -83,6 +67,8 @@ export type NbaMarketProbabilities = {
 
 export type NbaDistributionInput = {
   conditional_margin?:NbaConditionalMarginReceipt;
+  native_margin?:NbaCompleteNativeMarginReceipt;
+  native_total?:NbaNativeTotalReceipt;
   /** Projected home_score - away_score from the model. */
   projected_home_margin: number;
   /** Projected home_score + away_score from the model. */
@@ -150,9 +136,12 @@ export function computeNbaMarketProbabilities(
     (input.sd_inflations?.injury_unknown ?? 0) +
     (input.sd_inflations?.limited_books ?? 0);
   const marginSd = input.margin_sd_base + inflation;
-  const totalSd = input.total_sd_base + inflation;
-  const native=input.conditional_margin?createNbaConditionalMarginLaw(input.conditional_margin):null;
-  if(native&&(!native.meanWinnerCoherent||Math.abs(native.mean-input.projected_home_margin)>1e-9))throw Error('NBA conditional native projection differs from its complete law');
+  const nativeTotal=input.native_total?createNbaNativeTotalLaw(input.native_total):null;
+  if(nativeTotal&&(Math.abs(nativeTotal.mean-input.projected_total)>1e-9||inflation!==0))throw Error('NBA native Total projection or uncertainty owner differs');
+  const totalSd = nativeTotal?Math.sqrt(nativeTotal.variance):input.total_sd_base + inflation;
+  if(input.native_margin&&input.conditional_margin)throw Error('NBA Margin has two competing native owners');
+  const native=input.native_margin?createNbaCompleteNativeMarginLaw(input.native_margin):input.conditional_margin?createNbaConditionalMarginLaw(input.conditional_margin):null;
+  if(native&&(Math.abs(native.mean-input.projected_home_margin)>1e-9||('meanWinnerCoherent'in native&&!native.meanWinnerCoherent)))throw Error('NBA conditional native projection differs from its complete law');
 
   // ML: P(home margin > 0) = 1 - F_margin(0 - projected).
   const mlHome = native?.survival(0) ?? clamp01(
@@ -185,7 +174,7 @@ export function computeNbaMarketProbabilities(
   let totalOver: number | null = null;
   let totalUnder: number | null = null;
   if (input.market_total !== null) {
-    totalOver = clamp01(
+    totalOver = nativeTotal?.survival(input.market_total)??clamp01(
       1 - normalCdf((input.market_total - input.projected_total) / totalSd),
     );
     totalUnder = clamp01(1 - totalOver);
@@ -193,6 +182,8 @@ export function computeNbaMarketProbabilities(
 
   return {
     ...(input.conditional_margin?{conditional_margin_used:{...input.conditional_margin}}:{}),
+    ...(input.native_margin?{native_margin_used:(native as ReturnType<typeof createNbaCompleteNativeMarginLaw>).receipt}:{}),
+    ...(nativeTotal?{native_total_used:nativeTotal.receipt}:{}),
     ml_home_win_prob: mlHome,
     ml_away_win_prob: mlAway,
     spread_home_cover_prob: spreadHomeCover,
@@ -201,7 +192,7 @@ export function computeNbaMarketProbabilities(
     total_under_prob: totalUnder,
     margin_sd_used: marginSd,
     total_sd_used: totalSd,
-    margin_distribution_used: input.conditional_margin?{family:"winner_conditioned_normal_mixture",core_sigma_multiplier:input.conditional_margin.coreSigmaMultiplier,tail_sigma_multiplier:input.conditional_margin.tailSigmaMultiplier,tail_weight:input.conditional_margin.tailWeight}:input.margin_residual_mixture === undefined
+    margin_distribution_used: input.native_margin?{family:"complete_native_model_mixture",core_sigma_multiplier:.85,tail_sigma_multiplier:2.5,tail_weight:.15}:input.conditional_margin?{family:"winner_conditioned_normal_mixture",core_sigma_multiplier:input.conditional_margin.coreSigmaMultiplier,tail_sigma_multiplier:input.conditional_margin.tailSigmaMultiplier,tail_weight:input.conditional_margin.tailWeight}:input.margin_residual_mixture === undefined
       ? {
           family: "normal_residual",
           core_sigma_multiplier: 1,

@@ -6,3 +6,8 @@ export function nbaConditionalMarginRetainsOtherContracts(parent:Contracts,propo
  return JSON.stringify(canonical(parent.intelligence.ml))===JSON.stringify(canonical(proposed.intelligence.ml))&&
   JSON.stringify(canonical(parent.intelligence.total))===JSON.stringify(canonical(proposed.intelligence.total));
 }
+/** The new complete winner+Margin law may improve either market. Total retains
+ * its exact existing source, contract, probability, price and grade. */
+export function nbaNativeMarginRetainsTotalContract(parent:Contracts,proposed:Contracts){
+ return JSON.stringify(canonical(parent.intelligence.total))===JSON.stringify(canonical(proposed.intelligence.total));
+}
