@@ -1,4 +1,5 @@
 import {cbbProviderFixtureIdentity} from "./providerInstitutionIdentity";
+import {cbbReviewedSourceQuoteConflict} from './reviewedSourceOwnership';
 import { cbbSplitTeamMatches,cbbSplitOrientation } from "./exactSplitIdentity";
 import { cbbImpliedProbability } from "./marketEvidence";
 import type { CbbGame, CbbMarket, CbbQuote } from "./types";
@@ -32,6 +33,10 @@ export function normalizeCbbOwlsCurrent(game: CbbGame, response: RawOwlsOddsResp
       for (const m of book.markets ?? []) {
         const kind = market(m.key ?? ""); if (!kind) continue;
         const update = (m as typeof m & { last_update?: string }).last_update ?? book.last_update ?? "";
+        if(game.home_team.id===332&&game.visitor_team.id===140&&cbbReviewedSourceQuoteConflict(game.id,game.date,
+          {gameId:game.id,sportsbook:key,market:kind,provider:'owls'})){
+          rejected.push({reason:'reviewed_native_team_ownership_conflict',book:key,market:kind,sourceAt:update});continue;
+        }
         const observed = Date.parse(update), receipt = Date.parse(fetchedAt), cutoff = Date.parse(asOf);
         if (![observed, receipt, cutoff].every(Number.isFinite) || observed > receipt || receipt > cutoff || observed >= Date.parse(game.date) || cutoff - observed > 3600000) {
           rejected.push({ reason: "invalid_future_or_stale_time", book: key }); continue;

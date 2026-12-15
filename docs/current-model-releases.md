@@ -1,3 +1,19 @@
+## December15 CBB reviewed source ownership R15
+
+Model `cbb_contextual_outcome_2026_12_15_r15_reviewed_source_ownership` and pipeline
+`cbb_member_pipeline_2026_12_15_r69_reviewed_source_ownership` quarantine the exact
+UCSD–St. Thomas10884753 December16 01:00Z Owls Vegas-origin Circa/Stations/
+SouthPoint/Wynn Moneyline and Spread source conflict. The independent and other
+named-source prices are retained; no price is swapped or invented. Qualify NEW
+current, retained, baseline and compact-path prices together. Keep Total source
+contracts and split compositions. R14 numerical work, R10 calibration/native
+Total, native Margin, decisionR18, gradeR17, request budgets/cadence and the sole
+`prediction_pipeline:cbb` writer remain authoritative. Original R14 release/hash,
+all raw receipts, locked writer immutability and exact stored readers remain
+literal. See [source audit](model-audits/2026-12-15-cbb-ucsd-source-conflict.md).
+Release requires full same-input board/source accounting, paired healthy-offer
+promotion proof, focused/full gates and protected/live adoption verification.
+
 ## December15 NBA parent-receipt feedback R48
 
 Prospective model/record `nba_professional_unified_2026_12_15_r48_parent_receipt_feedback`,
