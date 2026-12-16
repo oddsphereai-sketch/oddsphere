@@ -2553,6 +2553,14 @@ function CoreDecisionSnapshot({ game, market, marketKey }: { game: DailyEdgeGame
   const marketNumber = marketKey === "moneyline"
     ? formatAmerican(currentDisplayedPrice(market))
     : market.line === null ? "—" : formatNumber(market.line);
+  if (!game.footballProjection) {
+    return <div className="mt-2 grid grid-cols-2 gap-2">
+      <ProofCell label="Projected score" value={`${game.awayTeam} ${formatNumber(game.projected.away)} · ${game.homeTeam} ${formatNumber(game.projected.home)}`} note="Away · home" tone="violet" />
+      <ProofCell label="Projected total" value={expectedTotal.toFixed(1)} note="Combined points" tone="violet" />
+      <ProofCell label="Projected margin" value={expectedLeader === "Even" ? "Even" : `${expectedLeader} by ${expectedMargin.toFixed(1)}`} note="Score difference" tone="gray" />
+      <ProofCell label={marketKey === "moneyline" ? "Current price" : "Market line"} value={marketNumber} note={marketKey === "moneyline" && market.currentPriceSportsbook ? formatSportsbook(market.currentPriceSportsbook) : market.marketSource ?? "Source unavailable"} tone="gray" />
+    </div>;
+  }
   return <div className="mt-2 grid grid-cols-2 gap-2"><ProofCell label="Expected score" value={`${game.awayTeam} ${expectedAway.toFixed(1)} · ${game.homeTeam} ${expectedHome.toFixed(1)}`} note="Primary prediction · joint PMF means" tone="violet" /><ProofCell label="Representative final" value={`${game.awayTeam} ${formatNumber(game.projected.away)} · ${game.homeTeam} ${formatNumber(game.projected.home)}`} note="Reachable secondary outcome · same PMF" tone="violet" /><ProofCell label="Expected margin" value={expectedLeader === "Even" ? "Even" : `${expectedLeader} by ${expectedMargin.toFixed(1)}`} note={`Expected total ${expectedTotal.toFixed(1)} · same PMF`} tone="gray" /><ProofCell label={marketKey === "moneyline" ? "Current price" : "Market line"} value={marketNumber} note={marketKey === "moneyline" && market.currentPriceSportsbook ? formatSportsbook(market.currentPriceSportsbook) : market.marketSource ?? "Source unavailable"} tone="gray" /></div>;
 }
 
