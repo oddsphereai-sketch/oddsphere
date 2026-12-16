@@ -2,6 +2,8 @@ import type { DailyEdgeResponse, MarketEdgeDto } from "@/app/lab/lib/labTypes";
 
 function boardMarket(market: MarketEdgeDto): MarketEdgeDto {
   return { ...market, keyStats: [], oddsTrail: [], lineTrail: [], opposingOddsTrail: null,
+    observedMarketQuote:market.observedMarketQuote?{...market.observedMarketQuote,
+      quotes:market.observedMarketQuote.quotes.map(quote=>{const summary={...quote};delete summary.history;return summary;})}:undefined,
     publicSplits: [], sportsbookSplits: null, marketReadV2: null, marketInterpretation: null };
 }
 

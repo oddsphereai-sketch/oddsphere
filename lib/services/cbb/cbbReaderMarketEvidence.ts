@@ -2,7 +2,7 @@ import type { DailyEdgeGameDto, DailyEdgeResponse, MarketEdgeDto, OddsTrailStopD
 import type { BookDisplayEntry, BookDisplayFeed } from "@/lib/providers/owls/owlsBookDisplayHistory";
 import type { DraftKingsNetworkSplitFeed } from "@/lib/providers/draftkings/draftKingsNetworkSplits";
 
-export const CBB_READER_EVIDENCE_RELEASE="cbb_reader_evidence_2026_11_03_r11_predecision_availability" as const;
+export const CBB_READER_EVIDENCE_RELEASE="cbb_reader_evidence_2026_12_16_r12_forecast_only_tracking" as const;
 type SplitRow={canonical_event_id:string;market_type:string;selection_key:string;bets_pct:number|null;money_pct:number|null;
   provider:string;source_book:string;source_type:string;source_observed_at:string|null;fetched_at:string;inserted_at?:string};
 export type CbbCapturedPublicSplitRow=SplitRow;
@@ -20,6 +20,32 @@ const label=(game:DailyEdgeGameDto,side:string)=>side==="home"?game.homeTeam:sid
 const matchingHistory=(feed:BookDisplayFeed|null,game:DailyEdgeGameDto,kind:string,side:string,book:string|null|undefined):BookDisplayEntry|null=>
   feed?.rows.find(row=>row.event===game.external_id&&Date.parse(row.start)===Date.parse(game.gameStartAt??"")&&
     row.away===game.awayTeam&&row.home===game.homeTeam&&row.kind===kind&&row.side===side&&row.book===book)??null;
+
+/** Source-only history for both outcomes. A missing wager never invents a
+ * selected side, grade price or opening. Existing locked DTOs bypass this. */
+function observedQuoteHistory(feed:BookDisplayFeed|null,game:DailyEdgeGameDto,kind:string,market:MarketEdgeDto,now:number){
+  const observed=market.observedMarketQuote,at=Date.parse(observed?.observedAt??"");
+  if(market.pick||!observed||observed.quotes.length!==2||!Number.isFinite(at)||at>now||now-at>3600_000)return observed;
+  const sides=kind==="total"?["over","under"]:["home","away"],labels=sides.map(side=>label(game,side).trim().toUpperCase());
+  const [first,second]=observed.quotes;
+  const validPair=(a:{american:number;line:number|null},b:typeof a)=>{
+    const implied=(p:number)=>p>0?100/(100+p):-p/(100-p);
+    const hold=implied(a.american)+implied(b.american);
+    return [a.american,b.american].every(p=>Number.isFinite(p)&&Math.abs(p)>=100)&&hold>=.98&&hold<=1.3&&
+      (kind==="moneyline"?a.line===null&&b.line===null:a.line!==null&&b.line!==null&&Number.isInteger(a.line*2)&&
+        (kind==="spread"?a.line===-b.line:a.line===b.line&&a.line>0));
+  };
+  if(observed.quotes.some((q,i)=>q.label.trim().toUpperCase()!==labels[i])||!validPair(first,second))return undefined;
+  const entries=sides.map(side=>matchingHistory(feed,game,kind,side,observed.sportsbook));
+  const trails=entries.map(entry=>entry&&!entry.ambiguousHistory?stops(entry,at).filter(stop=>
+    !(entry.ambiguousTimes??[]).includes(Date.parse(stop.observedAt??""))&&
+    !(entry.ambiguousOpening&&stop.source==="provider_opening")):[]);
+  const paired=trails.map((trail,i)=>trail.filter(stop=>trails[1-i].some(other=>
+    stop.observedAt===other.observedAt&&validPair(stop,other))));
+  return {...observed,quotes:observed.quotes.map((q,i)=>({...q,history:mergeTrail(paired[i],[{
+    american:q.american,line:q.line,observedAt:observed.observedAt,sportsbook:observed.sportsbook,source:"current_line",label:"current",
+  }])}))};
+}
 function stops(entry:BookDisplayEntry,cutoff:number):OddsTrailStopDto[]{
   const opening=entry.opening&&entry.opening[0]<=cutoff?entry.opening:null;
   const points=[...(opening?[opening]:[]),...entry.quotes.filter(row=>row[0]<=cutoff)]
@@ -242,6 +268,7 @@ export function mergeCbbReaderEvidence(board:DailyEdgeResponse,feed:BookDisplayF
     const markets={...game.markets};
     for(const [key,kind] of marketEntries){
       const market={...markets[key]},side=sideOf(game,kind,market);
+      if(!side&&market.observedMarketQuote)market.observedMarketQuote=observedQuoteHistory(feed,game,kind,market,now);
       const pair=cbbQualifiedPublicSplitPair(splitRows,game.external_id,kind,now);
       const named=namedSplitPair(splitRows,game.external_id,kind,now);
       if(named){

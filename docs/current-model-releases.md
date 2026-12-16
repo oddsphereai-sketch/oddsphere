@@ -1,3 +1,20 @@
+## December16 CBB forecast-only source tracking
+
+Reader evidence `cbb_reader_evidence_2026_12_16_r12_forecast_only_tracking`
+adds same-book paired observation history to `observedMarketQuote` on new,
+unlocked forecast-only DTOs. The existing odds movement rows display both named
+outcomes without a selected wager. Recorded observations remain first observed
+unless the actual provider opening exists. Wrong fixture/book, unpaired,
+ambiguous, stale and future evidence cannot supply a history. Unopened board
+cards omit these histories; the selected detail reader retains the full tape.
+
+CBB modelR15/pipelineR69, calibration/decisions/grades, statistical inputs,
+source budgets, collection cadence, leases and all existing locked payloads
+remain literal. The December16 44-game/132-market replay has zero promotions or
+demotions and identical decision tuples. West Florida–Alabama State retains its
+forecast-only policy while its real Moneyline/Spread/Total prices and history
+become visible. See [the source/display audit](model-audits/2026-12-16-cbb-forecast-only-tracking.md).
+
 ## December16 full-UTC pregame lock coverage
 
 Operational schedule release `pregame_sweep_coverage_2026_12_16_r1_all_utc`
