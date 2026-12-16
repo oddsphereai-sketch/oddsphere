@@ -1,3 +1,29 @@
+## December16 full-UTC pregame lock coverage
+
+Operational schedule release `pregame_sweep_coverage_2026_12_16_r1_all_utc`
+replaces two disjoint UTC cron windows with one minute-cadence lock-only entry.
+The prior schedule ended at02:59UTC; Denver–Portland's December16 04:00UTC tip
+needed its T60 sweep at03:00UTC but was locked by tracking refresh at03:33UTC.
+Original stored predictions and locks remain unchanged; no retrospective repair.
+
+Added03–13UTC hours first perform one bounded nearby-fixture read. An empty
+window makes no provider/model calls, lease acquisitions or database writes.
+An uncertain/incomplete read falls through to the authoritative sweep. A fixture
+across Eastern midnight runs on its own slate date; sequential dates retain
+separate sport-scoped `prediction_pipeline` leases and one shared soft deadline.
+Only the internal second date bypasses the completed-run minimum interval;
+independent invocations retain the existing cadence and overlap protection.
+
+All numerical models, calibration, grade/price/stake rules, provider budgets,
+lock writers and exact locked reader precedence remain authoritative. NBA stays
+R50; NHL/MLB/WNBA identifiers remain unchanged. No formula-driven promotions or
+demotions, quotas, extra prediction writer, shadow DB or member copy. Future
+records use the existing intended T60 policy; timing can change future inputs.
+Require all-minute/midnight/probe/auth/failure/deadline route tests, literal lock
+writer/reader tests, model/type/lint/build, fresh-base integration and protected
+PR checks, then actual deployed schedule/release and ordinary sweep verification.
+See [the audit](model-audits/2026-12-16-pregame-full-utc-coverage.md).
+
 ## December15 CBB reviewed source ownership R15
 
 Model `cbb_contextual_outcome_2026_12_15_r15_reviewed_source_ownership` and pipeline

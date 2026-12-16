@@ -35,11 +35,7 @@
     },
     {
       "path": "/api/cron/pregame-sweep?lockOnly=true",
-      "schedule": "* 14-23 * * *"
-    },
-    {
-      "path": "/api/cron/pregame-sweep?lockOnly=true",
-      "schedule": "* 0-2 * * *"
+      "schedule": "* * * * *"
     },
     {
       "path": "/api/cron/public-splits-observations-refresh",
