@@ -22,7 +22,7 @@ export function cbbMeasuredEntrantAdmission(args:{game:CbbGame;forecast:CbbForec
     [row.homeFactors,row.awayFactors].some(factors=>!factors||keys.some(key=>!Number.isFinite(factors[key])||factors[key]<0))))
     reasons.push(`observed_game_statistics_unqualified:${id}`);
   if(!rows.length||!rating||rating.games!==rows.length||!rating.factors||!rating.opponentFactors||
-    ![rating.offense,rating.defense,rating.pace,...keys.map(key=>rating.factors[key]),...keys.map(key=>rating.opponentFactors[key])].every(Number.isFinite))
+    ![rating.offense,rating.defense,rating.pace,...keys.map(key=>rating.factors![key]),...keys.map(key=>rating.opponentFactors![key])].every(Number.isFinite))
     reasons.push(`observed_team_statistics_unqualified:${id}`);
   return{teamId:id,games:rows.length};
  });
