@@ -132,6 +132,10 @@ export type PreviewHistoryPoint = {
 
 export type PreviewHistoryByTeam = Record<string, PreviewHistoryPoint[]>;
 
+function readerTeamHistory(game:DailyEdgeGameDto,history:PreviewHistoryByTeam,side:"away"|"home"):PreviewHistoryPoint[]{
+  return game.sport==="cbb"?game.cbbTeamHistory?.[side]??[]:history[game[side==="away"?"awayTeam":"homeTeam"]]??[];
+}
+
 export type PreviewPitcherFirstInningPoint = { date: string; runsAllowed: number };
 export type PreviewPitcherFirstInningSide = { name: string; points: PreviewPitcherFirstInningPoint[] } | null;
 export type PreviewPitcherFirstInningByGame = Record<string, { away: PreviewPitcherFirstInningSide; home: PreviewPitcherFirstInningSide }>;
@@ -1311,8 +1315,8 @@ function FirstInningIntelligence({ market, illustrativeSample = false }: { marke
 }
 
 function FirstInningRecentContext({ game, history, pitcherHistory, sample, pick, illustrativeSample = false }: { game: DailyEdgeGameDto; history: PreviewHistoryByTeam; pitcherHistory: { away: PreviewPitcherFirstInningSide; home: PreviewPitcherFirstInningSide } | null; sample: 5 | 10; pick: string | null; illustrativeSample?: boolean }) {
-  const awayHistory = (history[game.awayTeam] ?? []).slice(0, sample).filter((row) => row.firstInningRuns !== null);
-  const homeHistory = (history[game.homeTeam] ?? []).slice(0, sample).filter((row) => row.firstInningRuns !== null);
+  const awayHistory = readerTeamHistory(game,history,"away").slice(0, sample).filter((row) => row.firstInningRuns !== null);
+  const homeHistory = readerTeamHistory(game,history,"home").slice(0, sample).filter((row) => row.firstInningRuns !== null);
   return <section className="border-t border-white/[0.07] bg-black/10 p-4 sm:p-5 xl:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><SectionHeading tone="violet">Recent Opening-Frame Context</SectionHeading><p className="mt-2 text-[10px] text-gray-500">{illustrativeSample ? "Illustrative team and starter context for this sample matchup" : "Each team’s completed-game results paired with its probable starter"}</p></div><span className="shrink-0 rounded-full border border-white/[0.08] px-3 py-1.5 text-[9px] font-black text-gray-400">{illustrativeSample ? "Sample" : "Actual"} L{sample}</span></div><div className="mt-5 grid gap-4 lg:grid-cols-2"><FirstInningEvidenceSide team={game.awayTeam} rows={awayHistory} starter={pitcherHistory?.away ?? null} sample={sample} pick={pick} illustrativeSample={illustrativeSample} /><FirstInningEvidenceSide team={game.homeTeam} rows={homeHistory} starter={pitcherHistory?.home ?? null} sample={sample} pick={pick} illustrativeSample={illustrativeSample} /></div><p className="mt-4 text-[9px] leading-relaxed text-gray-500">{illustrativeSample ? "These illustrative result tiles show how supporting context appears in the reader. They are sample evidence, not live team history." : "Green results support the displayed NRFI/YRFI read. Team results use combined first-inning scoring. Starter results show whether that starter’s team allowed a first-inning run in games he started; they are context, not pitcher earned-run attribution."}</p></section>;
 }
 
@@ -2144,8 +2148,8 @@ function splitSectionIsStale(section: MarketSplitDisplaySection | null): boolean
 }
 
 function RelevantTrend({ game, market, marketKey, sport, history, sample, setSample, illustrativeSample = false }: { game: DailyEdgeGameDto; market: MarketEdgeDto; marketKey: MarketKey; sport: Sport; history: PreviewHistoryByTeam; sample: 5 | 10; setSample: (sample: 5 | 10) => void; illustrativeSample?: boolean }) {
-  const away = (history[game.awayTeam] ?? []).slice(0, sample).reverse();
-  const home = (history[game.homeTeam] ?? []).slice(0, sample).reverse();
+  const away = readerTeamHistory(game,history,"away").slice(0, sample).reverse();
+  const home = readerTeamHistory(game,history,"home").slice(0, sample).reverse();
   const footballSpread = marketKey === "first_inning" && (sport === "nfl" || sport === "cfb");
   const rows = mergeHistory(away, home, marketKey, sport);
   const threshold = marketKey === "total" ? market.line : footballSpread ? 0 : marketKey === "first_inning" ? 0.5 : null;
@@ -2223,8 +2227,8 @@ type HistoryComparison = {
 };
 
 function HistoryStatSummary({ game, market, marketKey, history, sample, sport, wide = false, illustrativeSample = false }: { game: DailyEdgeGameDto; market: MarketEdgeDto; marketKey: MarketKey; history: PreviewHistoryByTeam; sample: 5 | 10; sport: Sport; wide?: boolean; illustrativeSample?: boolean }) {
-  const away = (history[game.awayTeam] ?? []).slice(0, sample);
-  const home = (history[game.homeTeam] ?? []).slice(0, sample);
+  const away = readerTeamHistory(game,history,"away").slice(0, sample);
+  const home = readerTeamHistory(game,history,"home").slice(0, sample);
   if (away.length === 0 || home.length === 0) {
     const soccerCompetition = game.soccerCompetitionContext?.competition === "uefa_champions_league"
       ? "Champions League"
@@ -2660,8 +2664,8 @@ function MatchupDeepDive({ game, sport, history, sample, illustrativeSample = fa
 }
 
 function CrossMarketMatchup({ game, sport, history, sample }: { game: DailyEdgeGameDto; sport: Sport; history: PreviewHistoryByTeam; sample: 5 | 10 }) {
-  const away = (history[game.awayTeam] ?? []).slice(0, sample);
-  const home = (history[game.homeTeam] ?? []).slice(0, sample);
+  const away = readerTeamHistory(game,history,"away").slice(0, sample);
+  const home = readerTeamHistory(game,history,"home").slice(0, sample);
   if (away.length === 0 || home.length === 0) return null;
   const avg = (rows: PreviewHistoryPoint[], select: (row: PreviewHistoryPoint) => number) => rows.reduce((sum, row) => sum + select(row), 0) / rows.length;
   const nrfiRate = (rows: PreviewHistoryPoint[]) => { const known = rows.filter((row) => row.firstInningRuns !== null); return known.length === 0 ? null : (known.filter((row) => row.firstInningRuns === 0).length / known.length) * 100; };
@@ -3755,4 +3759,4 @@ function verdictSymbol(key: string): string {
 }
 
 // Export the actual member Quick Read for end-to-end fixture rendering.
-export {QuickRead,CompactOddsMovement};
+export {QuickRead,CompactOddsMovement,KeyStats};

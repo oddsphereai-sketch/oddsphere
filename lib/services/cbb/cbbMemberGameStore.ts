@@ -1,4 +1,5 @@
 import {cbbProviderStoredSchoolMatches} from "@/lib/cbb/providerInstitutionIdentity";
+import {attachCbbReaderTeamStats,type cbbReaderTeamStats} from './cbbReaderTeamStats';
 import type { supabase } from "@/lib/db/supabase";
 import type { DailyEdgeGameDto } from "@/app/lab/lib/labTypes";
 import { CbbFixtureClockError,advanceCbbProvisionalSnapshot, type CbbProvisionalBoard, type CbbProvisionalSnapshot } from "@/lib/cbb/provisionalLifecycle";
@@ -74,7 +75,7 @@ export async function readCbbMemberGames(ids:number[],db?:typeof supabase):Promi
  * This function never calls a provider or regrades a locked public record. */
 export async function writeCbbMemberGame(args:{game:CbbGame;candidate:CbbProvisionalBoard|null;
   homeLogo:string|null;awayLogo:string|null;now:string;clock?:()=>string;splitEvidence?:ReturnType<typeof cbbCurrentSplitEvidence>|null;
-  marketQuotes?:CbbQuote[];bookHistory?:BookDisplayFeed|null;capturedNamedSections?:CbbPreparedNamedSplitSections;capturedPublicSections?:CbbPreparedPublicSplitSections},db?:typeof supabase):Promise<{record:CbbStoredMemberGame;written:boolean}>{
+  marketQuotes?:CbbQuote[];bookHistory?:BookDisplayFeed|null;teamStats?:ReturnType<typeof cbbReaderTeamStats>;capturedNamedSections?:CbbPreparedNamedSplitSections;capturedPublicSections?:CbbPreparedPublicSplitSections},db?:typeof supabase):Promise<{record:CbbStoredMemberGame;written:boolean}>{
   const client=db??(await import("@/lib/db/supabase")).supabase;
   const original=await readCbbMemberGame(args.game.id,client);
   let existing=original;
@@ -105,7 +106,7 @@ export async function writeCbbMemberGame(args:{game:CbbGame;candidate:CbbProvisi
   // must not rebuild the DTO with empty split/quote arguments at the cutoff.
   const candidate=freezing?structuredClone(existing!.memberGame):adaptCbbProvisionalGame({game:args.game,snapshot:next,
     homeLogo:args.homeLogo,awayLogo:args.awayLogo,now:args.now,splitEvidence:args.splitEvidence,marketQuotes:args.marketQuotes});
-  const memberGame=freezing?candidate:mergeCbbReaderEvidence({sport:"cbb",games:[candidate]} as Parameters<typeof mergeCbbReaderEvidence>[0],history,[],evidenceAt).games[0];
+  const memberGame=freezing?candidate:attachCbbReaderTeamStats(mergeCbbReaderEvidence({sport:"cbb",games:[candidate]} as Parameters<typeof mergeCbbReaderEvidence>[0],history,[],evidenceAt).games[0],args.teamStats??null);
   if(!freezing){
     for(const key of ["moneyline","first_inning","total"] as const){
       const market=memberGame.markets[key],section=args.capturedNamedSections?.[key]??retained?.memberGame.markets[key].sportsbookSplits;

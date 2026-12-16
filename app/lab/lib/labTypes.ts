@@ -870,6 +870,12 @@ export type DailyEdgeGameDto = {
   homeTeamDisplayName?: string | null;
   /** CBB-only verified institutional name for exact prediction-market joins. */
   cbbHomeCollege?: string | null;
+  /** Exact numeric-school final-game context; never keyed by abbreviation. */
+  cbbTeamHistory?: {
+    release:string;sourceUpdatedAt:string;homeTeamId:number;awayTeamId:number;
+    home:Array<{date:string;opponent:string;runsFor:number;runsAgainst:number;totalRuns:number;firstInningRuns:null;won:boolean}>;
+    away:Array<{date:string;opponent:string;runsFor:number;runsAgainst:number;totalRuns:number;firstInningRuns:null;won:boolean}>;
+  };
   /** CDN URL for the home team logo. Null when unavailable — UI falls back to abbreviation alone. */
   homeTeamLogo: string | null;
   /** Sport-owned presentation color. Does not affect any prediction or grade. */

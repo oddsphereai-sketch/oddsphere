@@ -1,3 +1,5 @@
+import {cbbReaderTeamStats} from './cbbReaderTeamStats';
+import {cbbMeasuredEntrantAdmission} from '../../cbb/measuredEntrantAdmission';
 import {cbbProviderStoredSchoolMatches} from "@/lib/cbb/providerInstitutionIdentity";
 import {fetchCbbTheOddsApiCurrent,type CbbTheOddsApiReceipt} from "./cbbTheOddsApiCurrent";
 import {mergeCbbCurrentSourceQuotes} from "@/lib/cbb/currentSourceQuotes";
@@ -45,7 +47,7 @@ import type {CbbProvisionalBoard} from "@/lib/cbb/provisionalLifecycle";
 import {canRebuildCbbUnlockedOrientation} from "./cbbUnlockedOrientation";
 import {CBB_REFRESH_PROGRESS_RELEASE,CBB_EVALUATION_BUDGET_MS,orderCbbRefreshWork} from "./cbbRefreshProgress";
 
-export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_15_r69_reviewed_source_ownership" as const;
+export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_16_r70_measured_d1_entrant" as const;
 /** Book/contract choice only. No prior projection, probability or grade runs. */
 export function selectCbbContextualPipelineTargets(quotes:CbbQuote[]):CbbQuote[]{
   const boardBook=chooseCbbSupportedTargetBook(quotes);
@@ -65,7 +67,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   theOddsApiReader?:typeof fetchCbbTheOddsApiCurrent;
   loadContextualRuntime?:()=>Promise<Pick<CbbContextualOutcomeRuntime,"evaluate">>;
   runtimeClock?:()=>number;evaluationBudgetMs?:number;
-  trainingGames:CbbTrainingGame[];crossTrainingGames?:CrossDivisionGame[];nowClock?:()=>string;db?:typeof supabase;provider?:CbbBallDontLieClient;owls?:OwlsInsightClient;
+  trainingGames:CbbTrainingGame[];trainingUpdatedAt?:string;crossTrainingGames?:CrossDivisionGame[];nowClock?:()=>string;db?:typeof supabase;provider?:CbbBallDontLieClient;owls?:OwlsInsightClient;
   fetcher?:typeof fetch;loadSchedule?:typeof loadCbbRollingSchedule;canonicalHistoryReader?:typeof readCbbCanonicalReaderHistory;
   fallbackOdds?:CbbOdds[];saveSnapshot?:typeof upsertLabResponseSnapshot;syncFixtures?:(games:CbbGame[])=>Promise<unknown>}){
   const runtimeClock=args.runtimeClock??Date.now,started=runtimeClock(),evaluationBudgetMs=args.evaluationBudgetMs??CBB_EVALUATION_BUDGET_MS;
@@ -245,7 +247,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     priceRows:priceById.get(game.id),splitRows:splitById.get(game.id),consumerPriceContext:true})]));
   const legacyGames=forecastGames.filter(game=>!expandedFixture(game));
   const forecasts:Array<ReturnType<typeof forecastCbbCurrentBatch>[number]&{
-    coverage?:ReturnType<typeof forecastCbbFullDivisionOneBatch>[number]["coverage"]}>=forecastCbbCurrentBatch(legacyGames.map(game=>{
+    state?:ReturnType<typeof forecastCbbFullDivisionOneBatch>[number]["state"];coverage?:ReturnType<typeof forecastCbbFullDivisionOneBatch>[number]["coverage"]}>=forecastCbbCurrentBatch(legacyGames.map(game=>{
     const evidence=dayEvents.get(computeSlateDate("cbb",game.date));
     const venue=evidence?matchCbbVenue(game,evidence.events,evidence.fetchedAt):null;
     return {id:game.id,date:game.date,season:game.season,homeId:game.home_team.id,
@@ -274,7 +276,8 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     prior.get(row.game.id)?.snapshot.board.rows.some(market=>market.price!==null)).map(row=>row.game.id);
   if(preservedQuoteOutages.length)providerWarnings.push(`CBB source outage preserved prior priced forecasts (${preservedQuoteOutages.join(",")})`);
   const completeForecasts=forecasts.filter(row=>row.forecast.inputStatus==="complete"&&!preservedQuoteOutages.includes(row.game.id));
-  const contextualRows=completeForecasts.filter(row=>row.coverage?.kind!=="cross_division"&&row.coverage?.kind!=="d1_newcomer");
+  const forecastOnly=(row:typeof completeForecasts[number])=>row.coverage?.kind==="cross_division"||row.coverage?.kind==="d1_newcomer"&&(!row.state||!cbbMeasuredEntrantAdmission({game:candidateGames.find(game=>game.id===row.game.id)!,forecast:row.forecast,state:row.state,history:args.trainingGames}).eligible);
+  const contextualRows=completeForecasts.filter(row=>!forecastOnly(row));
   // One checked private artifact per eligible batch, never a per-game provider
   // or database request. Load/evaluation failure precedes every member write.
   const contextualRuntime=contextualRows.length&&runtimeClock()-started<evaluationBudgetMs?await(args.loadContextualRuntime??loadCbbContextualOutcomeRuntime)():null;
@@ -288,7 +291,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     // These original score domains remain forecast-only. Empty targets avoid
     // even discarded old price/probability/grade calculations; raw observations
     // still reach the existing member evidence publication below.
-    if(row.coverage?.kind==="cross_division"||row.coverage?.kind==="d1_newcomer"){
+    if(forecastOnly(row)){
       contextualInputCounts.noWagerDomain++;
       boardCandidates.set(row.game.id,buildCbbGameForecastBoard(row.forecast,row.coverage,[]));continue;
     }
@@ -410,7 +413,8 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     }
     let result;
     try{result=await writeCbbMemberGame({game,candidate,homeLogo:identity.homeTeamLogo,
-      awayLogo:identity.awayTeamLogo,now:writeNow,clock:nowClock,splitEvidence,marketQuotes:namedById.get(game.id)?.quotes??[],bookHistory,
+      awayLogo:identity.awayTeamLogo,now:writeNow,clock:nowClock,splitEvidence,
+      teamStats:args.trainingUpdatedAt?cbbReaderTeamStats({game,history:args.trainingGames,sourceUpdatedAt:args.trainingUpdatedAt,asOf:writeNow}):null,marketQuotes:namedById.get(game.id)?.quotes??[],bookHistory,
       capturedNamedSections:preparedSections.get(game.id),capturedPublicSections:preparedPublic.get(game.id)},db);
     }catch(error){
       if(!(error instanceof CbbFixtureClockError)||!previous)throw error;

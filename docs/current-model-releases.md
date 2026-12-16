@@ -1,3 +1,28 @@
+## December16 CBB measured D1 entrant admission R16
+
+Current contextual model is `cbb_contextual_outcome_2026_12_16_r16_measured_d1_entrant`;
+pipeline is `cbb_member_pipeline_2026_12_16_r70_measured_d1_entrant` and admission
+is `cbb_measured_entrant_admission_2026_12_16_r1_observed_d1_inputs`.
+Reader stats are `cbb_reader_team_stats_2026_12_16_r1_exact_id_finals`.
+
+An entrant with exact D1 identity, observed pre-decision fitted statistics for
+both teams, complete forecasts and finite original uncertainty now uses the
+same full contextual price/market/grade law as other supported D1 games. This
+supersedes the blanket newcomer no-wager policy for qualified measured entrants.
+Missing or inconsistent actual inputs remain refused; there is no new sample
+quota, numerical bonus, price exception, refit or forced actionable count.
+Cross-division forecasts remain outside the wager domain. Numerical components,
+calibration, native price/risk rules and the R15 source-ownership filter remain exact.
+
+The existing paid current-season receipt supplies at most ten exact-ID final
+games per side to the member stats/history display. Abbreviations never join
+schools. No new provider request or writer is introduced; the same leased
+pipeline freezes the prior complete DTO at T60. R15 and earlier hashes, locked
+payloads and stored reader precedence remain literal. Original R15 object is
+`c9351f121b7e1d1c73779309f2a13adfb761f9ec5254143012188cc15ae6024e`.
+
+See [scope and validation](model-audits/2026-12-16-cbb-measured-entrant-predeclaration.md).
+
 ## December16 CBB forecast-only source tracking
 
 Reader evidence `cbb_reader_evidence_2026_12_16_r12_forecast_only_tracking`

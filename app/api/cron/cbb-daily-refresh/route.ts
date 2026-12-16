@@ -68,7 +68,7 @@ export async function GET(request: Request): Promise<Response> {
     const training = await refreshCbbCurrentTraining({season,anchorDate:today,apiKey,now:now.toISOString()});
     trace("training_complete");
     const board = await refreshCbbMemberBoard({anchorDate:today,season,bdlKey:apiKey,owlsKey,theOddsApiKey:process.env.THE_ODDS_API_KEY?.trim(),
-      trainingGames:training.receipt.games,crossTrainingGames:training.receipt.crossDivisionGames,syncFixtures:async games=>{
+      trainingGames:training.receipt.games,trainingUpdatedAt:training.receipt.updatedAt,crossTrainingGames:training.receipt.crossDivisionGames,syncFixtures:async games=>{
         // Reuse this leased writer's captured fixtures: no second provider poll.
         // The canonical seeder preserves both member and tracking locks.
         for(const slateDate of [...new Set(games.map(game=>computeSlateDate("cbb",game.date)))]){
