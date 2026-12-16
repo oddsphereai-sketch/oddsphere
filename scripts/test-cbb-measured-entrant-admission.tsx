@@ -40,7 +40,7 @@ const enriched=attachCbbReaderTeamStats(dto,evidence);
 for(const key of ['moneyline','first_inning','total'] as const){const a={...enriched.markets[key],keyStats:[]},b={...dto.markets[key],keyStats:[]};assert.deepEqual(a,b,'Factual stats cannot create a pick, grade or price');}
 assert.equal(JSON.stringify(dto),before);assert.deepEqual(enriched.projected,dto.projected);
 const html=renderToStaticMarkup(<KeyStats game={enriched} market={enriched.markets.moneyline} marketKey="moneyline" history={{DUP:[]}} sample={10} sport="cbb" availability={null}/>);
-assert.match(html,/Points per game/);assert.match(html,/70\.0/);assert.match(html,/60\.0/);assert.doesNotMatch(html,/No prior sample/i,'Exact-ID embedded final context reaches the real reader');
+assert.doesNotMatch(html,/Recent EPL|W-D-L|amber = draw/);assert.match(html,/Points per game/);assert.match(html,/70\.0/);assert.match(html,/60\.0/);assert.doesNotMatch(html,/No prior sample/i,'Exact-ID embedded final context reaches the real reader');
 const locked={...dto,lockedAt:at,lockState:'locked' as const};assert.equal(attachCbbReaderTeamStats(locked,evidence),locked);
 assert.equal(attachCbbReaderTeamStats(dto,{...evidence,gameId:999}),dto);
 assert.equal(attachCbbReaderTeamStats(dto,{...evidence,startsAt:'2026-12-18T00:00:00Z'}),dto);

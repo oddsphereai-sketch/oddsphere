@@ -2328,7 +2328,7 @@ function RecordComparison({ comparison, away, home }: { comparison: HistoryCompa
     const challenging = signal.risk === sideKey;
     return <div className={`min-w-0 rounded-xl border p-3 ${supportive ? "border-emerald-400/25 bg-emerald-400/[0.055]" : challenging ? "border-amber-400/25 bg-amber-400/[0.045]" : "border-white/[0.08] bg-white/[0.025]"}`}><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><i className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: teamAccent(team) }} /><span className="text-[10px] font-black text-gray-200">{team}</span>{supportive || challenging ? <span className={`rounded-full border px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider ${supportive ? "border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-200" : "border-amber-400/20 bg-amber-400/[0.08] text-amber-200"}`}>{signal.label}</span> : null}</div><p className="mt-1 text-[8px] text-gray-500">{value.toFixed(0)}% of completed games</p></div><strong className="shrink-0 whitespace-nowrap font-mono text-base font-black text-white">{display}</strong></div><div className="mt-3"><SampleTally outcomes={outcomes ?? []} color={teamAccent(team)} hitLabel="Win" missLabel="Loss" /></div></div>;
   };
-  return <section><ComparisonHeading comparison={comparison} /><div className="grid gap-2 sm:grid-cols-2">{side(away, comparison.awayDisplay, comparison.awayValue, comparison.homeValue, comparison.awayOutcomes)}{side(home, comparison.homeDisplay, comparison.homeValue, comparison.awayValue, comparison.homeOutcomes)}</div><p className="mt-1.5 text-right text-[7px] font-semibold text-gray-600">Oldest → newest · green = win · amber = draw · red = loss · W-D-L</p></section>;
+  return <section><ComparisonHeading comparison={comparison} /><div className="grid gap-2 sm:grid-cols-2">{side(away, comparison.awayDisplay, comparison.awayValue, comparison.homeValue, comparison.awayOutcomes)}{side(home, comparison.homeDisplay, comparison.homeValue, comparison.awayValue, comparison.homeOutcomes)}</div><p className="mt-1.5 text-right text-[7px] font-semibold text-gray-600">{comparison.context === "Completed-game W-D-L" ? "Oldest → newest · green = win · amber = draw · red = loss · W-D-L" : "Oldest → newest · green = win · red = loss"}</p></section>;
 }
 
 function AverageComparison({ comparison, away, home }: { comparison: HistoryComparison; away: string; home: string }) {
@@ -3435,6 +3435,7 @@ function driverCategory(label: string): string {
   if (/net yards per play|early-down pass efficiency|success rate/i.test(label)) return "Team strength";
   if (/expected goals|\bxg\b/i.test(label)) return "Expected goals";
   if (/recent form|points from|prior-season/i.test(label)) return "Club form";
+  if (/tempo.*possessions per 40/i.test(label)) return "Pace";
   if (/shots|big chances|possession/i.test(label)) return "Team performance";
   if (/injury|availability|lineup/i.test(label) && !/ops|top-of-order/i.test(label)) return "Availability";
   if (/starter|pitcher|era|whip|fip/i.test(label)) return "Pitching";
@@ -3476,6 +3477,7 @@ function driverContext(label: string, marketKey: MarketKey, pick: string | null,
   if (/xg allowed/i.test(label)) return marketKey === "moneyline" ? `Lower recent xG allowed supports ${pick ?? "the selected side"}.` : `Recent defensive chance quality, interpreted specifically against the ${pick ?? "displayed"} market.`;
   if (/points from recent form|recent form/i.test(label)) return `Completed ${competitionLabel} form only; newest result is shown first.`;
   if (/prior-season finish/i.test(label)) return `Final prior-season ${competitionLabel} table position and W-D-L record; promoted clubs are explicitly marked unavailable.`;
+  if (/tempo.*possessions per 40/i.test(label)) return "Average possessions per 40 minutes in the displayed completed Division I games.";
   if (/shots|big chances|possession/i.test(label)) return `Recent ${competitionLabel} team-performance sample used as matchup context for ${pick ?? "this read"}.`;
   if (/injury|availability|lineup/i.test(label)) return "Current provider-listed availability; lineup counts appear only after starters are posted.";
   if (/era|whip|fip/i.test(label)) {
