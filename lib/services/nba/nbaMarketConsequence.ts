@@ -14,6 +14,7 @@ type Coordinate = "margin" | "total";
 type ConsumptionReceipt = { at: string; coordinates: readonly Coordinate[]; evidenceIds: readonly string[] };
 type Frame = { book: string; provider: string; market: Market; captureAt: string; sourceAt: string;
   run: string; event: string; threshold: number; fair: number; fairLow: number; fairHigh: number };
+export type NbaPreparedPriceFrames = Readonly<{ preparedForNbaRequest: true }>;
 export type NbaMarketKnowledgeState = {
   release: (typeof compatibleKnowledgeReleases)[number];
   eventId: string;
@@ -33,6 +34,7 @@ export type NbaMarketConsequenceContext = {
    * Only an attested information receipt may retire overlapping quote history. */
   consumedInformation?: readonly ConsumptionReceipt[];
   priceRows: readonly NbaReaderPriceRow[];
+  preparedPriceFrames?: NbaPreparedPriceFrames;
   splitRows: readonly NbaReaderSplitRow[];
   pricesTrusted: boolean;
   splitsTrusted: boolean;
@@ -120,7 +122,7 @@ export function isNbaMarketKnowledgeState(value: unknown): value is NbaMarketKno
  * games/books/markets or earlier complete frames; they remain diagnostics.
  * Identical duplicate rows are deduplicated, divergent duplicate sides fail.
  */
-function frames(context: NbaMarketConsequenceContext) {
+function decodeFrames(context: Pick<NbaMarketConsequenceContext, "eventId" | "evaluatedAt" | "priceRows" | "excludedSportsbooksByMarket">) {
   const groups = new Map<string, NbaReaderPriceRow[]>(), issues: string[] = [];
   const evaluated = Date.parse(context.evaluatedAt);
   for (const row of context.priceRows) {
@@ -168,6 +170,45 @@ function frames(context: NbaMarketConsequenceContext) {
       fair: pa / (pa + pb), fairLow, fairHigh });
   }
   return { frames: result.sort((a, b) => Date.parse(a.captureAt) - Date.parse(b.captureAt)), issues };
+}
+
+// Tokens live only as long as their owning refresh contexts. Neither the rows
+// nor their decoded history is retained in a process-wide strong cache.
+const preparedFrames = new WeakMap<NbaPreparedPriceFrames, {
+  eventId: string; evaluatedAt: string; rows: readonly NbaReaderPriceRow[];
+  decoded: ReturnType<typeof decodeFrames>;
+}>();
+
+/** Prepare request-owned factual rows once, before target-book resolution.
+ * These transformed rows belong to this pipeline call, not a stored snapshot.
+ * Sealing them makes identity reuse safe without hashing or copying history.
+ * Exclusions remain specific to each evaluation and are never cached away. */
+export function prepareNbaAttestedPriceFrames(context: Pick<NbaMarketConsequenceContext, "eventId" | "evaluatedAt" | "priceRows">): NbaPreparedPriceFrames {
+  for (const row of context.priceRows) Object.freeze(row);
+  Object.freeze(context.priceRows);
+  const decoded = decodeFrames(context);
+  for (const frame of decoded.frames) Object.freeze(frame);
+  Object.freeze(decoded.frames);
+  Object.freeze(decoded.issues);
+  const token = Object.freeze({ preparedForNbaRequest: true as const });
+  preparedFrames.set(token, { eventId: context.eventId, evaluatedAt: context.evaluatedAt,
+    rows: context.priceRows, decoded });
+  return token;
+}
+
+function frames(context: NbaMarketConsequenceContext) {
+  const prepared = context.preparedPriceFrames && preparedFrames.get(context.preparedPriceFrames);
+  if (!prepared || prepared.eventId !== context.eventId || prepared.evaluatedAt !== context.evaluatedAt ||
+      prepared.rows !== context.priceRows) return decodeFrames(context);
+  const excluded = (book: string, market: Market) =>
+    (context.excludedSportsbooksByMarket?.[market] ?? []).some(value => canonical(value) === book);
+  return {
+    frames: prepared.decoded.frames.filter(frame => !excluded(frame.book, frame.market)),
+    issues: prepared.decoded.issues.filter(issue => {
+      const [book, , market] = issue.slice(0, issue.indexOf(":")).split("|");
+      return !excluded(book!, market as Market);
+    }),
+  };
 }
 
 /** Shared factual pair qualification; grants no forecast/grade authority. */

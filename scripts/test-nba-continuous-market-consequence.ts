@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "./test-nba-prepared-price-frames";
 import { NBA_MARKET_CONSEQUENCE_COEFFICIENTS, reconcileNbaMarketConsequence, type NbaMarketConsequenceContext, type NbaMarketKnowledgeState } from "../lib/services/nba/nbaMarketConsequence";
 import { nbaResidualCdf, nbaResidualQuantile } from "../lib/services/nba/nbaPricedMarketMovement";
 import { nbaIndependentInputFingerprint } from "../lib/services/nba/nbaIndependentKnowledge";
