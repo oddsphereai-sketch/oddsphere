@@ -571,7 +571,7 @@ check(
 );
 check(
   "pregame duplicate cooldown preserves the minute lock cadence",
-  sweepSource.includes("minIntervalMinutes: !dryRun && gateActive ? 0.75 : undefined") &&
+  sweepSource.includes("minIntervalMinutes: !dryRun && gateActive ? (sequentialSlate ? 0 : 0.75) : undefined") &&
     sweepSource.includes("leaseRetryMaxWaitMs: !dryRun && gateActive ? 20_000 : undefined"),
 );
 const enteringLockRefreshStart = sweepSource.indexOf(

@@ -42,8 +42,10 @@
  */
 
 import { cronHandlerPerSport } from "@/lib/cron/runCron";
+import { validateCronAuth } from "@/lib/cron/auth";
 import { parseDateFromUrl } from "@/lib/cron/dates";
 import { pregameSweepSports } from "@/lib/cron/pregameSweepSports";
+import { planPregameSweepCoverage, PREGAME_SWEEP_COVERAGE_RELEASE } from "@/lib/cron/pregameSweepCoverage";
 import { supabase } from "@/lib/db/supabase";
 import {
   GameLinesDeadlineError,
@@ -418,11 +420,87 @@ async function applyLocks(
 
 export async function GET(request: Request) {
   const requestStartedAtMs = Date.now();
+  const auth = validateCronAuth(request);
+  if (!auth.ok) return auth.response;
+  const sports = pregameSweepSports();
+  const plan = await planPregameSweepCoverage({
+    now: new Date(requestStartedAtMs),
+    date: parseDateFromUrl(request),
+    sports,
+    lockOnly: isPregameSweepLockOnly(request),
+    dryRun: isPregameSweepDryRun(request),
+    gateActive: isPregameSweepGateActive(),
+    explicitDate: new URL(request.url).searchParams.has("date"),
+    lookup: async (window) => {
+      const limit = 200;
+      const { data, error } = await supabase.from("games")
+        .select("slate_date")
+        .in("sport", [...window.sports])
+        .in("slate_date", window.dates)
+        .gte("game_date", window.from)
+        .lte("game_date", window.through)
+        .limit(limit)
+        .abortSignal(AbortSignal.timeout(5_000));
+      if (error) throw new Error(error.message);
+      return { dates: (data ?? []).map((row) => row.slate_date as string | null), complete: (data?.length ?? 0) < limit };
+    },
+  });
+  if (plan.skip) {
+    return Response.json({
+      ok: true,
+      skipped: true,
+      reason: plan.reason,
+      schedule_release: PREGAME_SWEEP_COVERAGE_RELEASE,
+      api_calls_made: 0,
+      records_updated: 0,
+    });
+  }
+  const completed: Array<{ date: string; response: Response; body: Record<string, unknown> }> = [];
+  const deferred: string[] = [];
+  const completedSports = new Set<Sport>();
+  for (const date of plan.dates) {
+    const url = new URL(request.url);
+    url.searchParams.set("date", date);
+    const scoped = new Request(url, { method: request.method, headers: request.headers, signal: request.signal });
+    for (const sport of sports) {
+      if (Date.now() >= requestStartedAtMs + PREGAME_SWEEP_SOFT_DEADLINE_MS) {
+        deferred.push(date);
+        break;
+      }
+      const response = await runPregameSweepForDate(scoped, date, requestStartedAtMs, completedSports.has(sport), [sport]);
+      if (!response.headers.get("content-type")?.includes("application/json")) return response;
+      const body = await response.json() as Record<string, unknown>;
+      completed.push({ date, response, body });
+      // A skipped earlier slate is not work owned by this invocation. It
+      // cannot authorize bypassing the cadence guard for another slate.
+      if (Array.isArray(body.runs) && body.runs.some((run) => run.status === "ok" || run.status === "partial")) {
+        completedSports.add(sport);
+      }
+    }
+  }
+  const coverage = { reason: plan.reason, dates: plan.dates, deferred_dates: deferred, lookup_error: plan.lookupError ?? null };
+  if (completed.length === 1 && deferred.length === 0) {
+    const { response, body } = completed[0];
+    const headers = new Headers(response.headers);
+    headers.delete("content-length");
+    return Response.json({ ...body, schedule_release: PREGAME_SWEEP_COVERAGE_RELEASE, coverage }, { status: response.status, headers });
+  }
+  const runs: Array<Record<string, unknown>> = completed.flatMap(({ date, body }) => Array.isArray(body.runs)
+    ? body.runs.map((run: Record<string, unknown>) => ({ ...run, date })) : []);
+  return Response.json({
+    ok: deferred.length === 0 && completed.every(({ response, body }) => response.ok && body.ok !== false),
+    partial: deferred.length > 0 || runs.some((run) => run.status === "failed" || run.status === "partial"),
+    runs,
+    schedule_release: PREGAME_SWEEP_COVERAGE_RELEASE,
+    coverage,
+  }, { status: deferred.length ? 503 : Math.max(200, ...completed.map(({ response }) => response.status)) });
+}
+
+async function runPregameSweepForDate(request: Request, date: string, requestStartedAtMs: number, sequentialSlate: boolean, sports: readonly Sport[]) {
   // Finish well ahead of the platform's hard termination so the shared cron
   // wrapper can close data_refresh_log and release prediction_pipeline:mlb.
   // A timed-out T-60 price refresh is fail-closed and retries next minute.
   const softDeadlineAtMs = requestStartedAtMs + PREGAME_SWEEP_SOFT_DEADLINE_MS;
-  const date = parseDateFromUrl(request);
   // R-19 Phase 5a — resolve safety controls BEFORE entering the
   // per-sport handler. Both flags are process-wide, not per-sport,
   // and should produce identical behavior across MLB / future sports.
@@ -435,7 +513,7 @@ export async function GET(request: Request) {
     "pregame_sweep",
     // WNBA lock checks are opt-in. They are cheap, but during incident recovery
     // the 15-minute schedule should touch only MLB unless explicitly enabled.
-    pregameSweepSports(),
+    sports,
     async ({ sport }) => {
       if (sport === "mlb" && !dryRun && gateActive) assertMlbChampionRuntime();
       if (sport === "wnba" && !dryRun && gateActive) assertWnbaChampionRuntime();
@@ -471,6 +549,7 @@ export async function GET(request: Request) {
           api_calls_made: 0,
           partial: false,
           details: {
+            schedule_release: PREGAME_SWEEP_COVERAGE_RELEASE,
             dry_run: true,
             pregame_sweep_active: gateActive,
             lock_only: lockOnly,
@@ -1062,6 +1141,7 @@ export async function GET(request: Request) {
               ].slice(0, 5).join(" | ").slice(0, 1500)
             : null,
           details: {
+            schedule_release: PREGAME_SWEEP_COVERAGE_RELEASE,
             dry_run: false,
             pregame_sweep_active: true,
             lock_only: true,
@@ -1471,7 +1551,10 @@ export async function GET(request: Request) {
       leaseRetryIntervalMs: 1_000,
       // Suppress only near-simultaneous duplicate invocations; never suppress
       // the next intended minute-level lock check.
-      minIntervalMinutes: !dryRun && gateActive ? 0.75 : undefined,
+      // A second due slate belongs to this same authenticated invocation.
+      // Keep its sport lease, but do not mistake it for a duplicate of the
+      // just-completed first slate. Independent invocations retain the guard.
+      minIntervalMinutes: !dryRun && gateActive ? (sequentialSlate ? 0 : 0.75) : undefined,
     }
   );
 }
