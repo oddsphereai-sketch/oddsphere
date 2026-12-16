@@ -86,6 +86,7 @@ import {
 import { supabase } from "../../db/supabase";
 import { readMarketPriceHighWater } from "../marketPriceHighWater";
 import { readNbaPriceEvidence } from "./nbaPriceEvidenceRead";
+import { prepareNbaAttestedPriceFrames } from "./nbaMarketConsequence";
 import { loadCompleteCurrentGameLines } from "../currentGameLineReader";
 import {
   selectNbaConsumerExecutionBoard,
@@ -531,8 +532,12 @@ export async function buildNbaDailyEdgePipeline(
     const selectedIndependent = options.retainLegacyRosterRegime
       ? rawIndependent
       : rosterRegime.score;
+    const readerPriceRows = readerPriceRowsByGame.get(s.game_external_id) ?? [];
+    const preparedPriceFrames = prepareNbaAttestedPriceFrames({
+      eventId: String(s.game_external_id), evaluatedAt: readerEvaluatedAt, priceRows: readerPriceRows,
+    });
     const referenceContext = { eventId: String(s.game_external_id), inputFingerprint: "total-reference-preview",
-      evaluatedAt: readerEvaluatedAt, priceRows: readerPriceRowsByGame.get(s.game_external_id) ?? [],
+      evaluatedAt: readerEvaluatedAt, priceRows: readerPriceRows, preparedPriceFrames,
       splitRows: readerSplitRowsByGame.get(s.game_external_id) ?? [], pricesTrusted: true, splitsTrusted: true };
     const totalCalibration = (context: typeof referenceContext & { excludedSportsbooksByMarket?: Record<string, readonly string[]>; disabledMarkets?: readonly ("moneyline" | "spread" | "total")[] }) => {
       if (!totalCalibrationContext) return undefined;
@@ -588,7 +593,7 @@ export async function buildNbaDailyEdgePipeline(
       evaluate: (executionExclusions, disabledMarkets) => {
       const reader = buildNbaProfessionalMarketReader({
       evaluatedAt: readerEvaluatedAt,
-      priceRows: readerPriceRowsByGame.get(s.game_external_id) ?? [],
+      priceRows: readerPriceRows,
       splitRows: readerSplitRowsByGame.get(s.game_external_id) ?? [],
       evidenceErrors: readerEvidenceErrors,
       selectedLines: {
@@ -621,7 +626,7 @@ export async function buildNbaDailyEdgePipeline(
           homeInjuries: s.home_injuries, awayInjuries: s.away_injuries, rosterStatus: rosterRegime.audit.status,
           homeRetained: rosterRegime.audit.homeRetainedMinutesShare, awayRetained: rosterRegime.audit.awayRetainedMinutesShare }),
         previousState: priorKnowledgeByExternalId.get(s.game_external_id),
-        priceRows: readerPriceRowsByGame.get(s.game_external_id) ?? [], splitRows: readerSplitRowsByGame.get(s.game_external_id) ?? [],
+        priceRows: readerPriceRows, preparedPriceFrames, splitRows: readerSplitRowsByGame.get(s.game_external_id) ?? [],
         pricesTrusted: reader.evidenceFamilies?.prices !== "failed", splitsTrusted: reader.evidenceFamilies?.splits !== "failed",
         excludedSportsbooksByMarket: executionExclusions,
         disabledMarkets,

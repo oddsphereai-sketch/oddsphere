@@ -1,0 +1,29 @@
+name: NBA price evidence reuse proof
+
+on:
+  pull_request:
+    paths:
+      - 'lib/services/nba/nbaMarketConsequence.ts'
+      - 'lib/services/nba/buildNbaDailyEdgeAdapted.ts'
+      - 'scripts/test-nba-prepared-price-frames.ts'
+      - 'scripts/test-nba-continuous-market-consequence.ts'
+      - '.github/workflows/nba-price-evidence-reuse-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  exact-price-history-reuse:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+      SUPABASE_SERVICE_ROLE_KEY: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify exact factual reuse, source clocks and immutable records
+        run: node --import tsx scripts/test-nba-continuous-market-consequence.ts
