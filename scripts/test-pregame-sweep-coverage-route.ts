@@ -98,6 +98,10 @@ async function main() {
     assert.equal(leases.filter(([name]) => name === "try_acquire_cron_job_lease").length, sports.length * 2);
     assert.equal(leases.filter(([name]) => name === "release_cron_job_lease").length, sports.length * 2);
     for (const date of fixtureDates) assert.equal(calls.filter((call) => call.methods.some(([name, args]) => name === "eq" && args[0] === "slate_date" && args[1] === date)).length, sports.length);
+    const acquisitions = leases.length;
+    const duplicate = await (await GET(request())).json();
+    assert.ok(duplicate.runs.every((run: { status: string }) => run.status === "skipped"));
+    assert.equal(leases.length, acquisitions, "an independent duplicate cannot bypass cadence for either slate");
     healthy.clear();
     probeError = true;
     const recovered = await (await GET(request())).json();
@@ -110,7 +114,7 @@ async function main() {
     const deferred = await deferredResponse.json();
     assert.equal(deferredResponse.status, 503, "remaining slate must retry rather than claim full success");
     assert.equal(deferred.ok, false);
-    assert.deepEqual(deferred.coverage.deferred_dates, ["2026-12-16"]);
+    assert.deepEqual(deferred.coverage.deferred_dates, ["2026-12-15", "2026-12-16"]);
     assert.equal(deferred.partial, true);
     console.log("PASS real pregame route auth, no-fixture zero writes/network, indexed bounded read, two slate leases, failure recovery and deadline retry");
   } finally {

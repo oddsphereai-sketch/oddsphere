@@ -457,17 +457,26 @@ export async function GET(request: Request) {
   }
   const completed: Array<{ date: string; response: Response; body: Record<string, unknown> }> = [];
   const deferred: string[] = [];
+  const completedSports = new Set<Sport>();
   for (const date of plan.dates) {
-    if (Date.now() >= requestStartedAtMs + PREGAME_SWEEP_SOFT_DEADLINE_MS) {
-      deferred.push(date);
-      continue;
-    }
     const url = new URL(request.url);
     url.searchParams.set("date", date);
     const scoped = new Request(url, { method: request.method, headers: request.headers, signal: request.signal });
-    const response = await runPregameSweepForDate(scoped, date, requestStartedAtMs, completed.length > 0);
-    if (!response.headers.get("content-type")?.includes("application/json")) return response;
-    completed.push({ date, response, body: await response.json() as Record<string, unknown> });
+    for (const sport of sports) {
+      if (Date.now() >= requestStartedAtMs + PREGAME_SWEEP_SOFT_DEADLINE_MS) {
+        deferred.push(date);
+        break;
+      }
+      const response = await runPregameSweepForDate(scoped, date, requestStartedAtMs, completedSports.has(sport), [sport]);
+      if (!response.headers.get("content-type")?.includes("application/json")) return response;
+      const body = await response.json() as Record<string, unknown>;
+      completed.push({ date, response, body });
+      // A skipped earlier slate is not work owned by this invocation. It
+      // cannot authorize bypassing the cadence guard for another slate.
+      if (Array.isArray(body.runs) && body.runs.some((run) => run.status === "ok" || run.status === "partial")) {
+        completedSports.add(sport);
+      }
+    }
   }
   const coverage = { reason: plan.reason, dates: plan.dates, deferred_dates: deferred, lookup_error: plan.lookupError ?? null };
   if (completed.length === 1 && deferred.length === 0) {
@@ -487,7 +496,7 @@ export async function GET(request: Request) {
   }, { status: deferred.length ? 503 : Math.max(200, ...completed.map(({ response }) => response.status)) });
 }
 
-async function runPregameSweepForDate(request: Request, date: string, requestStartedAtMs: number, sequentialSlate = false) {
+async function runPregameSweepForDate(request: Request, date: string, requestStartedAtMs: number, sequentialSlate: boolean, sports: readonly Sport[]) {
   // Finish well ahead of the platform's hard termination so the shared cron
   // wrapper can close data_refresh_log and release prediction_pipeline:mlb.
   // A timed-out T-60 price refresh is fail-closed and retries next minute.
@@ -504,7 +513,7 @@ async function runPregameSweepForDate(request: Request, date: string, requestSta
     "pregame_sweep",
     // WNBA lock checks are opt-in. They are cheap, but during incident recovery
     // the 15-minute schedule should touch only MLB unless explicitly enabled.
-    pregameSweepSports(),
+    sports,
     async ({ sport }) => {
       if (sport === "mlb" && !dryRun && gateActive) assertMlbChampionRuntime();
       if (sport === "wnba" && !dryRun && gateActive) assertWnbaChampionRuntime();
