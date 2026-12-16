@@ -16,7 +16,7 @@ export function projectCbbSnapshotForInitialBoard(input: {
   const games = input.snapshot.games.map(game => {
     if (game.id === input.fullReaderGameId) return game;
     deferredGameIds.push(game.id);
-    return { ...game, markets: { moneyline: boardMarket(game.markets.moneyline),
+    return { ...game, cbbTeamHistory:undefined, markets: { moneyline: boardMarket(game.markets.moneyline),
       total: boardMarket(game.markets.total), first_inning: boardMarket(game.markets.first_inning) } };
   });
   return {snapshot: {...input.snapshot, games}, deferredGameIds};

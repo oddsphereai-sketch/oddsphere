@@ -2218,6 +2218,27 @@ See `model-audits/2026-11-11-player-props-bounded-source-hash.md`.
 
 # Model change safety protocol
 
+## December16 measured D1 entrant correctness repair
+
+The owner explicitly requested fixing West Florida's hold when actual stats and
+markets are available, without forcing a play. R16/pipelineR70 replaces only the
+blanket `d1_newcomer` bypass for exact D1 fixtures whose current-season observed
+statistics are already present in the existing fitted independent state. Missing,
+future, duplicate, inconsistent or unsupported inputs do not qualify. This is not
+a count quota, calibration refit, manual grade, confidence bonus or permission to
+ignore source/price/risk checks. Cross-division exclusions remain authoritative.
+
+The full R15 numerical law, uncertainty, calibration, native market, price and
+grade rules remain unchanged. R16 versions the measured-input admission policy;
+R15 hashes and all original stored/locked readers remain literal. Exact-ID recent
+stats come from the same captured paid receipt and cannot select or grade a bet.
+Keep the existing provider budgets, cadence, T60 and shared CBB prediction lease.
+Require same-input incumbent parity, actual current-board promotions/demotions,
+the complete entrant writer/lock path, source-refusal controls, model/type/lint/build,
+fresh-base protected release and actual normal-writer/live adoption. The current
+game is still pregame; do not claim a win-rate or return improvement from its
+admission. See the [predeclaration](model-audits/2026-12-16-cbb-measured-entrant-predeclaration.md).
+
 ## CBB November 20 exact-pair prelock orientation repair R60
 
 The owner's urgent missing UAB–George Washington repair is limited to the input/publication
