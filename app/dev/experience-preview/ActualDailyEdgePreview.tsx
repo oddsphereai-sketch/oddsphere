@@ -1207,6 +1207,7 @@ function QuickRead({ game, market, marketKey, sport, illustrativeSample = false 
     ? game.footballProjection.expectedHomePoints
     : soccerScore?.displayedScore.home ?? game.projected.home;
   const heldCurrentPrice = currentDisplayedPrice(market);
+  const observedPriceAvailable = !market.pick && market.observedMarketQuote?.quotes.length === 2 && market.observedMarketQuote.quotes.every(quote=>Boolean(quote.history?.length));
   const modelPredictionLabel = dailyEdgeOutcomeForecastLabel({ game, market, marketKey, sport });
   const exactPriceSelection = dailyEdgeExactPriceSelectionLabel({ market, marketKey });
   const evaluatedSelectionLabel = !market.held && exactPriceSelection
@@ -1232,7 +1233,7 @@ function QuickRead({ game, market, marketKey, sport, illustrativeSample = false 
         {sport === "soccer" && marketKey === "first_inning" ? <SoccerBttsForecast market={market} projection={soccerProjection} game={game} /> : null}
         {sport !== "soccer" && !football ? <div className="mt-4">
           <p className="text-[8px] font-black uppercase tracking-[0.16em] text-gray-600">OddSphere read</p>
-          <div className="mt-1 flex items-end justify-between gap-3"><p className="text-2xl font-black tracking-tight text-white">{evaluatedSelectionLabel}</p>{market.held ? <span className="text-right"><span className="block text-[8px] font-black uppercase tracking-wider text-amber-200">{heldCurrentPrice === null ? "Sportsbook odds unavailable" : "No bet evaluated"}</span><span className="mt-0.5 block text-[7px] font-bold text-gray-600">{heldCurrentPrice === null ? consensusLineOnly ? "Consensus line only" : "No eligible quote captured" : "Current odds shown below"}</span></span> : <span className="text-right"><span className="block font-mono text-base font-black text-gray-200">{formatAmerican(heldCurrentPrice)}</span>{market.currentPriceSportsbook ? <span className="block text-[7px] font-bold text-gray-600">{formatSportsbook(market.currentPriceSportsbook)}</span> : null}</span>}</div>
+          <div className="mt-1 flex items-end justify-between gap-3"><p className="text-2xl font-black tracking-tight text-white">{evaluatedSelectionLabel}</p>{market.held ? <span className="text-right"><span className="block text-[8px] font-black uppercase tracking-wider text-amber-200">{heldCurrentPrice === null && !observedPriceAvailable ? "Sportsbook odds unavailable" : "No bet evaluated"}</span><span className="mt-0.5 block text-[7px] font-bold text-gray-600">{observedPriceAvailable ? "Paired market odds available" : heldCurrentPrice === null ? consensusLineOnly ? "Consensus line only" : "No eligible quote captured" : "Current odds shown below"}</span></span> : <span className="text-right"><span className="block font-mono text-base font-black text-gray-200">{formatAmerican(heldCurrentPrice)}</span>{market.currentPriceSportsbook ? <span className="block text-[7px] font-bold text-gray-600">{formatSportsbook(market.currentPriceSportsbook)}</span> : null}</span>}</div>
           {selectionAxisLabel ? <p className="mt-1 text-[8px] font-semibold leading-relaxed text-violet-200/65">{selectionAxisLabel}</p> : null}
           <p className="mt-1 text-[10px] text-gray-500">Outcome confidence <span className="font-black text-gray-200">{formatProbability(market.modelProb)}</span> · publish-time market <span className="font-black text-gray-200">{formatMarketProbability(market)}</span></p>
           {(probabilityGap !== null || market.recommendationConfidence !== null) ? <p className="mt-1 text-[9px] text-gray-600">Edge <span className="font-black text-gray-300">{probabilityGap === null ? "—" : `${probabilityGap > 0 ? "+" : ""}${probabilityGap.toFixed(1)} pp`}</span> · actionability <span className="font-black text-gray-300">{market.recommendationConfidence === null || market.recommendationConfidence === undefined ? "—" : `${market.recommendationConfidence.toFixed(0)}/100`}</span></p> : null}
@@ -1529,9 +1530,10 @@ function CompactFirstInningOddsMovement({ market, tone, lineClass, illustrativeS
 function CompactOddsMovement({ market, tone, lineClass, compact = false, illustrativeSample = false }: { market: MarketEdgeDto; tone: "emerald" | "amber" | "gray"; lineClass: string; compact?: boolean; illustrativeSample?: boolean }) {
   const movement = resolveCoherentMovement(market);
   const opposingMovement = resolveOpposingMovement(market);
+  const observed = !market.pick && market.observedMarketQuote?.quotes.length === 2 && market.observedMarketQuote.quotes.every(quote=>Boolean(quote.history?.length)) ? market.observedMarketQuote : null;
   const soccerBoard = market.soccerPriceBoard;
   const publishedIsVerified = market.oddspherePostedMatchesPick === true;
-  const trackedBook = soccerBoard?.sportsbook ?? movement.sportsbook;
+  const trackedBook = soccerBoard?.sportsbook ?? observed?.sportsbook ?? movement.sportsbook;
   const pickAlreadyIncludesLine = market.pick !== null && /(?:^|\s)[+-]?\d+(?:\.\d+)?(?:\s|$)/.test(market.pick);
   const trackedLine = movement.currentLine ?? market.line;
   const pickContext = market.pick && trackedLine !== null && !pickAlreadyIncludesLine ? `${market.pick} ${formatNumber(trackedLine)}` : market.pick;
@@ -1556,7 +1558,7 @@ function CompactOddsMovement({ market, tone, lineClass, compact = false, illustr
     market.currentPriceSportsbook !== undefined &&
     movement.sportsbook.toLowerCase() !== market.currentPriceSportsbook.toLowerCase();
   const movementRow = (label: string, value: CoherentMovement, selected: boolean) => {
-    const direction = movementRowDirection(market, value, selected);
+    const direction = observed ? {label:"Recorded",tone:"gray" as const} : movementRowDirection(market, value, selected);
     const directionClass = direction.tone === "emerald" ? "text-emerald-300" : direction.tone === "teal" ? "text-teal-300" : direction.tone === "red" ? "text-red-300" : direction.tone === "amber" ? "text-amber-300" : "text-gray-600";
     const connectorClass = direction.tone === "emerald" ? "from-gray-700 via-emerald-500/50 to-emerald-400/50" : direction.tone === "teal" ? "from-gray-700 via-teal-500/40 to-teal-400/40" : direction.tone === "red" ? "from-gray-700 via-red-500/55 to-red-400/55" : direction.tone === "amber" ? "from-gray-700 via-amber-500/45 to-amber-400/45" : selected ? lineClass : "from-gray-700 via-violet-500/40 to-gray-600";
     const openingPoint = <PricePoint label={value.openingLabel} value={formatAmerican(value.open)} line={value.openLine} />;
@@ -1580,7 +1582,11 @@ function CompactOddsMovement({ market, tone, lineClass, compact = false, illustr
           selected: row.selected,
           movement: resolveStandaloneMovement(row.odds_trail ?? [], row.price_american, soccerBoard.sportsbook, market.line),
         }))
-    : [
+    : observed ? observed.quotes.map((quote,index)=>({
+        key:`observed-${index}`,label:quote.label,selected:false,
+        movement:{...resolveStandaloneMovement(quote.history??[],quote.american,observed.sportsbook,quote.line),
+          openingLabel:quote.history?.[0]?.source==="provider_opening"?"Opening" as const:"First recorded" as const},
+      })) : [
         { key: "selected", label: market.pick ?? heldTrackedSideLabel(market), selected: true, movement },
         ...(opposingMovement && market.opposingOddsTrail
           ? [{ key: "opposing", label: market.opposingOddsTrail.label, selected: false, movement: opposingMovement }]
@@ -3749,4 +3755,4 @@ function verdictSymbol(key: string): string {
 }
 
 // Export the actual member Quick Read for end-to-end fixture rendering.
-export {QuickRead};
+export {QuickRead,CompactOddsMovement};

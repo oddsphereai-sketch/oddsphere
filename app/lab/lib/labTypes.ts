@@ -367,7 +367,7 @@ export type MarketEdgeDto = {
   currentPriceSportsbook?: string | null;
   currentPriceObservedAt?: string | null;
   /** Available paired source prices even when model inputs prevent a grade. */
-  observedMarketQuote?: {sportsbook:string;observedAt:string;quotes:Array<{label:string;american:number;line:number|null}>};
+  observedMarketQuote?: {sportsbook:string;observedAt:string;quotes:Array<{label:string;american:number;line:number|null;history?:OddsTrailStopDto[]}>};
   /**
    * Fresh best bettor price from a coherent two-sided book pair. This is
    * display-only and never rewrites the immutable grade/lock price above.
