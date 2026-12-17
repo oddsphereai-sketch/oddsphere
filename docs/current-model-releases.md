@@ -1,18 +1,3 @@
-## December 17 NFL chart quote retention
-
-- Auxiliary display capture: `nfl_published_book_history_2026_12_17_r1_observed_quotes`.
-  The existing scheduled book-history feed retains original published NFL quotes
-  and prior unlocked chart checkpoints even when optional downloads are deferred.
-  Same book, side, handicap and original source times remain separate. No new
-  provider request, writer, cadence, budget or model input is introduced.
-- Only open games before T60 gain observations; existing locks and frozen chart
-  receipts remain literal. Existing 450-row/128-point bounds remain. A single
-  quote cannot manufacture a shared comparison window, movement or an opener.
-- NFL model R61/calibration R60/decision R70/member R68/snapshot R77 and every
-  prediction, grade, price, stake and tracking rule remain unchanged. Same-input
-  promotions/demotions/actionable impact: zero. CBB retains its existing path.
-- Evidence: `docs/model-audits/2026-12-17-nfl-published-chart-history.md`.
-
 ## December17 NFL confirmed-current price qualification R61
 
 Current full-game releases are modelR61/calibrationR60/decision+policyR70/
