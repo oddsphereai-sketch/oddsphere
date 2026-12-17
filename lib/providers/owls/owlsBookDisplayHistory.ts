@@ -16,9 +16,10 @@ export const BOOK_DISPLAY_HISTORY_RELEASE="owls_book_display_history_2026_10_29_
 /** Algorithm identity only: existing feed/schema and frozen payloads stay valid. */
 export const BOOK_DISPLAY_COMPACTION_RELEASE="book_display_compaction_2026_11_03_r2_balanced_extrema";
 export const CBB_BOOK_HISTORY_RETENTION_RELEASE="cbb_book_history_retention_2026_12_07_r1_expire_before_capture";
+export const NFL_PUBLISHED_BOOK_HISTORY_RELEASE="nfl_published_book_history_2026_12_17_r1_observed_quotes";
 type Quote=[number,number,number|null]; // original epoch, American price, point line
 export type BookDisplayEntry={event:number;start:string;away:string;home:string;kind:string;side:string;book:string;providerEventId:string;checkedAt:string;opening:Quote|null;quotes:Quote[];observedQuotes?:true;ambiguousOpening?:true;ambiguousTimes?:number[];ambiguousHistory?:true};
-export type BookDisplayFeed={release:typeof BOOK_DISPLAY_HISTORY_RELEASE;sport:PredictionMarketSport;fetchedAt:string;eventsAt:string;events:RawOwlsOddsEvent[];rows:BookDisplayEntry[];budget?:{day:string;history:number;discovery:number};cbbTrackingRelease?:typeof CBB_MARKET_TRACKING_RELEASE;cbbRetentionRelease?:typeof CBB_BOOK_HISTORY_RETENTION_RELEASE};
+export type BookDisplayFeed={release:typeof BOOK_DISPLAY_HISTORY_RELEASE;sport:PredictionMarketSport;fetchedAt:string;eventsAt:string;events:RawOwlsOddsEvent[];rows:BookDisplayEntry[];budget?:{day:string;history:number;discovery:number};cbbTrackingRelease?:typeof CBB_MARKET_TRACKING_RELEASE;cbbRetentionRelease?:typeof CBB_BOOK_HISTORY_RETENTION_RELEASE;nflObservedQuoteRelease?:typeof NFL_PUBLISHED_BOOK_HISTORY_RELEASE};
 const object=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const number=(v:unknown):number|null=>v===null||v===undefined||v===""||typeof v==="boolean"||!Number.isFinite(Number(v))?null:Number(v);
 const implied=(a:number)=>a>0?100/(100+a):-a/(100-a);
@@ -159,16 +160,39 @@ export function isBookDisplayFeed(value:unknown,sport:PredictionMarketSport):val
  * are invented, and no locked game is read back into a new interpretation. */
 export function accumulateCbbPublishedQuotes(feed:BookDisplayFeed,games:DailyEdgeGameDto[],archive:PrelockFeed|null,now=Date.now()):BookDisplayFeed{
   if(feed.sport!=="cbb")return feed;
+  return accumulatePublishedQuotes(feed,games,archive,now,"cbb");
+}
+
+/** NFL's published tape must continue after the optional provider-history
+ * budget is spent or its selected handicap changes. Reuse actual saved
+ * observations only; a capture/check time is never a new quote timestamp. */
+export function accumulateNflPublishedQuotes(feed:BookDisplayFeed,games:DailyEdgeGameDto[],archive:PrelockFeed|null,now=Date.now()):BookDisplayFeed{
+  if(feed.sport!=="nfl")return feed;
+  return accumulatePublishedQuotes(feed,games,archive,now,"nfl");
+}
+
+function nflArchiveSelectionMatches(game:DailyEdgeGameDto,frame:{pick:string;kind:string;side:string;line:number|null}):boolean{
+  if(typeof frame.pick!=="string"||!frame.pick.trim())return false;
+  const pick=frame.pick.trim().replace(/[−–]/g,"-").replace(/\s+ML$/i,"").toUpperCase();
+  if(frame.kind==="moneyline")return frame.line===null&&pick===(frame.side==="away"?game.awayTeam:frame.side==="home"?game.homeTeam:"");
+  const named=/^(.+?)\s+([+-]?\d+(?:\.\d+)?|PK)$/.exec(pick);
+  if(!named||Number(named[2]==="PK"?0:named[2])!==frame.line)return false;
+  return frame.kind==="total"?named[1]===(frame.side==="over"?"OVER":frame.side==="under"?"UNDER":""):
+    frame.kind==="spread"&&named[1]===(frame.side==="away"?game.awayTeam:frame.side==="home"?game.homeTeam:"");
+}
+
+function accumulatePublishedQuotes(feed:BookDisplayFeed,games:DailyEdgeGameDto[],archive:PrelockFeed|null,now:number,sport:"cbb"|"nfl"):BookDisplayFeed{
   const rows=new Map(feed.rows.map(row=>[identity(row),row]));
   for(const game of games){
     const start=Date.parse(game.gameStartAt??"");
-    if(game.sport!=="cbb"||game.lockState!=="open"||game.lockedAt!==null||!Number.isFinite(start)||start<=now)continue;
-    const event=matchOwlsDisplayEvent(feed.events,game,"cbb");
+    if(game.sport!==sport||game.lockState!=="open"||game.lockedAt!==null||!Number.isFinite(start)||start<=now||
+      sport==="nfl"&&now>=start-60*60_000)continue;
+    const event=matchOwlsDisplayEvent(feed.events,game,sport);
     const append=(kind:string,side:string,book:string,points:Quote[],ceiling:number)=>{
       if(!["moneyline","spread","total"].includes(kind)||!(kind==="total"?["over","under"]:["away","home"]).includes(side)||
         !book||isBlockedSportsbook(book)||!Number.isFinite(ceiling)||ceiling>now)return;
       const target={event:game.external_id,start:game.gameStartAt!,away:game.awayTeam,home:game.homeTeam,kind,side,book,
-        providerEventId:matchOwlsDisplayEvent(feed.events,game,"cbb",book,kind)?.eventId??event?.eventId??`published:${game.external_id}`};
+        providerEventId:matchOwlsDisplayEvent(feed.events,game,sport,book,kind)?.eventId??event?.eventId??`published:${game.external_id}`};
       const old=rows.get(identity(target));
       const valid=points.filter(q=>Number.isFinite(q[0])&&q[0]<=ceiling&&q[0]<start&&Number.isFinite(q[1])&&Math.abs(q[1])>=100&&
         (kind==="moneyline"?q[2]===null:q[2]!==null&&Number.isFinite(q[2])));
@@ -179,10 +203,11 @@ export function accumulateCbbPublishedQuotes(feed:BookDisplayFeed,games:DailyEdg
         quotes:boundBookQuotes(combined),...ambiguityProvenance(combined,old),...(old?.ambiguousOpening||openingHasAlternates(combined,opening)?{ambiguousOpening:true as const}:{}),
         ...(old?.observedQuotes||!old?{observedQuotes:true as const}:{})});
     };
-    for(const receipt of archive?.sport==="cbb"?archive.rows:[]){
+    for(const receipt of archive?.sport===sport?archive.rows:[]){
       if(receipt.event!==game.external_id||Date.parse(receipt.start)!==start||receipt.away!==game.awayTeam||receipt.home!==game.homeTeam)continue;
       for(const frame of [...(receipt.checkpoints??[]),receipt]){
-        if(frame.event!==game.external_id||Date.parse(frame.start)!==start||frame.away!==game.awayTeam||frame.home!==game.homeTeam||!frame.book||frame.capturedAt>now||frame.capturedAt>=start)continue;
+        if(frame.event!==game.external_id||Date.parse(frame.start)!==start||frame.away!==game.awayTeam||frame.home!==game.homeTeam||!frame.book||frame.capturedAt>now||frame.capturedAt>=start||
+          sport==="nfl"&&(frame.book.locked||!nflArchiveSelectionMatches(game,frame)))continue;
         append(frame.kind,frame.side,frame.book.sportsbook,frame.book.marketHistory??frame.book.points.map(p=>[p[0],p[2],frame.book!.line??frame.line]),frame.capturedAt);
       }
     }
@@ -208,13 +233,23 @@ export function accumulateCbbPublishedQuotes(feed:BookDisplayFeed,games:DailyEdg
           append(kind,capturedSide,book,stops.filter(stop=>stop.sportsbook===book).map(stop=>[Date.parse(stop.observedAt??""),stop.american,stop.line]),now);
       };
       capture(side,[...(market.lineTrail??[]),...(market.oddsTrail??[])]);
+      // NFL stores the original provider quote time separately from the
+      // actual published current confirmation. Keep that source observation
+      // too, only when every executable quote field agrees with the terminal.
+      // Never substitute this cycle's check/capture time for either clock.
+      const publicBook=sport==="nfl"?publicMarketDisplayBook(market):null;
+      const terminal=publicBook?.points.at(-1),sourceAt=Date.parse(market.currentPriceObservedAt??"");
+      if(publicBook&&terminal&&publicBook.sportsbook===market.currentPriceSportsbook&&
+        terminal[2]===market.currentPriceAmerican&&publicBook.line===(market.line??null)&&
+        Number.isFinite(sourceAt)&&sourceAt<=terminal[0])
+        append(kind,side,publicBook.sportsbook,[[sourceAt,terminal[2],publicBook.line??null]],terminal[0]);
       const other=kind==="total"?(side==="over"?"under":"over"):(side==="home"?"away":"home");
       if(market.opposingOddsTrail?.side===other)capture(other,market.opposingOddsTrail.stops);
     }
   }
   const captured=[...rows.values()].sort((a,b)=>a.start.localeCompare(b.start));
-  if(captured.length>3000)throw new Error("CBB observed history exceeds bounded capacity; retaining prior feed");
-  return {...feed,cbbTrackingRelease:CBB_MARKET_TRACKING_RELEASE,rows:captured};
+  if(captured.length>(sport==="cbb"?3000:450))throw new Error(`${sport.toUpperCase()} observed history exceeds bounded capacity; retaining prior feed`);
+  return {...feed,...(sport==="cbb"?{cbbTrackingRelease:CBB_MARKET_TRACKING_RELEASE}:{nflObservedQuoteRelease:NFL_PUBLISHED_BOOK_HISTORY_RELEASE}),rows:captured};
 }
 
 /** <=1 cached discovery + <=3 history requests/sport/cycle; <=12 discovery and
@@ -244,8 +279,8 @@ export async function captureOwlsBookDisplayHistory(previous:BookDisplayFeed|nul
   // appending first throws before the old post-admission expiry can run and
   // leaves every later fixture stuck on yesterday's cache indefinitely.
   // Frozen member payloads and the separate pre-lock archive are untouched.
-  const retained=sport==="cbb"?(previous?.rows??[]).filter(e=>Date.parse(e.start)>now-86_400_000):previous?.rows??[];
-  const observed=accumulateCbbPublishedQuotes({release:BOOK_DISPLAY_HISTORY_RELEASE,sport,fetchedAt:new Date(now).toISOString(),eventsAt,events,rows:retained,budget},games,archive,now);
+  const retained=sport==="cbb"||sport==="nfl"?(previous?.rows??[]).filter(e=>Date.parse(e.start)>now-86_400_000):previous?.rows??[];
+  const observed=accumulateNflPublishedQuotes(accumulateCbbPublishedQuotes({release:BOOK_DISPLAY_HISTORY_RELEASE,sport,fetchedAt:new Date(now).toISOString(),eventsAt,events,rows:retained,budget},games,archive,now),games,archive,now);
   const rows=new Map(observed.rows.filter(e=>Date.parse(e.start)>now-86_400_000).map(e=>[identity(e),e]));
   const targets:Array<Omit<BookDisplayEntry,"opening"|"quotes"|"checkedAt">>=[];
   const providerSides=new Map<string,string>();
