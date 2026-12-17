@@ -32,6 +32,14 @@ async function main(){
  const spread=captured.rows.find(r=>r.kind==='spread'&&r.side==='home')!;
  assert.deepEqual(spread.quotes,[[earlier,-106,10],[now-60000,-106,10]],'real unchanged confirmations retain two actual timestamps; capture/check times add no quote');
  assert.equal(spread.opening,null,'an earlier observation is never promoted to a provider opening');
+ const sourceClock=structuredClone(game);sourceClock.markets.first_inning.currentPriceObservedAt=iso(earlier);
+ const sourceTape=accumulateNflPublishedQuotes(feed,[sourceClock],null,now).rows.find(r=>r.kind==='spread'&&r.side==='home')!;
+ assert.deepEqual(sourceTape.quotes,[[earlier,-106,10],[now-60000,-106,10]],'an explicitly stored matching provider quote and its real current confirmation keep both original clocks');
+ for(const change of [{currentPriceObservedAt:iso(now+1)},{currentPriceObservedAt:iso(now)},{currentPriceAmerican:-110},{currentPriceSportsbook:'fanduel'},{line:10.5}]){
+  const bad=structuredClone(sourceClock);Object.assign(bad.markets.first_inning,change);
+  const actual=accumulateNflPublishedQuotes(feed,[bad],null,now).rows.find(r=>r.kind==='spread'&&r.side==='home')!;
+  assert.equal(actual.quotes.some(q=>q[0]===earlier),false,'unmatched price/book/line or future provider clock cannot establish a historical quote');
+ }
  const book=publicMarketDisplayHistory(before,bookDisplayTrail(spread,10))!;
  const visible=predictionMarketVisibleComparison(outcome,book,undefined,true);
  assert.equal(visible.shared,true,'the two real same-line observations restore the shared window');

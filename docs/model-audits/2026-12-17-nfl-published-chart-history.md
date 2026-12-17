@@ -50,9 +50,15 @@ if it changes a locked value, exceeds bounds or mixes contracts/sources.
 Validation on the initial saved 16-game board: the same bounded display feed
 retains 130→243 book/side/market entries, all below 450, with exact unchanged
 input bytes and download-budget counters. Tonight's moneyline source history
-retains 11→68 published/saved observations and Total 2→4. Its newly selected +10
-spread correctly retains one quote in that initial capture; no second timestamp
-is invented. Later real writer observations can extend that same contract.
+retains 11→69 published/saved observations and Total 2→5. Its newly selected +10
+spread retains the original stored provider quote time and its later genuine
+current confirmation, both at the same exact price/book/side/line. The renderer
+previously omitted the former and therefore had only one plotted point. The
+actual saved case changes separate-source rendering to a shared comparison over
+those two original timestamps; no capture/check time is promoted to a quote.
+The native time is admitted only when every public terminal quote field agrees;
+missing/mismatched/future source fields remain refused. These are display
+observations, not independent information for a model or confidence calculation.
 The 32 focused chart/source/lock checks, full `verify:model-change`, production
 TypeScript, lint and production build passed locally. The unrestricted legacy
 all-scripts TypeScript command exceeded its default heap; the actual production

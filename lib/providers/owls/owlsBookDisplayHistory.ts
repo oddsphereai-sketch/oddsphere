@@ -233,6 +233,16 @@ function accumulatePublishedQuotes(feed:BookDisplayFeed,games:DailyEdgeGameDto[]
           append(kind,capturedSide,book,stops.filter(stop=>stop.sportsbook===book).map(stop=>[Date.parse(stop.observedAt??""),stop.american,stop.line]),now);
       };
       capture(side,[...(market.lineTrail??[]),...(market.oddsTrail??[])]);
+      // NFL stores the original provider quote time separately from the
+      // actual published current confirmation. Keep that source observation
+      // too, only when every executable quote field agrees with the terminal.
+      // Never substitute this cycle's check/capture time for either clock.
+      const publicBook=sport==="nfl"?publicMarketDisplayBook(market):null;
+      const terminal=publicBook?.points.at(-1),sourceAt=Date.parse(market.currentPriceObservedAt??"");
+      if(publicBook&&terminal&&publicBook.sportsbook===market.currentPriceSportsbook&&
+        terminal[2]===market.currentPriceAmerican&&publicBook.line===(market.line??null)&&
+        Number.isFinite(sourceAt)&&sourceAt<=terminal[0])
+        append(kind,side,publicBook.sportsbook,[[sourceAt,terminal[2],publicBook.line??null]],terminal[0]);
       const other=kind==="total"?(side==="over"?"under":"over"):(side==="home"?"away":"home");
       if(market.opposingOddsTrail?.side===other)capture(other,market.opposingOddsTrail.stops);
     }
