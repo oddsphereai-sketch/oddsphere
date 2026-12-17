@@ -111,6 +111,14 @@ const eligible = nflForwardT60TrackingEligibility({
   officialRegistryLaunched: true,
 });
 assert.deepEqual(eligible, { eligible: true, reason: "eligible_regular_t60" });
+const legacyR60=decisions.map(d=>({...d,modelRelease:d.market==='moneyline'?"nfl_v1_daily_edge_model_2026_12_03_r60_complete_total_context":d.modelRelease,calibrationRelease:"nfl_v1_daily_edge_calibration_2026_12_03_r59_complete_total_context",decisionRelease:"nfl_v1_daily_edge_decision_2026_12_03_r69_complete_total_context"}));
+const legacyBytes=JSON.stringify(legacyR60);
+const legacyEligibility=(legacyDecisions:typeof decisions)=>nflForwardT60TrackingEligibility({stage:"t60",captureTiming:"on_time",t60LagMinutes:10,capturedAt,providerGameId:"1392216",gameStartsAt,decisions:legacyDecisions,publicationApproved:true,officialRegistryLaunched:true});
+assert.equal(legacyEligibility(legacyR60).eligible,true,"Original R60 market identities remain trackable without relabeling");
+assert.equal(legacyEligibility([{...legacyR60[0]!,modelRelease:NFL_R6_MONEYLINE_MODEL_RELEASE,calibrationRelease:NFL_R6_MONEYLINE_CALIBRATION_RELEASE},...legacyR60.slice(1)]).eligible,true);
+assert.equal(JSON.stringify(legacyR60),legacyBytes);
+assert.equal(legacyEligibility(legacyR60.map(d=>({...d,calibrationRelease:NFL_V1_ACTIONABLE_GRADE_CALIBRATION_RELEASE}))).eligible,false,"Legacy model cannot acquire new calibration semantics");
+
 assert.equal(nflForwardT60TrackingEligibility({
   stage: "t60",
   captureTiming: "on_time",

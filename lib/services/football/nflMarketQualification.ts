@@ -1,3 +1,4 @@
+import {nflCurrentPriceQualificationAt,nflCurrentPriceReceiptAvailable} from './nflCurrentPriceReceipt';
 import { createHash } from "node:crypto";
 import type { NflPreviewBookOdds } from "./balldontlieNflPreviewSlate";
 import type { NflV1WeekOneOutcomeForecast } from "./nflV1WeekOneOutcome";
@@ -108,8 +109,8 @@ export function nflPairedReferenceBooksAt(args: {
   const families = new Map<string, { book: NflPreviewBookOdds; at: number; signature: string; conflicted: boolean }>();
   for (const book of args.books) {
     if (book.providerGameId !== args.providerGameId || args.executionOnly && book.targetEligible === false) continue;
-    const at = Date.parse(nflMarketSourceAt(book, args.market));
-    if (!Number.isFinite(at) || at > evaluated || at >= kickoff || evaluated - at > 120 * 60_000) continue;
+    const at = nflCurrentPriceQualificationAt(book, args.market);
+    if (!nflCurrentPriceReceiptAvailable(book,evaluated) || !Number.isFinite(at) || at > evaluated || at >= kickoff || evaluated - at > 120 * 60_000) continue;
     const m = book[args.market];
     if (!m) continue;
     const pair = args.market === "moneyline" ? [book.moneyline!.homePrice, book.moneyline!.awayPrice]

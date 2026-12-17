@@ -10,7 +10,13 @@ import {
 } from "./nflV1ActionableGradeCandidate";
 
 export const NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE =
-  "nfl_forward_member_snapshot_2026_12_03_r76_complete_total_context" as const;
+  "nfl_forward_member_snapshot_2026_12_17_r77_current_price_receipt" as const;
+const NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR = {
+  snapshot: "nfl_forward_member_snapshot_2026_12_03_r76_complete_total_context",
+  fixture: "nfl_weekly_member_fixture_2026_12_03_r83_complete_total_context",
+  member: "nfl_v1_member_release_2026_12_03_r67_complete_total_context",
+  decision: "nfl_v1_daily_edge_decision_2026_12_03_r69_complete_total_context",
+} as const;
 const NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR = {
   snapshot: "nfl_forward_member_snapshot_2026_11_16_r74_known_starter_prior",
   fixture: "nfl_weekly_member_fixture_2026_11_16_r81_known_starter_prior",
@@ -368,6 +374,7 @@ const NFL_RAW_SIGNAL_PREVIOUS_FIXTURE_RELEASE =
 const NFL_NONPUSH_PREVIOUS_FIXTURE_RELEASE =
   "nfl_weekly_member_fixture_2026_09_21_r26_locked_transition_continuity" as const;
 const NFL_FORWARD_PREVIOUS_MEMBER_SNAPSHOT_RELEASES = [
+  NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.snapshot,
   NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.snapshot,
   NFL_KNOWN_STARTER_PREDECESSOR.snapshot,
   NFL_PUBLICATION_CLOCK_PREDECESSOR.snapshot,
@@ -494,6 +501,11 @@ function nflForwardMemberSnapshotKeyForRelease(
   input: { season: number; week: number },
   snapshotRelease: string,
 ): string {
+  if (snapshotRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.snapshot) {
+    return ["nfl", "daily-edge", input.season, input.week, snapshotRelease,
+      NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.fixture, NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.member,
+      NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.decision].join("::");
+  }
   if (snapshotRelease === NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.snapshot) {
     return ["nfl", "daily-edge", input.season, input.week, snapshotRelease,
       NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.fixture, NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.member,
@@ -906,6 +918,7 @@ export async function readNflForwardMemberSnapshot(input: {
   const now = input.now ? new Date(input.now).toISOString() : new Date().toISOString();
   const snapshotKeys = [...new Set([
     nflForwardMemberSnapshotKeyForRelease(input, NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE),
+    nflForwardMemberSnapshotKeyForRelease(input, NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.snapshot),
     nflForwardMemberSnapshotKeyForRelease(input, NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.snapshot),
     nflForwardMemberSnapshotKeyForRelease(input, NFL_KNOWN_STARTER_PREDECESSOR.snapshot),
     nflForwardMemberSnapshotKeyForRelease(input, NFL_PUBLICATION_CLOCK_PREDECESSOR.snapshot),
@@ -1032,6 +1045,10 @@ function validateNflForwardMemberSnapshot(
     decisionRelease === NFL_V1_ACTIONABLE_GRADE_DECISION_RELEASE &&
     fixtureRelease === NFL_WEEK_ONE_HELD_MEMBER_FIXTURE_RELEASE &&
     heldMemberFixtureRelease === NFL_WEEK_ONE_HELD_MEMBER_FIXTURE_RELEASE) ||
+    (memberRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.member &&
+      decisionRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.decision &&
+      fixtureRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.fixture &&
+      heldMemberFixtureRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.fixture) ||
     (memberRelease === NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.member &&
       decisionRelease === NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.decision &&
       fixtureRelease === NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.fixture &&
@@ -1288,6 +1305,7 @@ function validateNflForwardMemberSnapshot(
     !Number.isFinite(Date.parse(snapshot.sourceCapturedAt ?? "")) ||
     !Number.isFinite(Date.parse(snapshot.publishedAt ?? "")) ||
     ((snapshot.snapshotRelease === NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE ||
+      snapshot.snapshotRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.snapshot ||
       snapshot.snapshotRelease === NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.snapshot ||
       snapshot.snapshotRelease === NFL_KNOWN_STARTER_PREDECESSOR.snapshot) &&
       Date.parse(snapshot.publishedAt!) < Date.parse(snapshot.sourceCapturedAt!)) ||

@@ -1,0 +1,35 @@
+name: NFL current-price receipt proof
+on:
+  pull_request:
+    paths:
+      - 'lib/services/football/nfl*.ts'
+      - 'scripts/test-nfl-current-price-receipt.ts'
+      - 'scripts/test-nfl-publication-clock.ts'
+      - 'scripts/test-nfl-learned-total-context.ts'
+      - '.github/workflows/nfl-current-price-receipt-proof.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  nfl-current-price-receipt-proof:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+      SUPABASE_SERVICE_ROLE_KEY: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Current offers, original clocks, legacy locks and sole writer
+        run: |
+          node --import tsx scripts/test-nfl-current-price-receipt.ts
+          node --import tsx scripts/test-nfl-learned-total-context.ts
+          node --import tsx scripts/test-nfl-forward-member-snapshot.ts
+          node --import tsx scripts/test-nfl-forward-evidence-writer.ts
+          node --import tsx scripts/test-nfl-r6-shadow-writer.ts
+          node --import tsx scripts/test-nfl-official-tracking-record.ts
+          node --import tsx scripts/test-nfl-published-pregame-recovery.ts
+          node --import tsx scripts/test-nfl-published-deadline-tracking.ts
