@@ -4,6 +4,18 @@ Current full-game releases are modelR61/calibrationR60/decision+policyR70/
 memberR68/fixtureR84/snapshotR77/collectorR40/writerR128, dated2026_12_17 and
 suffixed `current_price_receipt`. Admission is
 `nfl_current_price_receipt_2026_12_17_r1_confirmed_current_response`.
+Exact exported release identifiers:
+
+- `nfl_v1_daily_edge_model_2026_12_17_r61_current_price_receipt`
+- `nfl_v1_daily_edge_calibration_2026_12_17_r60_current_price_receipt`
+- `nfl_v1_daily_edge_decision_2026_12_17_r70_current_price_receipt`
+- `nfl_v1_grade_policy_2026_12_17_r70_current_price_receipt`
+- `nfl_v1_member_release_2026_12_17_r68_current_price_receipt`
+- `nfl_weekly_member_fixture_2026_12_17_r84_current_price_receipt`
+- `nfl_forward_member_snapshot_2026_12_17_r77_current_price_receipt`
+- `nfl_forward_evidence_collector_2026_12_17_r40_current_price_receipt`
+- `nfl_forward_evidence_writer_2026_12_17_r128_current_price_receipt`
+
 The December3 learned Total head, model coefficients, all outcome arithmetic,
 price/grade/stake/risk rules, split qualification and movement semantics remain.
 
