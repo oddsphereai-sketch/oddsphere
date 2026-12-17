@@ -18,7 +18,9 @@ the existing bounded accumulation helper. Keep the CBB exported entry point and
 its behavior; other sports retain their literal bypass. Only open NFL games
 before T60 can contribute actual original quote timestamps, same-book opposing
 sides and their distinct handicaps. Repeated capture/check times add no quotes,
-price movement or opener. Cross-game/future/locked evidence is refused. Existing
+price movement or opener. Cross-game/future/locked evidence is refused. NFL archive reuse also requires
+an explicit named pick proving the original side and handicap; forecast-only
+legacy receipts with no pick cannot assign an unproven quote to today's side. Existing
 observations retain timestamp-tie precedence; both old/new handicap observations
 remain in line history, but only the selected handicap enters the price curve.
 
@@ -46,7 +48,7 @@ source receipts stay private locally. Roll back this display-only accumulation
 if it changes a locked value, exceeds bounds or mixes contracts/sources.
 
 Validation on the initial saved 16-game board: the same bounded display feed
-retains 130→265 book/side/market entries, all below 450, with exact unchanged
+retains 130→243 book/side/market entries, all below 450, with exact unchanged
 input bytes and download-budget counters. Tonight's moneyline source history
 retains 11→68 published/saved observations and Total 2→4. Its newly selected +10
 spread correctly retains one quote in that initial capture; no second timestamp

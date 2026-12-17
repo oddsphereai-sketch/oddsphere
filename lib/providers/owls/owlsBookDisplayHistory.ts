@@ -171,6 +171,16 @@ export function accumulateNflPublishedQuotes(feed:BookDisplayFeed,games:DailyEdg
   return accumulatePublishedQuotes(feed,games,archive,now,"nfl");
 }
 
+function nflArchiveSelectionMatches(game:DailyEdgeGameDto,frame:{pick:string;kind:string;side:string;line:number|null}):boolean{
+  if(typeof frame.pick!=="string"||!frame.pick.trim())return false;
+  const pick=frame.pick.trim().replace(/[−–]/g,"-").replace(/\s+ML$/i,"").toUpperCase();
+  if(frame.kind==="moneyline")return frame.line===null&&pick===(frame.side==="away"?game.awayTeam:frame.side==="home"?game.homeTeam:"");
+  const named=/^(.+?)\s+([+-]?\d+(?:\.\d+)?|PK)$/.exec(pick);
+  if(!named||Number(named[2]==="PK"?0:named[2])!==frame.line)return false;
+  return frame.kind==="total"?named[1]===(frame.side==="over"?"OVER":frame.side==="under"?"UNDER":""):
+    frame.kind==="spread"&&named[1]===(frame.side==="away"?game.awayTeam:frame.side==="home"?game.homeTeam:"");
+}
+
 function accumulatePublishedQuotes(feed:BookDisplayFeed,games:DailyEdgeGameDto[],archive:PrelockFeed|null,now:number,sport:"cbb"|"nfl"):BookDisplayFeed{
   const rows=new Map(feed.rows.map(row=>[identity(row),row]));
   for(const game of games){
@@ -197,7 +207,7 @@ function accumulatePublishedQuotes(feed:BookDisplayFeed,games:DailyEdgeGameDto[]
       if(receipt.event!==game.external_id||Date.parse(receipt.start)!==start||receipt.away!==game.awayTeam||receipt.home!==game.homeTeam)continue;
       for(const frame of [...(receipt.checkpoints??[]),receipt]){
         if(frame.event!==game.external_id||Date.parse(frame.start)!==start||frame.away!==game.awayTeam||frame.home!==game.homeTeam||!frame.book||frame.capturedAt>now||frame.capturedAt>=start||
-          sport==="nfl"&&frame.book.locked)continue;
+          sport==="nfl"&&(frame.book.locked||!nflArchiveSelectionMatches(game,frame)))continue;
         append(frame.kind,frame.side,frame.book.sportsbook,frame.book.marketHistory??frame.book.points.map(p=>[p[0],p[2],frame.book!.line??frame.line]),frame.capturedAt);
       }
     }

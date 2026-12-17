@@ -50,6 +50,12 @@ async function main(){
  assert.equal(accumulateNflPublishedQuotes(feed,[game],wrong,now).rows.find(r=>r.kind==='spread'&&r.side==='home')!.quotes.length,1,'other-event/other-team archives cannot enter a chart');
  const future={...archive,rows:[{...old,capturedAt:now+1,checkpoints:[]}]};
  assert.equal(accumulateNflPublishedQuotes(feed,[game],future,now).rows.find(r=>r.kind==='spread'&&r.side==='home')!.quotes.length,1);
+ for(const changed of [{pick:''},{pick:'SF -10'},{pick:'LAC +10.5'},{side:'away'}]){
+  const unproven={...archive,rows:[{...old,...changed,checkpoints:[]}]};
+  assert.equal(accumulateNflPublishedQuotes(feed,[game],unproven,now).rows.find(r=>r.kind==='spread'&&r.side==='home')!.quotes.length,1,'legacy forecast-only, wrong-side or wrong-line archive cannot be reinterpreted');
+ }
+ const legacyWinner={...archive,rows:[{...old,key:'moneyline' as const,kind:'moneyline',pick:'',side:'away',line:null,book:{sportsbook:'fanduel',line:null,locked:false,points:[[earlier,100/630,530]] as [number,number,number][]},checkpoints:[]}]};
+ assert.equal(accumulateNflPublishedQuotes(feed,[game],legacyWinner,now).rows.some(r=>r.book==='fanduel'),false,'a forecast-only legacy moneyline cannot assign an unproven price to the winner');
  const next=structuredClone(game);next.markets.first_inning.oddsTrail![0].observedAt=iso(now+1);
  assert.equal(accumulateNflPublishedQuotes(feed,[next],null,now).rows.some(r=>r.kind==='spread'&&r.side==='home'),false,'future source clocks stay refused');
  const alternate={...archive,rows:[{...old,line:10.5,pick:'LAC +10.5',book:{...old.book,line:10.5,points:[[earlier,.5,-100]] as [number,number,number][]}}]};
