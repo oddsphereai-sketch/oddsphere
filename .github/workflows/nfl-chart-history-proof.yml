@@ -1,0 +1,32 @@
+name: NFL chart history proof
+on:
+  pull_request:
+    paths:
+      - 'lib/providers/owls/owlsBookDisplayHistory.ts'
+      - 'scripts/test-nfl-continuous-market-tracking.tsx'
+      - '.github/workflows/nfl-chart-history-proof.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  nfl-chart-history-proof:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+      SUPABASE_SERVICE_ROLE_KEY: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Original quote capture and frozen reader precedence
+        run: |
+          node --import tsx scripts/test-nfl-continuous-market-tracking.tsx
+          node --import tsx scripts/test-cbb-continuous-market-tracking.ts
+          node --import tsx scripts/test-book-display-history-compaction.ts
+          node --import tsx scripts/test-prediction-market-nfl-standalone.tsx
+          node --import tsx scripts/test-prediction-market-public-tracker.tsx
+          node --import tsx scripts/test-prediction-market-frozen-route.ts
+          node --import tsx scripts/test-prediction-market-lock-contract-binding.ts
