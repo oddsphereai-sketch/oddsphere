@@ -57,11 +57,24 @@ async function main() {
   const newSnapshot = buildNflForwardMemberSnapshot({ fixture: currentFixture, season: 2026, week: 9, publishedAt: completedAt });
   assert.equal(newSnapshot.snapshotRelease, NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE);
   assert.deepEqual(newSnapshot.fixture, currentFixture, "new outer metadata must not touch any stored card, projection, grade or evidence");
+  const r76 = { ...predecessor,
+    snapshotRelease:"nfl_forward_member_snapshot_2026_12_03_r76_complete_total_context",
+    fixtureRelease:"nfl_weekly_member_fixture_2026_12_03_r83_complete_total_context",
+    memberRelease:"nfl_v1_member_release_2026_12_03_r67_complete_total_context",
+    decisionRelease:"nfl_v1_daily_edge_decision_2026_12_03_r69_complete_total_context",
+    publishedAt:completedAt,
+    fixture:{...predecessor.fixture,heldMemberFixtureRelease:"nfl_weekly_member_fixture_2026_12_03_r83_complete_total_context"},
+  } as unknown as NflForwardMemberSnapshot;
+  const r76Bytes=JSON.stringify(r76),r76Read=harness();
+  r76Read.writes.push({snapshot_key:storedKey(r76),payload:r76,generated_at:completedAt,updated_at:completedAt});
+  assert.deepEqual(await readNflForwardMemberSnapshot({client:r76Read.client,season:2026,week:9,now:completedAt}),r76,"R76 envelope keeps its exact opaque legacy member payload");
+  assert.equal(JSON.stringify(r76),r76Bytes);
+  await assert.rejects(()=>writeNflForwardMemberSnapshot({client:r76Read.client,snapshot:r76}),/legacy snapshots are read-only/);
   const legacyRead = harness();
   assert.deepEqual(await readNflForwardMemberSnapshot({ client: legacyRead.client, season: 2026, week: 9, now: completedAt }), predecessor,
     "R72 predecessor keeps its exact original payload and takes precedence over R71");
-  assert.equal(legacyRead.requested.length, 4);
-  assert.equal(legacyRead.requested[3], storedKey(predecessor), "fallback must address the full frozen R72 key, not just its release fragment");
+  assert.equal(legacyRead.requested.length, 5);
+  assert.equal(legacyRead.requested[4], storedKey(predecessor), "fallback must address the full frozen R72 key, not just its release fragment");
   await assert.rejects(() => writeNflForwardMemberSnapshot({ client: legacyRead.client, snapshot: predecessor }), /legacy snapshots are read-only/);
   await assert.rejects(() => writeNflForwardMemberSnapshot({ client: legacyRead.client, snapshot: { ...newSnapshot, publishedAt: predecessor.publishedAt } }), /publication/);
   assert.equal(legacyRead.writes.length, 0, "invalid or historical publications never reach the DB write");

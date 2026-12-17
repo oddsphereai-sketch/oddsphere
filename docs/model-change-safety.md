@@ -1,3 +1,32 @@
+## December17 NFL confirmed-current price qualification R61
+
+Current full-game releases are modelR61/calibrationR60/decision+policyR70/
+memberR68/fixtureR84/snapshotR77/collectorR40/writerR128, dated2026_12_17 and
+suffixed `current_price_receipt`. Admission is
+`nfl_current_price_receipt_2026_12_17_r1_confirmed_current_response`.
+The December3 learned Total head, model coefficients, all outcome arithmetic,
+price/grade/stake/risk rules, split qualification and movement semantics remain.
+
+A native paid current-price request and completed response can reconfirm an
+unchanged exact-game paired offer. Qualification uses the request start within
+the existing120-minute window and proves completed receipt availability before
+the decision. Provider last-change and per-market observation timestamps remain
+literal; receipt currentness is never new movement, professional flow or a
+synthetic opening. Invalid/partial/future/stale receipt, wrong game, capture-only
+execution and conflicting same-book pairs remain refused. Legacy offers with
+no transport clocks retain their original source-time rule.
+
+This fixes the December17 blanket48-market No Play board caused by dropping
+recently confirmed offers when vendor last-change timestamps aged. Prospective
+Total calibration may now consume an actually available unchanged reference;
+its exact fitted head and arithmetic are unchanged. There is no refit, outcome
+selection, forced grade, new provider request, writer, schedule or waiting quota.
+The sole `prediction_pipeline:nfl` lease and all existing locked payloads remain
+literal. R60/R76 legacy snapshot keys, source/decision identities, opaque reader
+precedence and tracking remain supported without relabeling.
+
+See [repair scope and checks](model-audits/2026-12-17-nfl-current-receipt-predeclaration.md).
+
 ## December16 full-UTC pregame lock coverage
 
 Operational schedule release `pregame_sweep_coverage_2026_12_16_r1_all_utc`

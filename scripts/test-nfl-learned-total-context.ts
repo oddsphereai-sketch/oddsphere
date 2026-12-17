@@ -57,12 +57,16 @@ const fallbacks: Array<Partial<typeof args>> = [
   { books: [{ ...book("fanduel"), availableAt: future }] },
   { books: [{ ...book("fanduel"), requestedAt: future }] },
   { books: [{ ...book("fanduel"), providerGameId: "wrong" }] },
-  { books: [{ ...book("fanduel"), observedAt: "2026-12-03T00:00:00Z" }] },
+  { books: [{ ...book("fanduel"), observedAt: "2026-12-03T00:00:00Z", requestedAt: "2026-12-03T00:00:00Z", availableAt: "2026-12-03T00:00:00Z" }] },
   { books: [book("pinnacle")] },
   { books: [book("fanduel"), { ...book("fanduel"), total: { line: 45.5, overPrice: -110, underPrice: -110 } }] },
 ];
 for (const change of fallbacks) assert.strictEqual(applyNflLearnedTotalContext({ ...args, ...change }).forecast, forecast);
 assert.strictEqual(applyNflLearnedTotalContext({ ...args, existingLockedRecord: true }).forecast, forecast);
+const reconfirmed = applyNflLearnedTotalContext({ ...args, books: [{ ...book("fanduel"), observedAt: "2026-12-03T00:00:00Z" }] });
+assert.equal(reconfirmed.receipt.status,"applied","A real current response can reconfirm an unchanged price without a new market move");
+assert.deepEqual(reconfirmed.forecast.totalDistribution,result.forecast.totalDistribution,"Receipt qualification does not alter the frozen calibration coefficients or arithmetic");
+
 const outdoor: NflForwardWeatherSnapshot = { ...weather, roofType: "outdoor", status: "forecast_available",
   forecast: { fetched_at: evaluatedAt, forecast_for: gameStartsAt, wind_speed_mph: 10,
     temperature_f: 45, precipitation_mm: 2 } as NonNullable<NflForwardWeatherSnapshot["forecast"]> };

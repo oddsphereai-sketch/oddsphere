@@ -133,6 +133,13 @@ export function nflForwardT60TrackingEligibility(args: {
   const gameStartsAt = Date.parse(args.gameStartsAt);
   const releasesAreCoherent = args.decisions.every((decision) => {
     const expected = NFL_TRACKING_MARKET_RELEASES[decision.market];
+    const previousModel = decision.market === "moneyline"
+      ? (decision.modelRelease === "nfl_v1_daily_edge_model_2026_12_03_r60_complete_total_context" &&
+        decision.calibrationRelease === "nfl_v1_daily_edge_calibration_2026_12_03_r59_complete_total_context") ||
+        (decision.modelRelease === NFL_R6_MONEYLINE_MODEL_RELEASE && decision.calibrationRelease === NFL_R6_MONEYLINE_CALIBRATION_RELEASE)
+      : decision.modelRelease === (decision.market === "spread" ? NFL_V1_EVENT_CONTAINED_SPREAD_MODEL_RELEASE : NFL_V1_MARKET_EVIDENCE_TOTAL_MODEL_RELEASE) &&
+        decision.calibrationRelease === "nfl_v1_daily_edge_calibration_2026_12_03_r59_complete_total_context";
+    if (previousModel && decision.decisionRelease === "nfl_v1_daily_edge_decision_2026_12_03_r69_complete_total_context") return true;
     return expected.some((release) =>
       decision.modelRelease === release.modelRelease &&
       decision.calibrationRelease === release.calibrationRelease) &&

@@ -1,3 +1,44 @@
+## December17 NFL confirmed-current price qualification R61
+
+Current full-game releases are modelR61/calibrationR60/decision+policyR70/
+memberR68/fixtureR84/snapshotR77/collectorR40/writerR128, dated2026_12_17 and
+suffixed `current_price_receipt`. Admission is
+`nfl_current_price_receipt_2026_12_17_r1_confirmed_current_response`.
+Exact exported release identifiers:
+
+- `nfl_v1_daily_edge_model_2026_12_17_r61_current_price_receipt`
+- `nfl_v1_daily_edge_calibration_2026_12_17_r60_current_price_receipt`
+- `nfl_v1_daily_edge_decision_2026_12_17_r70_current_price_receipt`
+- `nfl_v1_grade_policy_2026_12_17_r70_current_price_receipt`
+- `nfl_v1_member_release_2026_12_17_r68_current_price_receipt`
+- `nfl_weekly_member_fixture_2026_12_17_r84_current_price_receipt`
+- `nfl_forward_member_snapshot_2026_12_17_r77_current_price_receipt`
+- `nfl_forward_evidence_collector_2026_12_17_r40_current_price_receipt`
+- `nfl_forward_evidence_writer_2026_12_17_r128_current_price_receipt`
+
+The December3 learned Total head, model coefficients, all outcome arithmetic,
+price/grade/stake/risk rules, split qualification and movement semantics remain.
+
+A native paid current-price request and completed response can reconfirm an
+unchanged exact-game paired offer. Qualification uses the request start within
+the existing120-minute window and proves completed receipt availability before
+the decision. Provider last-change and per-market observation timestamps remain
+literal; receipt currentness is never new movement, professional flow or a
+synthetic opening. Invalid/partial/future/stale receipt, wrong game, capture-only
+execution and conflicting same-book pairs remain refused. Legacy offers with
+no transport clocks retain their original source-time rule.
+
+This fixes the December17 blanket48-market No Play board caused by dropping
+recently confirmed offers when vendor last-change timestamps aged. Prospective
+Total calibration may now consume an actually available unchanged reference;
+its exact fitted head and arithmetic are unchanged. There is no refit, outcome
+selection, forced grade, new provider request, writer, schedule or waiting quota.
+The sole `prediction_pipeline:nfl` lease and all existing locked payloads remain
+literal. R60/R76 legacy snapshot keys, source/decision identities, opaque reader
+precedence and tracking remain supported without relabeling.
+
+See [repair scope and checks](model-audits/2026-12-17-nfl-current-receipt-predeclaration.md).
+
 ## December16 CBB measured D1 entrant admission R16
 
 Current contextual model is `cbb_contextual_outcome_2026_12_16_r16_measured_d1_entrant`;
