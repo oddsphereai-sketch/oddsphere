@@ -143,8 +143,27 @@ export function playerReaderEvidence(packet:GamePacket,player:Player,allocate:(n
   result.market.limitations.push("No inference of money, informed bettors or verified provider freshness from price motion or archive timestamps");
   return result;
 }
-export function readerEvidence(packet:GamePacket){
+function buildReaderEvidence(packet:GamePacket){
   let counter=0;return Object.fromEntries(packet.players.map(p=>[p.id,playerReaderEvidence(packet,p,()=>`f${counter++}`)]));
+}
+const requestReaderMemo=Symbol('private_request_reader_evidence');
+type ReaderMemo={value?:ReturnType<typeof buildReaderEvidence>};
+/** One synchronous request owns its source clone. No game/global/cross-request
+ * cache; the private memo is never serialized or returned in the wire. */
+export function withRequestReaderEvidence<T>(packet:GamePacket,run:(owned:GamePacket)=>T):T{
+  const owned=structuredClone(packet);
+  Object.defineProperty(owned,requestReaderMemo,{value:{} as ReaderMemo});
+  const freeze=(value:unknown):void=>{if(value&&typeof value==='object'&&!Object.isFrozen(value)){Object.freeze(value);for(const child of Object.values(value))freeze(child);}};
+  freeze(owned);
+  return run(owned);
+}
+export function readerEvidence(packet:GamePacket){
+  const memo=(packet as GamePacket&{[requestReaderMemo]?:ReaderMemo})[requestReaderMemo];
+  if(!memo)return buildReaderEvidence(packet);
+  memo.value??=buildReaderEvidence(packet);
+  // Callers retain their original independently mutable derived evidence. One
+  // consumer cannot poison another's catalog/navigation or the frozen source.
+  return structuredClone(memo.value);
 }
 export function coverageSchema(evidence:Record<ReaderArea,ReaderAreaEvidence>){
   const fields=Object.fromEntries(READER_AREAS.map(area=>{const e=evidence[area],ids=e.facts.map(f=>f.id);return [area,{type:"object",additionalProperties:false,required:["status","factIds","effect","observation"],properties:{

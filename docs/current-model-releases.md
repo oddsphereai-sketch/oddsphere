@@ -1,3 +1,27 @@
+## December18 request-owned reader evidence reuse R9
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r9_request_reader_reuse`,
+NBAwriterR60/NFLpropswriterR133 ending `request_reader_reuse`, retains all R8 final
+claim/earlier-source/phase/budget/lease guards. GenerationR67/lawR5/gradeR7/
+selectionR10/storeR10 remain exact. Each synchronous request owns a cloned frozen
+source with a private nonserialized reader memo. Claims, raw reader areas and
+named source cards reuse the same deterministic reader build; each consumer
+receives an independent clone of derived evidence. No cross-request/game cache,
+source removal, alias/claim/schema/wire change or numeric acceptance relaxation.
+
+Actual R59 normal21:12 and21:21 cycles adopted R8 but made0new claims. Six EARLY
+slots remain pending; preparation timeout and insufficient complete-window
+findings are retained, not blamed on credits/vendor/output. Duplicate derived
+reader construction is removed prospectively, not a reconstruction of unretained
+per-phase latency. Synthetic actual request graph builds28whole-reader views
+without reuse versus12 with reuse for12NBA/NFL/MLB model/phase requests, exact
+whole body bytes and all actor/market/source fields preserved. Frozen source,
+consumer mutation, nested/different and next changed-source controls pass.
+Require all local/hosted mocked-realPG checks, two NEW consecutive fresh triple
+whole-product CLEAR rounds and protected actualReady/ordinary live proof. No
+paid test, manual trigger, new phase/cap/deadline/budget or stale-AI override.
+See [scope and controls](model-audits/2026-12-18-props-request-reader-reuse.md).
+
 ## December18 actual pre-claim final priority R8
 
 Current prospective schedule is `player_props_ai_schedule_2026_12_18_r8_final_claim_priority`;
