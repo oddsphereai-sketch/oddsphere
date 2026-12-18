@@ -1,3 +1,63 @@
+## December18 actual pre-claim final priority R8
+
+Current prospective schedule is `player_props_ai_schedule_2026_12_18_r8_final_claim_priority`;
+NBA private writerR59 and NFL props writerR132 end in `final_claim_priority`.
+R7/R58 was NEVER released: its second fresh review found an earlier FINAL could
+become due after its source-only fence ended, while later counts were pending.
+The first R7 CLEAR round is nonqualifying for this corrected candidate.
+
+R8 retains pending-source preparation overlap and rechecks every earlier-lock
+viable pending slot whose source fence ran before eligibility, at the actual
+authoritative claim call after exact preparation,
+whole-game admission, optional stronger counts and original input hashing. A
+newly due viable earlier FINAL refuses the later claim without changing either
+slot. Already failed/too-short/empty source work cannot cascade healthy holds.
+Only an actual acknowledged completed/failed result marks a local job terminal;
+a stale copied pending inventory cannot block later work after that terminal
+result. Count/game permits still drain; the next ordinary opportunity handles
+untouched jobs. No claim/send/receipt/finish authority, price/law/grade, source,
+phase, deadline, capacity, cadence, budget, model input or locked payload changes.
+Client admission checks are not proof of remote transaction-commit timestamps.
+
+The actual-runtime paired24-slot fixture first completes6EARLY, then reproduces
+the due boundary while6later counts await. R8 refuses all6later claims; a next
+ordinary pending-only invocation completes6earlierFINAL then6laterEARLY in order,
+with original6closed results and all24logical slots preserved. Original R7 and
+its original-grouping control independently reproduced the unsafe later claims.
+The ordinary R57 failure/closed history remain unchanged; controlled scheduling
+proof is not actual vendor timing, model comprehension, accuracy or collector
+coverage. Require TWO NEW consecutive fresh triple whole-product CLEAR rounds,
+all local/hosted mocked-realPG checks and protected actual-production/live proof.
+No extra paid test, stale-AI override, automatic law repair or historical replay.
+See [scope and controls](model-audits/2026-12-18-props-final-claim-priority.md).
+
+## December18 pending-cohort preparation priority R7
+
+Prospective schedule is `player_props_ai_schedule_2026_12_18_r7_pending_cohort_priority`;
+NBA private writerR58 and NFL props writerR131 end in `pending_cohort_priority`.
+GenerationR67/lawR5/gradeR7/selectionR10/storeR10 remain unchanged. An earlier
+source-only cohort shares the next pending review cohort's preparation fence.
+The pending game's own exact source/withdrawal is acknowledged before its counts
+start; counts overlap the earlier source-only refresh. Every earlier/same-lock
+source is still attempted and awaited before any paid claim. A pending earlier
+slot that can become due within the bounded invocation keeps its own priority.
+An unexpected earlier-slot clock boundary refuses the later wave and drains it.
+No source is omitted, failed/closed slot replayed or early slot bought after final
+eligibility. Physical count/generation pool16, selected-game bound16, exact two
+logical slots, original phases/requests/laws/numerics/leases/budgets stay exact.
+
+Actual R57 ordinary19:51 cycle adopted the writer but admitted no new reviews;
+six EARLY slots remained pending. A wholly mocked12-game actual-runtime fixture
+first completes six earlier slots, then models slow earlier source-only refresh.
+Original grouping admits0 next slots; preparation priority admits all6, after all
+source ACKs and with original completed jobs and24 paired slots preserved. This
+is controlled scheduling evidence, not a reconstruction of upstream latency or
+a completion/accuracy guarantee. Fresh two consecutive triple whole-product CLEAR
+rounds, full local/hosted mocked realPG, protected merge and ordinary live proof
+remain required. Source-context holds and high discretionary declines remain
+separate evidence/quality limitations; no stale AI is forced or paid proof bought.
+See [scope and controls](model-audits/2026-12-18-props-pending-cohort-priority.md).
+
 ## December18 privately owned exact count wire R6
 
 Prospective schedule is `player_props_ai_schedule_2026_12_18_r6_owned_count_wire`;
