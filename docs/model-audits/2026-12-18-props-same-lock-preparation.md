@@ -17,7 +17,11 @@ awaited. Paid claims stay behind the complete same/earlier-lock source fence.
 Untouched due sources receive preparation priority within their existing lock
 cohort. Eight complete in the controlled first writer; the ninth remains pending
 without a paid claim and completes through the existing pending-only rescue.
-All original completed jobs and locked payloads remain literal; the rescue is
+A crossing13-game early/final boundary keeps all13 finals eligible; obsolete
+early counts are individually cancelled/drained and cannot exhaust final slots.
+The cache retains at most32 original preparations (two per16 games), while
+active preparation and every count/generation still share the unchanged16-unit
+work bound. All original completed jobs and locked payloads remain literal; the rescue is
 not another logical review or a replay. A too-slow full source fence still
 refuses all claims. No source, phase, model, budget, capacity or deadline is cut.
 

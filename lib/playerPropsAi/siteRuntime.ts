@@ -175,19 +175,29 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
       armCountDeadline();
       const pendingCounts=new Set<Promise<number>>();
       const preparationLimit=Math.max(0,16-selectedJobs);
-      type Prepared={source:GamePacket;fundedPacket:GamePacket;parts:ReturnType<typeof prepareReviewParts>};
+      type Prepared={job:PropsAiJob;countAbort:AbortController;source:GamePacket;sourcePacket:GamePacket;fundedPacket:GamePacket;parts:ReturnType<typeof prepareReviewParts>};
       const prepared=new Map<string,Prepared>();
+      const retireClosedPreparations=()=>{
+        for(const entry of prepared.values())if(!dueNow(entry.job))entry.countAbort.abort(new Error('actual_review_window_closed'));
+      };
       const startPreparation=(job:PropsAiJob,packet:GamePacket)=>{
+        retireClosedPreparations();
         const prior=prepared.get(job.job_key);
         if(prior){if(prior.source!==packet)throw Error('scheduled_source_preparation_conflict');return true;}
-        if(prepared.size>=preparationLimit||!sourceWindow(job)||countAbort.signal.aborted)return false;
+        // At most two original logical slots per game, and at most16 games.
+        // Retired early work cannot consume a newly due final's logical slot;
+        // its real queued/in-flight work still drains through the same16 pool.
+        const livePreparations=[...prepared.values()].filter(entry=>dueNow(entry.job)&&!entry.countAbort.signal.aborted).length;
+        if(prepared.size>=Math.min(cohortJobs.length,32)||livePreparations>=preparationLimit||!sourceWindow(job)||countAbort.signal.aborted)return false;
         if(packet.sourceOfferSetStatus==='empty'&&(packet.sport==='nba'||packet.sport==='nfl'&&packet.sourceInputRelease===NFL_PLAYER_PROPS_EMPTY_CURRENT_RELEASE))return false;
         const native=nativeByFundedId.get(job.game_id)!;
         // Own one exact preparation snapshot. A later source/publication
         // callback cannot mutate bytes whose count is already in flight.
-        const fundedPacket=structuredClone({...packet,sourceGameId:native.id,gameId:job.game_id});
-        const ownCounts=new Set<Promise<number>>();
+        const sourcePacket=structuredClone(packet);
+        const fundedPacket={...sourcePacket,sourceGameId:native.id,gameId:job.game_id};
+        const ownCounts=new Set<Promise<number>>(),ownAbort=new AbortController();
         const parts=(async()=>{try{return await prepareReviewParts(fundedPacket,{key:config.key,fetchImpl:args.fetchImpl,onCountStage:parts=>{
+          if(!dueNow(job)||ownAbort.signal.aborted)throw new Error("actual_review_window_closed");
           const stageDeadline=Math.min(deadline,Date.now()+instant(job.lock_at)-instant(clock()))-propsAiTwoPhaseCompletionWindowMs(parts)-10000;
           // An already infeasible larger game stays pending; it must not
           // cancel a sibling whose smaller complete window still fits.
@@ -197,7 +207,10 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
         },count:(part,model)=>{
           // The API checks remaining time after this callback leaves the
           // shared pool, so waiting cannot start a late count request.
-          const pending=workAdmission.count(()=>countAiInput(jointReviewRequest(part,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST),{key:config.key,fetchImpl:args.fetchImpl,deadline:()=>countDeadline,signal:countAbort.signal}));
+          const pending=workAdmission.count(()=>{
+            if(!dueNow(job)||ownAbort.signal.aborted)throw new Error('actual_review_window_closed');
+            return countAiInput(jointReviewRequest(part,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST),{key:config.key,fetchImpl:args.fetchImpl,deadline:()=>countDeadline,signal:AbortSignal.any([countAbort.signal,ownAbort.signal])});
+          });
           ownCounts.add(pending);void pending.then(()=>ownCounts.delete(pending),()=>ownCounts.delete(pending));
           pendingCounts.add(pending);void pending.then(()=>pendingCounts.delete(pending),()=>pendingCounts.delete(pending));return pending;
         }});}finally{
@@ -205,7 +218,7 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
           // THIS game's exact requests before reserving its paid wave.
           while(ownCounts.size)await Promise.allSettled([...ownCounts]);
         }})();
-        prepared.set(job.job_key,{source:packet,fundedPacket,parts});
+        prepared.set(job.job_key,{job,countAbort:ownAbort,source:packet,sourcePacket,fundedPacket,parts});
         // Observe an early rejection now; the exact original rejection is still
         // awaited/reported after the paid fence, never silently retried.
         void parts.catch(()=>{});
@@ -261,11 +274,12 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
             // Recheck the actual boundary after all cohort source hooks. The
             // archived scheduled input is the exact source already observed.
             if(!dueNow(job))throw new Error("actual_review_window_closed");
-            const packet=sourcePackets.get(job.job_key)!;
-            if(packet.sourceOfferSetStatus==='empty'&&(packet.sport==='nba'||packet.sport==='nfl'&&packet.sourceInputRelease===NFL_PLAYER_PROPS_EMPTY_CURRENT_RELEASE)){findings.push(`review_deferred_empty_current_offers:${native.id}`);return null;}
-            if(!startPreparation(job,packet))throw Error('input_count_deadline_exhausted');
+            const captured=sourcePackets.get(job.job_key)!;
+            const source=prepared.get(job.job_key)?.sourcePacket??captured;
+            if(source.sourceOfferSetStatus==='empty'&&(source.sport==='nba'||source.sport==='nfl'&&source.sourceInputRelease===NFL_PLAYER_PROPS_EMPTY_CURRENT_RELEASE)){findings.push(`review_deferred_empty_current_offers:${native.id}`);return null;}
+            if(!startPreparation(job,captured))throw Error('input_count_deadline_exhausted');
             const own=prepared.get(job.job_key)!;
-            const parts=await own.parts,fundedPacket=own.fundedPacket;
+            const parts=await own.parts,fundedPacket=own.fundedPacket,packet=own.sourcePacket;
             const result=await runPropsReview({packet:fundedPacket,job,store,key:config.key,writerRunId:args.writerRunId!,generationSlot,gameAdmission,prepare:async()=>parts,preferStronger:job.stage==="final"&&packet.players.some(p=>p.missing.length>0),fetchImpl:args.fetchImpl,clock,deadline});
             if(result.status==="completed"&&"review" in result&&result.review){newlyCompletedReviews++;const completed=result.review;localCompleted.set(native.id,{packet,review:completed});const observedAt=clock();await handoffWithEvidence(packet,completed,observedAt,async()=>{await auditSource(packet,completed,observedAt,true);await args.onReviewObserved?.(packet,completed,true);if(args.onReviewReady){const before=instant(clock());await args.onReviewReady(packet,completed);const acknowledged=instant(clock()),lockAt=instant(packet.lock);if(before<lockAt&&acknowledged<lockAt)readyHandoffBeforeLock.set(native.id,lockAt);}});}
             if(result.status!=="completed")findings.push(`review_unavailable:${native.id}:${"reason" in result?result.reason:result.status}`);
@@ -275,6 +289,7 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
         // A skipped/closed slot must not leave queued or orphan counts crossing
         // into a later cohort or outside this existing leased writer.
         detachTimeout();countAbort.abort(new Error('input_count_preparation_closed'));
+        for(const entry of prepared.values())entry.countAbort.abort(new Error('input_count_preparation_closed'));
         await Promise.allSettled([...prepared.values()].map(entry=>entry.parts));
         while(pendingCounts.size)await Promise.allSettled([...pendingCounts]);
       }

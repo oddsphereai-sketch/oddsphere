@@ -1,5 +1,3 @@
-## December18 owner-approved provisional exception: NBA continuous Total reliability R51
-
 ## December18 same-lock exact preparation overlap R5
 
 Prospective schedule is `player_props_ai_schedule_2026_12_18_r5_same_lock_preparation_overlap`;
@@ -28,6 +26,7 @@ Require two new consecutive fresh triple whole-product CLEAR rounds, all local/
 hosted mocked realPG checks, fresh-main protected release and ordinary live proof.
 See [scope and controls](model-audits/2026-12-18-props-same-lock-preparation.md).
 
+## December18 owner-approved provisional exception: NBA continuous Total reliability R51
 
 On December18,2026 Daniel Mengel explicitly answered “Approve provisional R51
 release” to the exact R51 release request in PR1214. The request disclosed
