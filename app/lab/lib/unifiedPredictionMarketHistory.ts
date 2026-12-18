@@ -1,7 +1,7 @@
 import { predictionMarketBookLineHistory, predictionMarketComparison, type PredictionMarketBookTrail } from "./predictionMarketDisplay";
 import type { ReaderOutcome } from "@/lib/providers/owls/predictionMarketContracts";
 
-export const UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE = "prediction_market_display_2026_12_18_r6_full_number_path";
+export const UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE = "prediction_market_display_2026_12_18_r7_persistent_comparison";
 export type RecordedMarketQuote = [at: number, american: number, line: number | null];
 
 /** A rolling market path, NOT historical prices for today's new handicap.
