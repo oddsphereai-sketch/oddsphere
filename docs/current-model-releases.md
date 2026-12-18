@@ -1,3 +1,30 @@
+## December18 pending-cohort preparation priority R7
+
+Prospective schedule is `player_props_ai_schedule_2026_12_18_r7_pending_cohort_priority`;
+NBA private writerR58 and NFL props writerR131 end in `pending_cohort_priority`.
+GenerationR67/lawR5/gradeR7/selectionR10/storeR10 remain unchanged. An earlier
+source-only cohort shares the next pending review cohort's preparation fence.
+The pending game's own exact source/withdrawal is acknowledged before its counts
+start; counts overlap the earlier source-only refresh. Every earlier/same-lock
+source is still attempted and awaited before any paid claim. A pending earlier
+slot that can become due within the bounded invocation keeps its own priority.
+An unexpected earlier-slot clock boundary refuses the later wave and drains it.
+No source is omitted, failed/closed slot replayed or early slot bought after final
+eligibility. Physical count/generation pool16, selected-game bound16, exact two
+logical slots, original phases/requests/laws/numerics/leases/budgets stay exact.
+
+Actual R57 ordinary19:51 cycle adopted the writer but admitted no new reviews;
+six EARLY slots remained pending. A wholly mocked12-game actual-runtime fixture
+first completes six earlier slots, then models slow earlier source-only refresh.
+Original grouping admits0 next slots; preparation priority admits all6, after all
+source ACKs and with original completed jobs and24 paired slots preserved. This
+is controlled scheduling evidence, not a reconstruction of upstream latency or
+a completion/accuracy guarantee. Fresh two consecutive triple whole-product CLEAR
+rounds, full local/hosted mocked realPG, protected merge and ordinary live proof
+remain required. Source-context holds and high discretionary declines remain
+separate evidence/quality limitations; no stale AI is forced or paid proof bought.
+See [scope and controls](model-audits/2026-12-18-props-pending-cohort-priority.md).
+
 ## December18 privately owned exact count wire R6
 
 Prospective schedule is `player_props_ai_schedule_2026_12_18_r6_owned_count_wire`;
