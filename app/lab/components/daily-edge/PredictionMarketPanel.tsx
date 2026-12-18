@@ -138,7 +138,8 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   const movementView=!frozen&&view==="movement"&&!!book;
   const separateBookHistory=frozen&&!movementView&&standaloneHistory&&!!book?.points.length;
   const plottedBook=movementView||!frozen?book:visible.book;
-  const plotted=movementView?predictionMarketBookOnlyComparison(book):comparison;
+  const movementHistory=movementView?unifiedPredictionMarketHistory(null,book,current.checkedAt):null;
+  const plotted=movementHistory?{...predictionMarketBookOnlyComparison(book),bookPoints:movementHistory.prices,start:movementHistory.start,cutoff:movementHistory.end}:comparison;
   const chartStart=range==="24h"&&plotted.cutoff!==null?Math.max(plotted.start,plotted.cutoff-24*60*60_000):plotted.start;
   const history=chartStart===comparison.cutoff?comparison.points.slice(-1):predictionMarketWindowPoints(comparison.points,chartStart);
   const comparisonOutcome={...outcome,probability:movementView?outcome.probability:history.at(-1)?.[1]??outcome.probability};
@@ -150,11 +151,11 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   const bookDelta=windowBook?.points.length?100*(windowBook.points.at(-1)![1]-windowBook.points[0][1]):null;
   const kalshiOpening=outcome.openingQuote&&outcome.openingQuote.point[0]<=(comparison.cutoff??lockedAt??current.checkedAt)?outcome.openingQuote:null;
   const kalshiStart=kalshiOpening?.point??comparison.points[0];
-  const bookStart=comparedBook?predictionMarketBookStart(selectedMarket,marketKey==="moneyline"?outcome.label:selectedMarket.pick??"",comparedBook,selection?.line??null,plotted.cutoff??lockedAt??current.checkedAt):null;
+  const bookStart=!frozen&&book?.opening?{kind:"provider_opening" as const,point:book.opening.point}:comparedBook?predictionMarketBookStart(selectedMarket,marketKey==="moneyline"?outcome.label:selectedMarket.pick??"",comparedBook,selection?.line??null,plotted.cutoff??lockedAt??current.checkedAt):null;
   const changes=windowBook?.points.reduce((count,point,index)=>count+Number(index>0&&point[2]!==windowBook.points[index-1][2]),0)??0;
   const legend=<div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#b9acc7] sm:pl-[26px]">
     <span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#7de3c1]"/>Kalshi{movementView?" quote":""}{context?.method==="push_adjusted"?" · push-adjusted":context?.method==="nearby"?" · nearby line":""}</span>
-    {plottedBook||separateBookHistory?<span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#b7a0f4]"/>{bookName} {bookLabel}{separateBookHistory?" · history below":""}</span>:<span>{book?"Sportsbook history awaiting overlap":"Sportsbook quote unavailable"}</span>}
+    {plottedBook||separateBookHistory?<span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#b7a0f4]"/>{bookName} {!frozen&&(kind==="spread"||kind==="total")?`${kind} market`:bookLabel}{separateBookHistory?" · history below":""}</span>:<span>{book?"Sportsbook history awaiting overlap":"Sportsbook quote unavailable"}</span>}
   </div>;
   return withHistorical(<section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={frozen?PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE:UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE} data-chart-locked-at={frozen&&Number.isFinite(lockedAt)?lockedAt:undefined} data-prelock-captured-at={current.prelockCapturedAt}
     className={variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:grid grid-cols-[minmax(170px,.9fr)_minmax(0,1.7fr)_minmax(150px,.85fr)] items-center gap-x-5 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>
