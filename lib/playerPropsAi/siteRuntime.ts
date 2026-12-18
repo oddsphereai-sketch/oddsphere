@@ -157,19 +157,79 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
     let selectedJobs=0;
     for(const cohort of cohorts){
       const cohortIds=new Set(cohort.map(g=>g.id)),cohortJobs=pendingJobs.filter(job=>cohortIds.has(nativeByFundedId.get(job.game_id)?.id??''));
+      // Counts may overlap later SAME-cohort source handoffs, only after this
+      // game's own exact scheduled source/withdrawal has been acknowledged.
+      // Every paid claim remains below the complete-cohort source fence.
+      let countDeadline=Math.min(deadline,Date.now()+(lockOf(cohort[0])-instant(clock())))-preparationReserve;
+      const countAbort=new AbortController();
+      let detachTimeout=()=>{};
+      const armCountDeadline=()=>{
+        detachTimeout();
+        const remaining=Math.ceil(countDeadline-Date.now());
+        if(remaining<=0){countAbort.abort(new Error("input_count_deadline_exhausted"));return;}
+        const timeout=AbortSignal.timeout(remaining);
+        const abort=()=>countAbort.abort(timeout.reason);
+        timeout.addEventListener("abort",abort,{once:true});
+        detachTimeout=()=>timeout.removeEventListener("abort",abort);
+      };
+      armCountDeadline();
+      const pendingCounts=new Set<Promise<number>>();
+      const preparationLimit=Math.max(0,16-selectedJobs);
+      type Prepared={source:GamePacket;fundedPacket:GamePacket;parts:ReturnType<typeof prepareReviewParts>};
+      const prepared=new Map<string,Prepared>();
+      const startPreparation=(job:PropsAiJob,packet:GamePacket)=>{
+        const prior=prepared.get(job.job_key);
+        if(prior){if(prior.source!==packet)throw Error('scheduled_source_preparation_conflict');return true;}
+        if(prepared.size>=preparationLimit||!sourceWindow(job)||countAbort.signal.aborted)return false;
+        if(packet.sourceOfferSetStatus==='empty'&&(packet.sport==='nba'||packet.sport==='nfl'&&packet.sourceInputRelease===NFL_PLAYER_PROPS_EMPTY_CURRENT_RELEASE))return false;
+        const native=nativeByFundedId.get(job.game_id)!;
+        // Own one exact preparation snapshot. A later source/publication
+        // callback cannot mutate bytes whose count is already in flight.
+        const fundedPacket=structuredClone({...packet,sourceGameId:native.id,gameId:job.game_id});
+        const ownCounts=new Set<Promise<number>>();
+        const parts=(async()=>{try{return await prepareReviewParts(fundedPacket,{key:config.key,fetchImpl:args.fetchImpl,onCountStage:parts=>{
+          const stageDeadline=Math.min(deadline,Date.now()+instant(job.lock_at)-instant(clock()))-propsAiTwoPhaseCompletionWindowMs(parts)-10000;
+          // An already infeasible larger game stays pending; it must not
+          // cancel a sibling whose smaller complete window still fits.
+          if(stageDeadline<=Date.now())throw new Error("input_count_deadline_exhausted");
+          if(stageDeadline<countDeadline){countDeadline=stageDeadline;armCountDeadline();}
+          if(countAbort.signal.aborted||countDeadline<=Date.now())throw new Error("input_count_deadline_exhausted");
+        },count:(part,model)=>{
+          // The API checks remaining time after this callback leaves the
+          // shared pool, so waiting cannot start a late count request.
+          const pending=workAdmission.count(()=>countAiInput(jointReviewRequest(part,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST),{key:config.key,fetchImpl:args.fetchImpl,deadline:()=>countDeadline,signal:countAbort.signal}));
+          ownCounts.add(pending);void pending.then(()=>ownCounts.delete(pending),()=>ownCounts.delete(pending));
+          pendingCounts.add(pending);void pending.then(()=>pendingCounts.delete(pending),()=>pendingCounts.delete(pending));return pending;
+        }});}finally{
+          // A rejected partition can leave counts queued/in flight. Drain
+          // THIS game's exact requests before reserving its paid wave.
+          while(ownCounts.size)await Promise.allSettled([...ownCounts]);
+        }})();
+        prepared.set(job.job_key,{source:packet,fundedPacket,parts});
+        // Observe an early rejection now; the exact original rejection is still
+        // awaited/reported after the paid fence, never silently retried.
+        void parts.catch(()=>{});
+        return true;
+      };
+      try{
       const capture=async(game:LivePropsGame,job?:PropsAiJob)=>{
         // Future scheduled inputs and their current authority use the same UTC
         // spelling. Keep the persisted job and all historical input bytes exact.
         const packet=await args.load(game,{gameId:game.id,stage:job?.stage??"final",cutoff:clock(),lock:new Date(job?instant(job.lock_at):lockOf(game)).toISOString()},job?{purpose:"scheduled_review",job}:{purpose:"lock_authority"});
         const observedAt=clock(),latest=latestForPacket(packet,priorAccepted,observedAt);capturedPackets.set(game.id,packet);
         await handoffWithEvidence(packet,latest,observedAt,async()=>{await auditSource(packet,latest,observedAt,initialLookupSucceeded);await args.onSourceReady?.(packet,latest,observedAt,initialLookupSucceeded);});
-        if(job)sourcePackets.set(job.job_key,packet);
+        if(job){sourcePackets.set(job.job_key,packet);startPreparation(job,packet);}
       };
       // Attempt every same/earlier-lock game's actual source/withdrawal handoff
       // before this cohort can claim money. Later-lock native refreshes cannot
       // consume an urgent final's preparation window. A failed unrelated game
       // preserves its own LKG and cannot cascade into healthy game demotions.
-      for(const game of cohort){
+      // Prepare still-pending due games first within this SAME lock cohort.
+      // Previously completed siblings still receive every source/withdrawal
+      // handoff before a paid claim, but cannot starve an untouched rescue slot.
+      const urgentSourceIds=new Set(cohortJobs.filter(sourceWindow).map(job=>nativeByFundedId.get(job.game_id)!.id));
+      const sourceOrder=[...cohort.filter(game=>urgentSourceIds.has(game.id)),...cohort.filter(game=>!urgentSourceIds.has(game.id))];
+      for(const game of sourceOrder){
         const job=cohortJobs.find(j=>nativeByFundedId.get(j.game_id)?.id===game.id&&sourceWindow(j));
         if(!args.onSourceReady&&!job)continue;
         try{
@@ -186,68 +246,38 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
       if(deadline-Date.now()<PROPS_AI_MIN_REVIEW_WINDOW_MS){findings.push("review_deferred_writer_deadline");continue;}
       // A final may have become due during these awaited source callbacks.
       // Capture that exact scheduled packet and complete its own source handoff
-      // before any count can start; never relabel an earlier packet's cutoff.
+      // before its own count can start; never relabel an earlier packet's cutoff.
       for(const job of batch){
         const native=nativeByFundedId.get(job.game_id)!;
         if(sourcePackets.has(job.job_key)||sourceFailed.has(native.id)||!sourceWindow(job))continue;
         try{await capture(native,job);}catch(error){sourceFailed.add(native.id);findings.push(`source_or_review_unavailable:${native.id}:${propsAiFailureCode(error)}`);}
       }
-      const preparable=batch.filter(job=>sourceWindow(job)&&sourcePackets.has(job.job_key)&&!sourceFailed.has(nativeByFundedId.get(job.game_id)!.id));
+      const preparable=batch.filter(job=>(prepared.has(job.job_key)||sourceWindow(job))&&sourcePackets.has(job.job_key)&&!sourceFailed.has(nativeByFundedId.get(job.game_id)!.id));
       for(const job of batch.filter(job=>!preparable.includes(job)))findings.push(`review_preparation_deferred_lock:${job.game_id}`);
       if(!preparable.length){findings.push("review_preparation_deferred_deadline");continue;}
-        let countDeadline=Math.min(deadline,Date.now()+Math.min(...preparable.map(job=>instant(job.lock_at)-instant(clock()))))-preparationReserve;
-        if(countDeadline<=Date.now()){findings.push("review_preparation_deferred_deadline");continue;}
-        const countAbort=new AbortController();
-        let detachTimeout=()=>{};
-        const armCountDeadline=()=>{
-          detachTimeout();
-          const remaining=Math.ceil(countDeadline-Date.now());
-          if(remaining<=0){countAbort.abort(new Error("input_count_deadline_exhausted"));return;}
-          const timeout=AbortSignal.timeout(remaining);
-          const abort=()=>countAbort.abort(timeout.reason);
-          timeout.addEventListener("abort",abort,{once:true});
-          detachTimeout=()=>timeout.removeEventListener("abort",abort);
-        };
-        armCountDeadline();
-        const pendingCounts=new Set<Promise<number>>();
         await Promise.all(preparable.map(async job=>{
           const native=nativeByFundedId.get(job.game_id)!;
-          const ownCounts=new Set<Promise<number>>();
           try{
             // Recheck the actual boundary after all cohort source hooks. The
             // archived scheduled input is the exact source already observed.
             if(!dueNow(job))throw new Error("actual_review_window_closed");
             const packet=sourcePackets.get(job.job_key)!;
             if(packet.sourceOfferSetStatus==='empty'&&(packet.sport==='nba'||packet.sport==='nfl'&&packet.sourceInputRelease===NFL_PLAYER_PROPS_EMPTY_CURRENT_RELEASE)){findings.push(`review_deferred_empty_current_offers:${native.id}`);return null;}
-            const fundedPacket={...packet,sourceGameId:native.id,gameId:job.game_id};
-            const parts=await (async()=>{try{return await prepareReviewParts(fundedPacket,{key:config.key,fetchImpl:args.fetchImpl,onCountStage:parts=>{
-              const stageDeadline=Math.min(deadline,Date.now()+instant(job.lock_at)-instant(clock()))-propsAiTwoPhaseCompletionWindowMs(parts)-10000;
-              // An already infeasible larger game stays pending; it must not
-              // cancel a sibling whose smaller complete window still fits.
-              if(stageDeadline<=Date.now())throw new Error("input_count_deadline_exhausted");
-              if(stageDeadline<countDeadline){countDeadline=stageDeadline;armCountDeadline();}
-              if(countAbort.signal.aborted||countDeadline<=Date.now())throw new Error("input_count_deadline_exhausted");
-            },count:(part,model)=>{
-              // The API checks remaining time after this callback leaves the
-              // shared pool, so waiting cannot start a late count request.
-              const pending=workAdmission.count(()=>countAiInput(jointReviewRequest(part,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST),{key:config.key,fetchImpl:args.fetchImpl,deadline:()=>countDeadline,signal:countAbort.signal}));
-              ownCounts.add(pending);void pending.then(()=>ownCounts.delete(pending),()=>ownCounts.delete(pending));
-              pendingCounts.add(pending);void pending.then(()=>pendingCounts.delete(pending),()=>pendingCounts.delete(pending));return pending;
-            }});}finally{
-              // A rejected partition can leave counts queued/in flight. Drain
-              // THIS game's exact requests before reserving its paid wave.
-              while(ownCounts.size)await Promise.allSettled([...ownCounts]);
-            }})();
+            if(!startPreparation(job,packet))throw Error('input_count_deadline_exhausted');
+            const own=prepared.get(job.job_key)!;
+            const parts=await own.parts,fundedPacket=own.fundedPacket;
             const result=await runPropsReview({packet:fundedPacket,job,store,key:config.key,writerRunId:args.writerRunId!,generationSlot,gameAdmission,prepare:async()=>parts,preferStronger:job.stage==="final"&&packet.players.some(p=>p.missing.length>0),fetchImpl:args.fetchImpl,clock,deadline});
             if(result.status==="completed"&&"review" in result&&result.review){newlyCompletedReviews++;const completed=result.review;localCompleted.set(native.id,{packet,review:completed});const observedAt=clock();await handoffWithEvidence(packet,completed,observedAt,async()=>{await auditSource(packet,completed,observedAt,true);await args.onReviewObserved?.(packet,completed,true);if(args.onReviewReady){const before=instant(clock());await args.onReviewReady(packet,completed);const acknowledged=instant(clock()),lockAt=instant(packet.lock);if(before<lockAt&&acknowledged<lockAt)readyHandoffBeforeLock.set(native.id,lockAt);}});}
             if(result.status!=="completed")findings.push(`review_unavailable:${native.id}:${"reason" in result?result.reason:result.status}`);
           }catch(error){findings.push(`source_or_review_unavailable:${native.id}:${propsAiFailureCode(error)}`);}
-        })).finally(async()=>{
-          // No queued/orphan count may survive the cohort or leased runtime.
-          // Ready reservations and counts share the same16 physical work units.
-          try{while(pendingCounts.size)await Promise.allSettled([...pendingCounts]);}
-          finally{detachTimeout();countAbort.abort(new Error("input_count_preparation_closed"));}
-        });
+        }));
+      }finally{
+        // A skipped/closed slot must not leave queued or orphan counts crossing
+        // into a later cohort or outside this existing leased writer.
+        detachTimeout();countAbort.abort(new Error('input_count_preparation_closed'));
+        await Promise.allSettled([...prepared.values()].map(entry=>entry.parts));
+        while(pendingCounts.size)await Promise.allSettled([...pendingCounts]);
+      }
     }
     // Native source identity is stored in each accepted result; avoids fragile cross-provider IDs in readers.
     const rows=await args.client.from("player_props_ai_reviews").select("result").eq("sport",args.sport).eq("state","completed").gte("scheduled_start",now.slice(0,10)).order("completed_at",{ascending:false}).limit(ACCEPTED_REVIEW_READ_LIMIT);

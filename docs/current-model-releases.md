@@ -1,5 +1,34 @@
 ## December18 NBA owner-approved provisional continuous Total reliability R51
 
+## December18 same-lock exact preparation overlap R5
+
+Prospective schedule is `player_props_ai_schedule_2026_12_18_r5_same_lock_preparation_overlap`;
+NBA private writerR56 and NFL props writerR129 end in `cohort_count_overlap`.
+GenerationR67, lawR5, gradeR7, selectionR10, storeR10 and all numerical/source
+schemas remain exact. Shared work admission stays16, both original phases and
+all original request/correction/source/identity/lock/budget guards remain.
+
+After a game's own exact scheduled source/withdrawal handoff, its existing
+exact-input count preparation may overlap later SAME-lock source handoffs.
+Every same/earlier-lock source is still attempted and awaited before ANY paid
+claim. Due untouched games prepare first within their lock cohort; completed,
+failed and expired jobs are never replayed. Counts and queued/orphan requests
+are drained within the existing sport lease even on skipped/unready exits.
+There is no new endpoint, phase, review slot, request allowance, capacity,
+source omission, prompt, grade, stake, spending control, manual call or paid test.
+
+A virtual nine-game source/count delay that leaves0claims in the original
+runtime completes8then the untouched ninth in an ordinary pending-only rescue.
+This is controlled timing evidence, not a historical latency reconstruction or
+future vendor guarantee. Original Dec13 logs prove substantial pre-count source
+handoff time and expired finals; exact original per-game count latency is not
+fully retained. One separately captured unresolved NFL actor lacks a team and
+original roster/native ID authority; this scheduling repair cannot invent it.
+Require two new consecutive fresh triple whole-product CLEAR rounds, all local/
+hosted mocked realPG checks, fresh-main protected release and ordinary live proof.
+See [scope and controls](model-audits/2026-12-18-props-same-lock-preparation.md).
+
+
 The owner-approved provisional R51 release is fully specified in
 [the release audit](model-audits/2026-12-18-nba-continuous-total-reliability.md).
 Its runtime model/record is
