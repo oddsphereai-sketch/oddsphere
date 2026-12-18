@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { publicPointLineSummary } from "../app/lab/lib/publicPointLineSummary";
+import { unifiedPredictionMarketHistory } from "../app/lab/lib/unifiedPredictionMarketHistory";
+import { UnifiedPredictionMarketChart } from "../app/lab/components/daily-edge/UnifiedPredictionMarketChart";
+import type { MarketEdgeDto, OddsTrailStopDto } from "../app/lab/lib/labTypes";
+import type { PredictionMarketBookTrail } from "../app/lab/lib/predictionMarketDisplay";
+import type { ReaderOutcome } from "../lib/providers/owls/predictionMarketContracts";
+
+const now = Date.parse("2026-12-18T14:00:00Z"), hour = 3600000;
+const stop = (line: number, american: number, hours: number, label: OddsTrailStopDto["label"], source: OddsTrailStopDto["source"] = "line_history"): OddsTrailStopDto => ({ line, american, observedAt: new Date(now - hours * hour).toISOString(), sportsbook: "caesars", label, source });
+// The latest different PRICE is still -16.5. Prior must retain the last
+// different NUMBER (-16), even on an opener/current round trip.
+const stops = [stop(-16.5,-110,12,"open","provider_opening"),stop(-14,-110,10,"move"),stop(-15.5,-110,8,"move"),stop(-16,-108,6,"move"),stop(-16.5,-107,4,"move"),stop(-16.5,-108,2,"move"),stop(-16.5,-108,0,"current")];
+const market = {line:-16.5,currentPriceAmerican:-108,currentPriceSportsbook:"caesars",lockedLineAt:null,lineTrail:stops,oddsTrail:stops} as MarketEdgeDto;
+const original = JSON.stringify(market), summary = publicPointLineSummary(market)!;
+assert.deepEqual([summary.openLine,summary.previousLine,summary.currentLine],[-16.5,-16,-16.5]);
+assert.equal(summary.previous,-108,"line and price belong to the SAME prior receipt");
+assert.equal(summary.returnedToOpening,true); assert.equal(summary.openingLabel,"Opening");
+assert.equal(publicPointLineSummary({...market,lockedLineAt:new Date(now).toISOString()}),null,"do not migrate a locked reader");
+assert.equal(publicPointLineSummary({...market,lineTrail:stops.map(s=>({...s,label:s.label==="current"?"locked":s.label})),oddsTrail:[]}),null);
+assert.equal(publicPointLineSummary({...market,currentPriceSportsbook:"fanduel"}),null,"never borrow another book's opener");
+assert.equal(publicPointLineSummary({...market,lineTrail:[...stops,stop(-13.5,-110,6,"move")]}),null,"conflicting same-time handicaps are not a main-line move");
+assert.equal(publicPointLineSummary({...market,lineTrail:stops.slice(1),oddsTrail:stops.slice(1)})!.openingLabel,"First recorded");
+assert.equal(JSON.stringify(market),original);
+
+const row = {team:"ALA",label:"ALA −14.5",asOf:new Date(now).toISOString(),probability:.515,history:[[now-7*hour,.46,1],[now-hour,.515,1]]} as ReaderOutcome;
+const book:PredictionMarketBookTrail={sportsbook:"betmgm",line:-15,locked:false,points:[[now,110/210,-110]],marketHistory:[[now-12*hour,-110,-12.5],[now-6*hour,-110,-15.5],[now-2*hour,-110,-16],[now,-110,-15]]};
+const context={kind:"spread" as const,method:"nearby" as const,requestedLabel:"ALA −15",displayLabel:"ALA −14.5",note:null,sources:[]};
+const captured=JSON.stringify({row,book});
+const data=unifiedPredictionMarketHistory(row,book,now);
+assert.equal(data.kalshi.length,2);assert.equal(data.prices.length,0);assert.equal(data.lines.length,4);
+assert.equal(data.start,now-7*hour);assert.equal(data.end,now-hour);assert.equal(data.lineStart,now-12*hour);assert.equal(data.lineEnd,now);
+const render=(b:PredictionMarketBookTrail,r:ReaderOutcome|null=row)=>renderToStaticMarkup(<UnifiedPredictionMarketChart row={r} book={b} context={context} bookLabel="ALA −15" kind="spread" now={now}/>);
+const html=render(book);
+assert.equal((html.match(/<svg /g)??[]).length,1,"one graph contains BOTH sources and numbered line history");
+assert.match(html,/data-kalshi-line/);assert.doesNotMatch(html,/data-book-odds=/,"a later book quote must not be moved backward to manufacture overlap");
+assert.doesNotMatch(html,/data-sportsbook-line=/,"a single original quote is a point, never a fabricated curve");
+assert.match(html,/data-point-line-history/);assert.match(html,/data-handicap="-12.5"/);assert.match(html,/data-handicap="-16"/);
+assert.match(html,/Different labeled thresholds; not identical wagers/);
+assert.match(html,/Kalshi ALA −14.5/);assert.match(html,/betmgm ALA −15/);
+const paired=render({...book,points:[[now-3*hour,115/215,-115],[now,110/210,-110]]});
+assert.match(paired,/data-kalshi-line/);assert.match(paired,/data-sportsbook-line="betmgm"/);assert.equal((paired.match(/<svg /g)??[]).length,1);
+const paths=[...paired.matchAll(/data-(?:kalshi-line|sportsbook-line)="[^"]*" d="([^"]+)"/g)].map(m=>m[1].match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!.map(Number));assert.equal(paths.length,2);assert.equal(paths[0][0],paths[1][0],"same starting pixel");assert.equal(paths[0].at(-2),paths[1].at(-2),"same ending pixel");
+assert.doesNotMatch(render({...book,points:[...book.points,[now+1,.8,-400]],marketHistory:[...book.marketHistory!,[now+1,-400,-30]]}),/data-book-odds="-400"|data-handicap="-30"/);
+assert.doesNotMatch(render(book,null),/data-kalshi-line/);
+const total=renderToStaticMarkup(<UnifiedPredictionMarketChart row={row} book={{...book,line:54.5,marketHistory:[[now-hour,-110,55.5],[now,-110,54.5]]}} context={undefined} bookLabel="Over 54.5" kind="total" now={now}/>);
+assert.match(total,/>Total history</);assert.match(total,/data-handicap="55.5"/);assert.equal((total.match(/<svg /g)??[]).length,1);
+assert.equal(JSON.stringify({row,book}),captured,"no quote, timestamp, line or stored record changes");
+console.log("PASS unified chart: two real source histories, one SVG, exact price threshold, independent numeric line axis, sparse and future bounds, distinct prior number, source identity and locked-reader refusal.");
