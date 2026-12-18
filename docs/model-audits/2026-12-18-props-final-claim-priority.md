@@ -9,8 +9,9 @@ Merely retaining separate cohorts does not guarantee priority at the claim.
 
 R8 binds the existing authoritative store methods. Immediately before its claim
 RPC, after all reviewer preparation/admission/optional count/hash work, it checks
-actual clock and original pending inventory for any earlier-lock due unfinished
-slot. The later claim returns skipped/earlier_due_review_priority when blocked;
+actual clock and original pending inventory for an earlier-lock viable unfinished
+slot whose source fence ran before eligibility. An already attempted failed,
+too-short or empty source cannot cascade a healthy later game into a hold. The later claim returns skipped/earlier_due_review_priority when blocked;
 no claim/send/charge, job close or extra review occurs. Exact completed/failed
 ACKs are remembered by job key locally, since the original pending read may be
 stale. No unknown failure or unacknowledged result is invented as terminal.

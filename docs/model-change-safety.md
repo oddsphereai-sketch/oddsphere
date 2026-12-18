@@ -7,9 +7,11 @@ become due after its source-only fence ended, while later counts were pending.
 The first R7 CLEAR round is nonqualifying for this corrected candidate.
 
 R8 retains pending-source preparation overlap and rechecks every earlier-lock
-pending slot at the actual authoritative claim call, after exact preparation,
+viable pending slot whose source fence ran before eligibility, at the actual
+authoritative claim call after exact preparation,
 whole-game admission, optional stronger counts and original input hashing. A
-newly due earlier FINAL refuses the later claim without changing either slot.
+newly due viable earlier FINAL refuses the later claim without changing either
+slot. Already failed/too-short/empty source work cannot cascade healthy holds.
 Only an actual acknowledged completed/failed result marks a local job terminal;
 a stale copied pending inventory cannot block later work after that terminal
 result. Count/game permits still drain; the next ordinary opportunity handles

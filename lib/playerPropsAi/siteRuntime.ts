@@ -161,14 +161,17 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
     const potentiallyDue=new Set(pendingJobs.filter(job=>job.state==='pending'&&instant(job.due_at)<=invocationEnd&&instant(job.lock_at)>instant(clock())&&!isMissedPropsEarlyWindow(job.stage,job.lock_at,clock()))
       .map(job=>nativeByFundedId.get(job.game_id)?.id).filter((id):id is string=>id!==undefined));
     const cohorts=propsPreparationCohorts(originalCohorts,potentiallyDue);
-    const locallyTerminal=new Set<string>();
-    const hasEarlierDue=(job:PropsAiJob)=>pendingJobs.some(other=>other.job_key!==job.job_key&&!locallyTerminal.has(other.job_key)&&instant(other.lock_at)<instant(job.lock_at)&&dueNow(other));
+    const locallyTerminal=new Set<string>(),futureAfterFence=new Set<string>();
+    const hasEarlierDue=(job:PropsAiJob)=>pendingJobs.some(other=>{
+      const native=nativeByFundedId.get(other.game_id);
+      return futureAfterFence.has(other.job_key)&&!locallyTerminal.has(other.job_key)&&instant(other.lock_at)<instant(job.lock_at)&&sourceWindow(other)&&native&&!sourceFailed.has(native.id)&&capturedPackets.get(native.id)?.sourceOfferSetStatus!=='empty';
+    });
     // Bind the existing authoritative store, checking priority at the actual
     // claim boundary after counts, whole-game admission and source hashing.
     // A prior source fence may finish before an earlier FINAL becomes due.
     const priorityStore=(job:PropsAiJob):PropsAiReviewStore=>({
       claim:(...args)=>hasEarlierDue(job)?Promise.resolve({claimed:false,reason:'earlier_due_review_priority'}):store.claim(...args),
-      send:store.send.bind(store),receipt:store.receipt.bind(store),fallback:store.fallback.bind(store),finish:store.finish.bind(store),
+      send:(...args)=>store.send(...args),receipt:(...args)=>store.receipt(...args),fallback:(...args)=>store.fallback(...args),finish:(...args)=>store.finish(...args),
     });
     const sourcePackets=new Map<string,GamePacket>(),sourceFailed=new Set<string>();
     let selectedJobs=0;
@@ -268,6 +271,11 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
           await capture(game,job);
         }catch(error){sourceFailed.add(game.id);findings.push(`lock_source_unavailable:${game.id}:${propsAiFailureCode(error)}`);}
       }
+      // Remember slots whose source fence passed before their eligibility.
+      // A later count/admission wait must not purchase ahead of a newly due,
+      // viable earlier slot. Already attempted failed/unpreparable sources
+      // remain independent and cannot cascade a healthy later game into hold.
+      for(const job of cohortJobs)if(instant(job.due_at)>instant(clock()))futureAfterFence.add(job.job_key);
       // Refuse a later paid wave if an unexpected clock advance made an earlier
       // deferred slot due. No invented clock, replay, source omission or priority
       // bypass: counts drain in finally and the untouched slots remain pending.
