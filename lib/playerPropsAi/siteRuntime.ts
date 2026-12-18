@@ -17,7 +17,7 @@ import {loadPropsCalendar,calendarWalletPlan,matchPropsCalendarGame,reconcilePro
 import {runPropsReview,type AcceptedGameReview} from "./reviewer";
 import {selectSiteReview,siteAiDecisions,siteReviewCoverage,siteReviewQualification,type SiteAiDecision} from "./publication";
 import {digest,instant,etDate} from "./evidence";
-import {PROPS_AI_RELEASE,PROPS_AI_ACCEPTED_RELEASES,PROPS_AI_SELECTION_RELEASE,PROPS_AI_SCHEDULE_RELEASE,PROPS_AI_MIN_REVIEW_WINDOW_MS} from "./releases";
+import {PROPS_AI_RELEASE,PROPS_AI_ACCEPTED_RELEASES,PROPS_AI_SELECTION_RELEASE,PROPS_AI_SCHEDULE_RELEASE,PROPS_AI_MIN_REVIEW_WINDOW_MS,PROPS_AI_MAX_PARTS} from "./releases";
 import {NFL_PLAYER_PROPS_EMPTY_CURRENT_RELEASE} from '../services/football/nflPlayerPropsContract';
 import {buildPropsSourceContextAudit,buildPropsSourceContextAuditSlate,type PropsSourceContextAudit} from './sourceContextAudit';
 /** Purpose is diagnostic context only; it never creates a review or source read. */
@@ -156,15 +156,20 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
     // A pending slot that can become due anywhere in this bounded invocation
     // retains its earlier cohort priority. Only genuinely source-only prefixes
     // move behind the next due source's own ACK/count start; all remain inside
-    // that complete earlier/same-lock paid fence.
+    // the same/protected-earlier-lock paid fence.
     const invocationEnd=instant(clock())+Math.max(0,deadline-Date.now());
     const potentiallyDue=new Set(pendingJobs.filter(job=>job.state==='pending'&&instant(job.due_at)<=invocationEnd&&instant(job.lock_at)>instant(clock())&&!isMissedPropsEarlyWindow(job.stage,job.lock_at,clock()))
       .map(job=>nativeByFundedId.get(job.game_id)?.id).filter((id):id is string=>id!==undefined));
-    const cohorts=propsPreparationCohorts(originalCohorts,potentiallyDue);
+    // A future source-only game cannot need a paid slot during this invocation,
+    // and its first lock is beyond the paid deadline plus two largest existing
+    // complete review windows reserved for awaited source cleanup. Its source still settles in this same sport lease.
+    const protectedSourceEnd=invocationEnd+2*propsAiTwoPhaseCompletionWindowMs(PROPS_AI_MAX_PARTS)+10000;
+    const cohorts=propsPreparationCohorts(originalCohorts,potentiallyDue,game=>lockOf(game)>protectedSourceEnd);
+    const awaitingSourceIds=new Set<string>();
     const locallyTerminal=new Set<string>(),futureAfterFence=new Set<string>();
     const hasEarlierDue=(job:PropsAiJob)=>pendingJobs.some(other=>{
       const native=nativeByFundedId.get(other.game_id);
-      return futureAfterFence.has(other.job_key)&&!locallyTerminal.has(other.job_key)&&instant(other.lock_at)<instant(job.lock_at)&&sourceWindow(other)&&native&&!sourceFailed.has(native.id)&&capturedPackets.get(native.id)?.sourceOfferSetStatus!=='empty';
+      return (futureAfterFence.has(other.job_key)||awaitingSourceIds.has(native?.id??''))&&!locallyTerminal.has(other.job_key)&&instant(other.lock_at)<instant(job.lock_at)&&sourceWindow(other)&&native&&!sourceFailed.has(native.id)&&capturedPackets.get(native.id)?.sourceOfferSetStatus!=='empty';
     });
     // Bind the existing authoritative store, checking priority at the actual
     // claim boundary after counts, whole-game admission and source hashing.
@@ -175,7 +180,8 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
     });
     const sourcePackets=new Map<string,GamePacket>(),sourceFailed=new Set<string>();
     let selectedJobs=0;
-    for(const {games:cohort,deferredSourceIds} of cohorts){
+    for(const {games:cohort,deferredSourceIds,afterReview=[]} of cohorts){
+      for(const game of afterReview){awaitingSourceIds.add(game.id);for(const job of pendingJobs)if(nativeByFundedId.get(job.game_id)?.id===game.id)futureAfterFence.add(job.job_key);}
       const cohortIds=new Set(cohort.map(g=>g.id)),cohortJobs=pendingJobs.filter(job=>cohortIds.has(nativeByFundedId.get(job.game_id)?.id??''));
       // Counts may overlap deferred earlier source-only and same-lock handoffs,
       // only after the game's own exact scheduled source/withdrawal has been acknowledged.
@@ -245,6 +251,7 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
         void parts.catch(()=>{});
         return true;
       };
+      let captureAfterReview:((game:LivePropsGame)=>Promise<void>)|null=null;
       try{
       const capture=async(game:LivePropsGame,job?:PropsAiJob)=>{
         // Future scheduled inputs and their current authority use the same UTC
@@ -254,7 +261,8 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
         await handoffWithEvidence(packet,latest,observedAt,async()=>{await auditSource(packet,latest,observedAt,initialLookupSucceeded);await args.onSourceReady?.(packet,latest,observedAt,initialLookupSucceeded);});
         if(job){sourcePackets.set(job.job_key,packet);startPreparation(job,packet);}
       };
-      // Attempt every same/earlier-lock game's actual source/withdrawal handoff
+      captureAfterReview=game=>capture(game);
+      // Attempt every same/protected-earlier-lock game's actual source/withdrawal handoff
       // before this cohort can claim money. Later-lock native refreshes cannot
       // consume an urgent final's preparation window. A failed unrelated game
       // preserves its own LKG and cannot cascade into healthy game demotions.
@@ -325,6 +333,14 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
         for(const entry of prepared.values())entry.countAbort.abort(new Error('input_count_preparation_closed'));
         await Promise.allSettled([...prepared.values()].map(entry=>entry.parts));
         while(pendingCounts.size)await Promise.allSettled([...pendingCounts]);
+        // No source is dropped, backgrounded or left outside the existing lease.
+        // These games have no due slot in the paid invocation and no near lock.
+        for(const game of afterReview){
+          if(!args.onSourceReady){awaitingSourceIds.delete(game.id);continue;}
+          try{if(lockOf(game)<=instant(clock()))throw new Error('source_window_closed');if(!captureAfterReview)throw new Error('source_capture_unavailable');await captureAfterReview(game);}
+          catch(error){sourceFailed.add(game.id);findings.push(`lock_source_unavailable:${game.id}:${propsAiFailureCode(error)}`);}
+          finally{awaitingSourceIds.delete(game.id);}
+        }
       }
     }
     // Native source identity is stored in each accepted result; avoids fragile cross-provider IDs in readers.

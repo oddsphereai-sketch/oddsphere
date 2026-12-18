@@ -1,3 +1,33 @@
+## December18 protected future-source priority R11
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r11_future_source_priority`,
+NBAwriterR62/NFLpropswriterR135 ending `future_source_priority`, changes scheduling
+only. GenerationR67/lawR5/gradeR7/selectionR10/storeR10/request bytes are unchanged.
+Earlier games with no logical review due during this bounded paid invocation,
+and first locks beyond its deadline plus twice the largest existing two-phase window
+and10seconds, may finish their source/publication handoff AFTER due paid work.
+Every source still settles before return in the SAME shared sport lease. Own,
+same-lock, actually due/soon-due and near-lock sources retain the paid fence.
+Actual pre-claim checks protect an unexpectedly newly due earlier slot even
+while its deferred source is awaiting capture. No source is omitted or paid
+before its OWN exact source ACK. Full inventory and factual/numeric guards,
+phases/caps/deadlines/pool16/two slots/budgets/locked records remain exact.
+
+R59's21:12/21:21 ordinary runs still made0newclaims. R60 was rejected unshipped:
+request cloning cost more CPU despite fewer builds. R61 remains uncommitted
+shadow only; no claim that its modest local saving fixes live admission.
+R11 removes the independent future-game publication dependency from the urgent
+paid window. The actual24-slot fixture with270seconds of future-only source
+handoffs admits0later jobs in the original grouping and6 with this dispatch,
+then awaits every future source. Near locks retain the fence/0claims; earlier
+final boundaries refuse later paid work; future source ACK faults stay explicit
+without erasing unrelated completed jobs. Timing is controlled, not historical
+latency reconstruction or future guarantee. Two NEW consecutive fresh triple
+whole-product CLEAR rounds, all mandatory local/hosted mocked-realPG checks,
+strict fresh-main protected release and actual ordinary live proof are required.
+No manual trigger, paid proof, third review, stale AI or historical replay.
+See [scope and controls](model-audits/2026-12-18-props-future-source-priority.md).
+
 ## December18 actual pre-claim final priority R8
 
 Current prospective schedule is `player_props_ai_schedule_2026_12_18_r8_final_claim_priority`;
