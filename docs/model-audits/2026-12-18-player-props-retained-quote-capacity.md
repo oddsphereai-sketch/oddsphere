@@ -1,6 +1,9 @@
 # NBA player-prop retained quote capacity repair
 
 Starting remote main: `a502c4e1a70d961282da21989e4cbe34aa8c0443`.
+Final integration base: `9ff5c1c9af7d42a6f610f5aeb8b4e79a5047c64c`.
+The owner-approved NBA R51 and all current chart changes are preserved intact.
+
 Scope: NBA private market-history capacity and the existing NBA props writer only.
 No numerical forecast, request, player/market selection, grade, price, stake,
 provider/model budget, phase, slot, cadence, lease or lock authority changes.
