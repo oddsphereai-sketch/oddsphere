@@ -10,6 +10,8 @@ import {PredictionMarketSourcePins} from "@/app/lab/lib/predictionMarketSourcePi
 import {publicMarketDisplayHistory,publicMarketPrelockHeldBook,publicMarketRecordedReferenceBook} from "@/app/lab/lib/publicMarketDisplayTrail";
 
 import {publicMarketInitialBook} from "@/app/lab/lib/publicMarketInitialQuote";
+import { UnifiedPredictionMarketChart } from "./UnifiedPredictionMarketChart";
+import { unifiedPredictionMarketHistory, UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE } from "@/app/lab/lib/unifiedPredictionMarketHistory";
 import type {CbbHistoricalBook} from "@/lib/services/cbb/cbbLockedBookHistory";
 
 type Receipt={historicalBook?:CbbHistoricalBook;market:ReaderMarketMatch|null;book:PredictionMarketBookTrail|null;availability?:string;prelockCapturedAt?:number;historicalThrough?:number;recoveredAt?:number;sourcePinned?:boolean;recordedContract?:boolean};
@@ -125,16 +127,17 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   const differentBookLine=!!book&&book.line!==undefined&&book.line!==(selection?.line??null);
   const bookLabel=differentBookLine?(kind==="total"?`${selection?.side==="under"?"Under":"Over"} ${book!.line}`:`${selection?.side==="away"?game.awayTeam:game.homeTeam} ${formatContractLine(book!.line!)}`):context?.requestedLabel??"moneyline";
   const visible=predictionMarketVisibleComparison(outcome,book,lockedAt,predictionMarketAllowsStandaloneHistory(game.sport,frozen,!!current.prelockCapturedAt,historicalCfb));
-  const comparison=visible.comparison;
+  const unified=!frozen?unifiedPredictionMarketHistory(outcome,book,current.checkedAt):null;
+  const comparison=unified?{...visible.comparison,points:unified.kalshi,bookPoints:unified.prices,start:unified.start,cutoff:unified.end,pending:false}:visible.comparison;
   const sharedHistory=predictionMarketHasSharedHistory(comparison);
   // Genuine supported Kalshi history remains visible without pretending a
   // one-quote sportsbook endpoint provides a full two-source overlap.
   const standaloneHistory=visible.standalone;
-  if(fallbackBook&&!sharedHistory&&!standaloneHistory)return withHistorical(<PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status="history_building" book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null} quote={!frozen||Date.parse(market.asOf)<=lockedAt!?{label:outcome.label,probability:outcome.probability,at:Date.parse(market.asOf),method:market.context?.method}:undefined}/>);
+  if(fallbackBook&&!sharedHistory&&!standaloneHistory&&frozen)return withHistorical(<PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} kind={kind} lockedAt={lockedAt} status="history_building" book={fallbackBook} recordedReference={!frozen?recordedReference:null} currentBook={selectedMarket.currentPriceSportsbook??null} quote={!frozen||Date.parse(market.asOf)<=lockedAt!?{label:outcome.label,probability:outcome.probability,at:Date.parse(market.asOf),method:market.context?.method}:undefined}/>);
   if(!comparison.points.length)return withHistorical(<PredictionMarketUnavailable variant={variant} label={selection?.label??marketLabel} status={frozen?"prelock_unavailable":"history_unavailable"} book={null}/>);
   const movementView=!frozen&&view==="movement"&&!!book;
-  const separateBookHistory=!movementView&&standaloneHistory&&!!book?.points.length;
-  const plottedBook=movementView?book:visible.book;
+  const separateBookHistory=frozen&&!movementView&&standaloneHistory&&!!book?.points.length;
+  const plottedBook=movementView||!frozen?book:visible.book;
   const plotted=movementView?predictionMarketBookOnlyComparison(book):comparison;
   const chartStart=range==="24h"&&plotted.cutoff!==null?Math.max(plotted.start,plotted.cutoff-24*60*60_000):plotted.start;
   const history=chartStart===comparison.cutoff?comparison.points.slice(-1):predictionMarketWindowPoints(comparison.points,chartStart);
@@ -153,7 +156,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
     <span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#7de3c1]"/>Kalshi{movementView?" quote":""}{context?.method==="push_adjusted"?" · push-adjusted":context?.method==="nearby"?" · nearby line":""}</span>
     {plottedBook||separateBookHistory?<span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#b7a0f4]"/>{bookName} {bookLabel}{separateBookHistory?" · history below":""}</span>:<span>{book?"Sportsbook history awaiting overlap":"Sportsbook quote unavailable"}</span>}
   </div>;
-  return withHistorical(<section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE} data-chart-locked-at={frozen&&Number.isFinite(lockedAt)?lockedAt:undefined} data-prelock-captured-at={current.prelockCapturedAt}
+  return withHistorical(<section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={frozen?PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE:UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE} data-chart-locked-at={frozen&&Number.isFinite(lockedAt)?lockedAt:undefined} data-prelock-captured-at={current.prelockCapturedAt}
     className={variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:grid grid-cols-[minmax(170px,.9fr)_minmax(0,1.7fr)_minmax(150px,.85fr)] items-center gap-x-5 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -174,9 +177,9 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
         <button type="button" aria-pressed={view==="comparison"} onClick={()=>setView("comparison")} className={view==="comparison"?"rounded bg-white/10 px-2 py-1 text-[#e0d7ed]":"rounded px-2 py-1 text-[#9d92ae]"}>Compare</button>
         <button type="button" aria-pressed={view==="movement"} onClick={()=>setView("movement")} className={view==="movement"?"rounded bg-white/10 px-2 py-1 text-[#e0d7ed]":"rounded px-2 py-1 text-[#9d92ae]"}>Full movement</button>
       </div>:null}
-      <PredictionMarketChart row={movementView?null:outcome} book={plottedBook} context={movementView?undefined:context} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange}/>
+      {frozen?<PredictionMarketChart row={outcome} book={plottedBook} context={context} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange}/>:<UnifiedPredictionMarketChart row={movementView?null:outcome} book={book} context={context} bookLabel={bookLabel} kind={kind} now={current.checkedAt} range={range} onRangeChange={setRange}/>}
       {separateBookHistory?<RecordedSportsbookHistory book={book!} label={bookLabel} lockedAt={lockedAt}/>:null}
-      {!frozen&&recordedReference?<RecordedSportsbookHistory book={recordedReference} label={labelAtBookLine(selection?.label??selectedMarket.pick??bookLabel,recordedReference.line)} referenceFor={selectedMarket.currentPriceSportsbook??null}/>:null}
+      {!frozen&&recordedReference?<details><summary className="text-[10px] text-[#ac9bbd]">Earlier {bookTitle(recordedReference.sportsbook)} history</summary><RecordedSportsbookHistory book={recordedReference} label={labelAtBookLine(selection?.label??selectedMarket.pick??bookLabel,recordedReference.line)} referenceFor={selectedMarket.currentPriceSportsbook??null}/></details>:null}
     </div>
     <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-white/[0.04] pt-2 text-[10px] text-[#b1a1bf] sm:mt-0 sm:block sm:space-y-2 sm:border-0 sm:pt-0">
       <p data-kalshi-start data-start-kind={kalshiOpening?.kind??"first_available"} data-start-at={kalshiStart[0]} className="min-w-0"><span className="font-semibold text-[#d9d1e4]">Kalshi {kalshiOpening?.kind==="opening_minute"?"opening minute":"first quoted"} · {(kalshiStart[1]*100).toFixed(1)}%</span><span className="block text-[#ac9bbd]">{time(kalshiStart[0],true)}</span><span className="block text-[#9d92ae]">{outcome.historyFrom?"History checked from market open":"Opening history pending"}{kalshiOpening?.kind==="first_available"?" · opening quote unavailable":""}</span></p>
@@ -186,7 +189,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
         {!frozen&&book?.opening&&book.opening.line!==(book.line??selection?.line??null)?<span className="block text-[#ac9bbd]">Market opened {kind==="total"?book.opening.line:formatContractLine(book.opening.line!)} · {formatPredictionMarketOdds(book.opening.point[2])} · {time(book.opening.point[0],true)}; chart is {bookLabel}</span>:null}
         <span className="block text-[#9d92ae]">{windowBook.points.length===1?"History building":changes>0?changes+" recorded "+(changes===1?"move":"moves"):"No recorded price change"} · same book{!frozen||archivedBook?" · in view":""}</span>
       </p>:null}
-      {(!frozen||archivedBook)&&book?<BookLineHistory book={book} kind={kind} start={chartStart} end={comparison.cutoff??undefined} frozen={frozen}/>:null}
+      {frozen&&archivedBook&&book?<BookLineHistory book={book} kind={kind} start={chartStart} end={comparison.cutoff??undefined} frozen={frozen}/>:null}
       {!frozen&&outcome.volume24h!==null?<p className="col-span-2"><span className="font-semibold text-[#d9d1e4]">{compact(outcome.volume24h)}</span> {context?.method==="push_adjusted"?"source contracts":"contracts"} · 24h</p>:null}
       <p className="col-span-2 text-[#9d92ae]">{current.availability==="refresh_failed"?"Refresh unavailable · retained quotes · ":""}{frozen?"Locked "+time(lockedAt!)+" · "+(historicalCfb?"historical quotes through ":"quotes through ")+time(comparison.cutoff??comparison.points.at(-1)![0]):movementView?"Sportsbook through "+time(plotted.cutoff!):comparison.cutoff!==null?"Compared through "+time(comparison.cutoff)+(book?.locked?" · frozen reference":""):comparison.pending?"Waiting for overlapping quotes":retained?"Last available Kalshi · "+time(Date.parse(market.asOf)):"Kalshi · "+time(Date.parse(market.asOf))}</p>
     </div>
@@ -230,13 +233,13 @@ export function PredictionMarketUnavailable({variant,label,status,book,kind,lock
         <p className="mt-2 text-[10px] leading-relaxed text-[#ac9bbd]">{message}</p>
         <p className="mt-2 text-[10px] text-[#b7a0f4]">{bookTitle(safeBook.sportsbook)} {bookLabel} · same book</p>
       </div>
-      <div className="mt-2 min-w-0 sm:mt-0"><PredictionMarketChart row={null} book={safeBook} context={undefined} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange}/></div>
+      <div className="mt-2 min-w-0 sm:mt-0">{lockedAt!==undefined?<PredictionMarketChart row={null} book={safeBook} context={undefined} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange}/>:<UnifiedPredictionMarketChart row={null} book={safeBook} context={undefined} bookLabel={bookLabel} kind={kind??(/^(Over|Under) /.test(label)?"total":"spread")} now={history.cutoff!} range={range} onRangeChange={setRange}/>}</div>
       <div className="mt-2 space-y-2 text-[10px] text-[#ac9bbd] sm:mt-0"><p className="font-semibold text-[#d9d1e4]">{bookTitle(safeBook.sportsbook)} {predictionMarketBookPricePath(windowBook,4)}</p>
         {safeOpening?<p>Provider open {safeOpening.line===null?"":safeOpening.line+" · "}{formatPredictionMarketOdds(safeOpening.point[2])}<span className="block">{time(safeOpening.point[0],true)}</span></p>:null}
-        <BookLineHistory book={safeBook} kind={kind??(/^(Over|Under) /.test(label)?"total":"spread")} start={start} end={history.cutoff!} frozen={lockedAt!==undefined}/>
+        {lockedAt!==undefined?<BookLineHistory book={safeBook} kind={kind??(/^(Over|Under) /.test(label)?"total":"spread")} start={start} end={history.cutoff!} frozen/>:null}
         <p>{lockedAt===undefined?"Sportsbook through ":"Pre-lock sportsbook through "}{time(last[0])}{safeBook.points.length===1?" · one quote recorded":""}</p>
       </div>
-      {lockedAt===undefined&&recordedReference?<div className="col-span-full"><RecordedSportsbookHistory book={recordedReference} label={referenceLabel} referenceFor={currentBook}/></div>:null}
+      {lockedAt===undefined&&recordedReference?<details className="col-span-full"><summary>Earlier {bookTitle(recordedReference.sportsbook)} history</summary><RecordedSportsbookHistory book={recordedReference} label={referenceLabel} referenceFor={currentBook}/></details>:null}
     </section>;
   }
   return <section aria-label={`Prediction market · ${label}`} data-prediction-market={variant} data-prediction-market-availability={status} className={variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:flex items-center gap-4 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>

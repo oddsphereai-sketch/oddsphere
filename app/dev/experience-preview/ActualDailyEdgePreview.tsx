@@ -75,6 +75,7 @@ import {
   resolveFirstInningMarketPulseMovement,
   resolvePointLineMarketPulseMovement,
 } from "@/app/lab/lib/dailyEdgeMarketPulseMovement";
+import { publicPointLineSummary } from "@/app/lab/lib/publicPointLineSummary";
 import { resolveDailyEdgeCurrentOnlyMovement } from "@/app/lab/lib/dailyEdgeCurrentOnlyMovement";
 import { dailyEdgeOpposingQuotePairMatches } from "@/app/lab/lib/dailyEdgeOpposingQuotePair";
 import { publicMarketBookKey,publicMarketDisplayStops,publicMarketDisplayedPrice,publicMarketDisplayedSportsbook } from "@/app/lab/lib/publicMarketDisplayTrail";
@@ -1621,7 +1622,7 @@ function CompactPointLineMovement({ market }: { market: MarketEdgeDto }) {
     ? stops.filter((stop) => publicMarketBookKey(stop.sportsbook) === publicMarketBookKey(terminal.sportsbook))
     : [];
   const coherent = sameBook.length >= 2 && (terminal?.label === "current" || terminal?.label === "locked");
-  const first = coherent ? sameBook[0]?.line ?? null : null;
+  let first = coherent ? sameBook[0]?.line ?? null : null;
   let previous: number | null = null;
   if (coherent) {
     for (let index = sameBook.length - 2; index > 0; index -= 1) {
@@ -1633,17 +1634,19 @@ function CompactPointLineMovement({ market }: { market: MarketEdgeDto }) {
     }
     if (previous === null && sameBook.length >= 2) previous = sameBook[sameBook.length - 2]?.line ?? null;
   }
+  const pointSummary = publicPointLineSummary(market);
+  if (pointSummary) { first = pointSummary.openLine; previous = pointSummary.previousLine; }
   const spreadSide = !isTotal ? (market.pick ?? "Spread").replace(/\s+[+-]?\d+(?:\.\d+)?(?:\s|$).*/, "").trim() || "Selected side" : null;
   const direction = !coherent || first === null
     ? "Pending"
     : sameTrackedLine(first, current)
-      ? "Unchanged"
+      ? pointSummary?.returnedToOpening ? "Returned to opening" : "Unchanged"
       : isTotal
         ? current > first ? "Total rose" : "Total fell"
         : current < first ? `${spreadSide} strengthened` : `${spreadSide} eased`;
   const formatPointLine = (value: number) => isSpread ? formatSigned(value) : formatNumber(value);
   const point = (label: string, value: number | null, currentPoint = false) => <div className="min-w-0"><p className="text-[6px] font-black uppercase tracking-wider text-gray-600">{label}</p><p className={`mt-0.5 font-mono text-sm font-black ${currentPoint ? "text-violet-200" : "text-gray-200"}`}>{value === null ? "—" : formatPointLine(value)}</p></div>;
-  const firstLabel = coherent && market.lockedLineAt == null && sameBook[0]?.source !== "provider_opening" ? "First recorded" : "Opening";
+  const firstLabel = pointSummary?.openingLabel ?? (coherent && market.lockedLineAt == null && sameBook[0]?.source !== "provider_opening" ? "First recorded" : "Opening");
   const marketLabel = isTotal ? "Total" : `${spreadSide} spread`;
   const lineSource = terminal?.sportsbook?.trim().toLowerCase() === "consensus"
     ? "Consensus line history"
@@ -1717,6 +1720,8 @@ type CoherentMovement = {
 };
 
 function resolveCoherentMovement(market: MarketEdgeDto): CoherentMovement {
+  const pointSummary = publicPointLineSummary(market);
+  if (pointSummary) return pointSummary;
   const displayedPrice = currentDisplayedPrice(market);
   const displayedBook = currentDisplayedSportsbook(market);
   // Group by book—not by point line—through the same public helper as the chart.
@@ -1847,6 +1852,8 @@ function resolveOpposingMovement(market: MarketEdgeDto): CoherentMovement | null
   const stops = (market.opposingOddsTrail?.stops ?? []).filter((stop) => Number.isFinite(stop.american));
   if (stops.length === 0) return null;
   const terminal = stops[stops.length - 1]!;
+  const pointSummary = publicPointLineSummary({ ...market, line: terminal.line, currentPriceAmerican: terminal.american, currentPriceSportsbook: terminal.sportsbook, lineTrail: stops, oddsTrail: stops });
+  if (pointSummary) return pointSummary;
   const sameBook = terminal.sportsbook
     ? stops.filter((stop) => publicMarketBookKey(stop.sportsbook) === publicMarketBookKey(terminal.sportsbook))
     : [];

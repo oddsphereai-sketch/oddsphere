@@ -107,7 +107,7 @@ async function run(){
  assert.match(panel,/Full window/);assert.match(panel,/aria-pressed=\{range===\"24h\"\}/);
  assert.match(panel,/predictionMarketVisibleComparison\(outcome,book,lockedAt,predictionMarketAllowsStandaloneHistory\(game\.sport,frozen,!!current\.prelockCapturedAt,historicalCfb\)\)/,
    "unlocked CBB Kalshi history stays visible before sportsbook overlap");
- assert.match(panel,/if\(fallbackBook&&!sharedHistory&&!standaloneHistory\)/,"only an ineligible standalone history takes the sportsbook-only fallback");
+ assert.match(panel,/if\(fallbackBook&&!sharedHistory&&!standaloneHistory&&frozen\)/,"legacy frozen readers retain their sportsbook-only fallback; unlocked charts keep both real sources");
  assert.match(route,/availability/);assert.doesNotMatch(route,/client\.(get|odds)|fetch\(/,"member reads cannot call upstream");
  console.log("PASS lifetime history: provider openings, exact line/side/book/event identity, market-specific availability/retry, retained opens, real timestamps, bounded request budgets and immutable locks.");
 }
