@@ -17,12 +17,14 @@ const full=unifiedPredictionMarketHistory(row,book,now);
 assert.equal(full.start,now-72*h);assert.equal(full.end,now);assert.equal(full.kalshi.length,3);assert.equal(full.prices.length,6);
 assert.deepEqual(full.quotes,tape);assert.deepEqual(book.points,[[now,110/210,-110]],"old handicaps are never inserted into the exact -15 contract history");
 assert.equal(full.segments.length,6);assert(full.segments.every(s=>s.every(p=>p[2]===s[0][2])),"no price segment joins different wagers");
-const render=(r:ReaderOutcome,b:PredictionMarketBookTrail,kind:string)=>renderToStaticMarkup(<UnifiedPredictionMarketChart row={r} book={b} context={undefined} bookLabel={kind==="total"?"Over 54.5":"HOME −15"} kind={kind} now={now}/>);
+const render=(r:ReaderOutcome,b:PredictionMarketBookTrail,kind:string,range:"all"|"24h"="all")=>renderToStaticMarkup(<UnifiedPredictionMarketChart row={r} book={b} context={undefined} bookLabel={kind==="total"?"Over 54.5":"HOME −15"} kind={kind} now={now} range={range}/>);
 const endpoints=(path:string)=>{const p=path.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!.map(Number);return[p[0],p.at(-2)];};
 const cases=[
  ["nba","spread",-4.5], ["cbb","total",148.5], ["nfl","spread",10], ["cfb","spread",-15],
  ["nhl","spread",1.5], ["mlb","total",8.5], ["wnba","spread",3.5], ["soccer","total",2.5], ["ucl","total",2.5],
  ["nba","moneyline",null], ["nfl","spread",0],
+ ["nba","total",212.5], ["cbb","spread",1.5], ["nfl","total",39.5], ["cfb","total",44.5],
+ ["nhl","total",6], ["mlb","spread",1.5], ["wnba","total",161.5],
 ] as const;
 for(const [sport,kind,currentLine] of cases){
  const numbers=kind==="moneyline"?tape.map(()=>null):sport==="nhl"?[-1.5,-1.5,1.5,1.5,1.5,1.5]:
@@ -35,6 +37,10 @@ for(const [sport,kind,currentLine] of cases){
  assert.ok(prices.length,`${sport}/${kind}: retained sportsbook history`);
  assert.equal(endpoints(kalshi)[0],endpoints(prices[0])[0]);assert.equal(endpoints(kalshi)[1],endpoints(prices.at(-1)!)[1]);
  if(kind!=="moneyline")assert.match(html,/data-point-line-history/);
+ const day=render(row,data,kind,"24h");
+ assert.match(day,/data-kalshi-line=/,`${sport}/${kind}: selecting 24h keeps Kalshi visible`);
+ assert.match(day,/data-sportsbook-line=/,`${sport}/${kind}: selecting 24h keeps the book visible`);
+ assert.equal(render(row,data,kind),html,`${sport}/${kind}: returning to full window restores the entire original number path`);
 }
 
 const staleBook={...book,points:[[now-90*h,110/210,-110]] as PredictionMarketBookTrail["points"],marketHistory:[[now-96*h,-110,-14],[now-90*h,-110,-15]] as typeof tape};

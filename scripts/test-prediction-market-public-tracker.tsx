@@ -53,8 +53,9 @@ assert.equal(pins.request(request),request,"an old session's Circa preference ca
 assert.equal(JSON.stringify(market),original);
 const ui=readFileSync("app/dev/experience-preview/ActualDailyEdgePreview.tsx","utf8"),panel=readFileSync("app/lab/components/daily-edge/PredictionMarketPanel.tsx","utf8"),route=readFileSync("app/api/lab/prediction-market/route.ts","utf8");
 assert.match(ui,/publicMarketDisplayStops\(market,displayedPrice,displayedBook\)/);assert.match(panel,/book=historicalCfb\?current\?\.book\?\?null:frozen\?legacyBook/);
-assert.match(panel,/useState<"movement"\|"comparison">\("comparison"\)/,"owner-selected default keeps both source curves on the common overlap");
-assert.match(panel,/Full movement/ ,"the actual earlier sportsbook move remains reachable without inventing earlier Kalshi quotes");
+assert.doesNotMatch(panel,/Full movement|movementView|setView/,"no chart mode can discard the available Kalshi curve");
+assert.match(panel,/<UnifiedPredictionMarketChart row=\{outcome\}/,"the shared chart always receives the real Kalshi outcome");
+assert.match(panel,/data-market-chart-view="comparison"/,"one combined chart preserves both sources");
 assert.ok(route.indexOf("if(game&&side&&predictionMarketLockBoundary")<route.indexOf('query.get("display")'),"legacy pre-lock archive precedence is evaluated before the new display binding");
 // Selection is the exact pre-extraction algorithm, including legacy locked
 // labels, ties, unknown-book groups and current-only fallback semantics.
