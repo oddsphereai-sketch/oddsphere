@@ -1,5 +1,6 @@
 import {retainPropsSourceEvidence} from './sourceEvidenceStore';
 import {propsAiWorkAdmission} from './workAdmission';
+import {propsPreparationCohorts} from './preparationCohorts';
 import {prepareReviewParts} from "./partitions";
 import {countAiInput} from "./openai";
 import {propsAiFailureCode,PROPS_AI_DIAGNOSTIC_RELEASE} from "./failureCode";
@@ -148,18 +149,27 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
       }else pendingJobs=due.data.sort((a,b)=>instant(a.lock_at)-instant(b.lock_at)||instant(a.due_at)-instant(b.due_at));
     }
     const lockOf=(game:LivePropsGame)=>instant(game.start)-3600000;
-    const cohorts=[...new Set(active.map(lockOf))].sort((a,b)=>a-b).map(lock=>active.filter(game=>lockOf(game)===lock));
+    const originalCohorts=[...new Set(active.map(lockOf))].sort((a,b)=>a-b).map(lock=>active.filter(game=>lockOf(game)===lock));
     const dueNow=(job:PropsAiJob)=>job.state==='pending'&&instant(job.due_at)<=instant(clock())&&instant(job.lock_at)>instant(clock())&&!isMissedPropsEarlyWindow(job.stage,job.lock_at,clock());
     const preparationReserve=propsAiTwoPhaseCompletionWindowMs(1)+10000;
     const sourceWindow=(job:PropsAiJob)=>dueNow(job)&&instant(job.lock_at)-instant(clock())>preparationReserve&&deadline-Date.now()>preparationReserve;
+    // A pending slot that can become due anywhere in this bounded invocation
+    // retains its earlier cohort priority. Only genuinely source-only prefixes
+    // move behind the next due source's own ACK/count start; all remain inside
+    // that complete earlier/same-lock paid fence.
+    const invocationEnd=instant(clock())+Math.max(0,deadline-Date.now());
+    const potentiallyDue=new Set(pendingJobs.filter(job=>job.state==='pending'&&instant(job.due_at)<=invocationEnd&&instant(job.lock_at)>instant(clock())&&!isMissedPropsEarlyWindow(job.stage,job.lock_at,clock()))
+      .map(job=>nativeByFundedId.get(job.game_id)?.id).filter((id):id is string=>id!==undefined));
+    const cohorts=propsPreparationCohorts(originalCohorts,potentiallyDue);
     const sourcePackets=new Map<string,GamePacket>(),sourceFailed=new Set<string>();
     let selectedJobs=0;
-    for(const cohort of cohorts){
+    for(const {games:cohort,deferredSourceIds} of cohorts){
       const cohortIds=new Set(cohort.map(g=>g.id)),cohortJobs=pendingJobs.filter(job=>cohortIds.has(nativeByFundedId.get(job.game_id)?.id??''));
-      // Counts may overlap later SAME-cohort source handoffs, only after this
-      // game's own exact scheduled source/withdrawal has been acknowledged.
+      // Counts may overlap deferred earlier source-only and same-lock handoffs,
+      // only after the game's own exact scheduled source/withdrawal has been acknowledged.
       // Every paid claim remains below the complete-cohort source fence.
-      let countDeadline=Math.min(deadline,Date.now()+(lockOf(cohort[0])-instant(clock())))-preparationReserve;
+      const pendingLocks=cohortJobs.filter(job=>instant(job.lock_at)>instant(clock())&&!isMissedPropsEarlyWindow(job.stage,job.lock_at,clock())).map(job=>instant(job.lock_at));
+      let countDeadline=Math.min(deadline,Date.now()+(Math.min(...pendingLocks)-instant(clock())))-preparationReserve;
       const countAbort=new AbortController();
       let detachTimeout=()=>{};
       const armCountDeadline=()=>{
@@ -236,7 +246,7 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
       // before this cohort can claim money. Later-lock native refreshes cannot
       // consume an urgent final's preparation window. A failed unrelated game
       // preserves its own LKG and cannot cascade into healthy game demotions.
-      // Prepare still-pending due games first within this SAME lock cohort.
+      // Prepare still-pending due games first in this preparation cohort.
       // Previously completed siblings still receive every source/withdrawal
       // handoff before a paid claim, but cannot starve an untouched rescue slot.
       const urgentSourceIds=new Set(cohortJobs.filter(sourceWindow).map(job=>nativeByFundedId.get(job.game_id)!.id));
@@ -248,6 +258,12 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
           if(lockOf(game)<=instant(clock()))throw new Error("source_window_closed");
           await capture(game,job);
         }catch(error){sourceFailed.add(game.id);findings.push(`lock_source_unavailable:${game.id}:${propsAiFailureCode(error)}`);}
+      }
+      // Refuse a later paid wave if an unexpected clock advance made an earlier
+      // deferred slot due. No invented clock, replay, source omission or priority
+      // bypass: counts drain in finally and the untouched slots remain pending.
+      if(pendingJobs.some(job=>deferredSourceIds.has(nativeByFundedId.get(job.game_id)?.id??'')&&dueNow(job))){
+        findings.push('review_preparation_deferred_earlier_slot_became_due');continue;
       }
       if(!paid||!calendar||!cohortJobs.length)continue;
       if(cohortJobs.some(job=>instant(job.due_at)<=instant(clock())&&isMissedPropsEarlyWindow(job.stage,job.lock_at,clock()))&&!findings.includes("early_window_missed_final_only"))findings.push("early_window_missed_final_only");
