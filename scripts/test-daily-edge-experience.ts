@@ -1508,7 +1508,7 @@ check(
 );
 check(
   "Spread and Total line maps distinguish provider opening from first recorded and retain Prior and Current",
-  candidateSource.includes('const firstLabel = coherent && market.lockedLineAt == null && sameBook[0]?.source !== "provider_opening" ? "First recorded" : "Opening";') &&
+  candidateSource.includes('const firstLabel = pointSummary?.openingLabel ?? (coherent && market.lockedLineAt == null && sameBook[0]?.source !== "provider_opening" ? "First recorded" : "Opening");') &&
   candidateSource.includes('>{point(firstLabel, first)}') &&
     candidateSource.includes('{point("Prior", previous)}') &&
     candidateSource.includes('{point("Current", current, true)}') &&
