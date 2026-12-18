@@ -1,7 +1,6 @@
 import {retainPropsSourceEvidence} from './sourceEvidenceStore';
 import {propsAiWorkAdmission} from './workAdmission';
 import {prepareReviewParts} from "./partitions";
-import {jointReviewRequest} from "./request";
 import {countAiInput} from "./openai";
 import {propsAiFailureCode,PROPS_AI_DIAGNOSTIC_RELEASE} from "./failureCode";
 import {isMissedPropsEarlyWindow} from "./schedule";
@@ -17,7 +16,7 @@ import {loadPropsCalendar,calendarWalletPlan,matchPropsCalendarGame,reconcilePro
 import {runPropsReview,type AcceptedGameReview} from "./reviewer";
 import {selectSiteReview,siteAiDecisions,siteReviewCoverage,siteReviewQualification,type SiteAiDecision} from "./publication";
 import {digest,instant,etDate} from "./evidence";
-import {PROPS_AI_RELEASE,PROPS_AI_ACCEPTED_RELEASES,PROPS_AI_SELECTION_RELEASE,PROPS_AI_SCHEDULE_RELEASE,PROPS_AI_MIN_REVIEW_WINDOW_MS,PROPS_AI_MAX_OUTPUT_PER_REQUEST} from "./releases";
+import {PROPS_AI_RELEASE,PROPS_AI_ACCEPTED_RELEASES,PROPS_AI_SELECTION_RELEASE,PROPS_AI_SCHEDULE_RELEASE,PROPS_AI_MIN_REVIEW_WINDOW_MS} from "./releases";
 import {NFL_PLAYER_PROPS_EMPTY_CURRENT_RELEASE} from '../services/football/nflPlayerPropsContract';
 import {buildPropsSourceContextAudit,buildPropsSourceContextAuditSlate,type PropsSourceContextAudit} from './sourceContextAudit';
 /** Purpose is diagnostic context only; it never creates a review or source read. */
@@ -204,12 +203,12 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
           if(stageDeadline<=Date.now())throw new Error("input_count_deadline_exhausted");
           if(stageDeadline<countDeadline){countDeadline=stageDeadline;armCountDeadline();}
           if(countAbort.signal.aborted||countDeadline<=Date.now())throw new Error("input_count_deadline_exhausted");
-        },count:(part,model)=>{
+        },count:(_part,_model,request)=>{
           // The API checks remaining time after this callback leaves the
           // shared pool, so waiting cannot start a late count request.
           const pending=workAdmission.count(()=>{
             if(!dueNow(job)||ownAbort.signal.aborted)throw new Error('actual_review_window_closed');
-            return countAiInput(jointReviewRequest(part,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST),{key:config.key,fetchImpl:args.fetchImpl,deadline:()=>countDeadline,signal:AbortSignal.any([countAbort.signal,ownAbort.signal])});
+            return countAiInput(request,{key:config.key,fetchImpl:args.fetchImpl,deadline:()=>countDeadline,signal:AbortSignal.any([countAbort.signal,ownAbort.signal])});
           });
           ownCounts.add(pending);void pending.then(()=>ownCounts.delete(pending),()=>ownCounts.delete(pending));
           pendingCounts.add(pending);void pending.then(()=>pendingCounts.delete(pending),()=>pendingCounts.delete(pending));return pending;

@@ -1,3 +1,34 @@
+## December18 privately owned exact count wire R6
+
+Prospective schedule is `player_props_ai_schedule_2026_12_18_r6_owned_count_wire`;
+NBA private writerR57 and NFL props writerR130 end in `owned_count_wire`.
+GenerationR67/lawR5/gradeR7/selectionR10/storeR10 remain unchanged. A preparation
+constructs each original model request once for its exact cache key, privately
+clones/freezes that request and passes it through the existing queued count.
+The normal site and reviewer paths consume that same wire rather than compiling
+all source claims/navigation again after admission to the count pool.
+The preparation owns one cloned source. Repeated unchanged whole-player subsets
+reuse the actual model-specific count before request recompilation; whole-input
+and subset representations remain separate, and every stage guard still runs.
+
+Every original player/market/source byte, bin selection, actual remote count,
+model/output cap, numerical/factual admission, phase, slot, budget and deadline
+remains authoritative. Exact request/model/source mutations get distinct keys;
+queued caller mutation cannot alter the counted body. No cache survives the
+preparation. Counts remain in the same16-slot sport pool, with whole-game paid
+admission and every earlier/same-lock source handoff still required. No paid
+proof, provider request, extra review, law repair or historical replay.
+
+Actual R56 ordinary cycles reached the writer but deferred the remaining six
+EARLY jobs without new claims. Original local CPU controls attribute a repeated
+portion of exact preparation to duplicate request assembly. They are not actual
+Vercel per-phase timing or a future completion guarantee. Two NEW consecutive
+fresh triple whole-product CLEAR rounds, full local/hosted all-AI-mocked realPG,
+fresh-main protected merge and ordinary live review/publication proof are required.
+High discretionary abstention, changed source holds and missing original identity
+evidence remain separate limitations. See
+[scope and controls](model-audits/2026-12-18-props-owned-count-wire.md).
+
 ## December18 same-lock exact preparation overlap R5
 
 Prospective schedule is `player_props_ai_schedule_2026_12_18_r5_same_lock_preparation_overlap`;

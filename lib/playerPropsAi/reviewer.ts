@@ -39,7 +39,7 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
   if(isMissedPropsEarlyWindow(args.job.stage,args.packet.lock,clock()))return {status:"skipped",reason:"early_window_closed_final_only"};
   const globalSlot=args.generationSlot??(async <T>(run:()=>Promise<T>)=>run()),localSlot=propsAiGenerationPool(PROPS_AI_PART_CONCURRENCY);
   const slot=<T>(run:()=>Promise<T>)=>localSlot(()=>globalSlot(run));
-  const parts = await (args.prepare?.() ?? prepareReviewParts(args.packet, { key: args.key, fetchImpl: args.fetchImpl, count:(packet,model)=>slot(()=>countAiInput(jointReviewRequest(packet,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST),args)) }));
+  const parts = await (args.prepare?.() ?? prepareReviewParts(args.packet, { key: args.key, fetchImpl: args.fetchImpl, count:(_packet,_model,request)=>slot(()=>countAiInput(request,args)) }));
   invariant(digest(parts.flatMap(p=>p.packet.players.map(p=>p.id)).sort())===digest(args.packet.players.map(p=>p.id).sort()),"partition_player_coverage_mismatch");
   const releaseGame=await (args.gameAdmission?.(parts.length)??Promise.resolve(()=>{}));
   try{
