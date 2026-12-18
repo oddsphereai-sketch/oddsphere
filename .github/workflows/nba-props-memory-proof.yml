@@ -5,6 +5,7 @@ on:
       - 'lib/services/nba/nbaPlayerPropsPrivateStore.ts'
       - 'app/api/cron/nba-daily-refresh/route.ts'
       - 'scripts/test-nba-props-low-copy-payload.ts'
+      - 'scripts/test-nba-props-retained-quote-capacity.ts'
       - '.github/workflows/nba-props-memory-proof.yml'
   merge_group:
 permissions:
@@ -20,3 +21,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --import tsx scripts/test-nba-props-low-copy-payload.ts
+      - run: node --max-old-space-size=4096 --import tsx scripts/test-nba-props-retained-quote-capacity.ts

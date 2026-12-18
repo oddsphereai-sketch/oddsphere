@@ -27,6 +27,23 @@ history scan, paid source, prediction writer or raw money/ticket store is added.
 Do not restore the discontinuous R66 research calibrator. R50 is rollback target;
 never rewrite already locked R51 records during rollback.
 
+## December18 NBA player-prop retained quote capacity
+
+NBA private writer is `nba_player_props_private_writer_2026_12_18_r55_retained_quote_capacity`;
+private store is `nba_player_props_private_store_2026_12_18_r10_retained_quote_capacity`.
+Shared generationR67/lawR5/gradeR7/selectionR10 and other sports remain unchanged.
+Keep 250,000 distinct logical quote contracts and their original maximum three
+retained states, with a derived 750,000-row ceiling and unchanged 192MB JSON/8MB
+gzip ceilings. This removes the reproduced pre-review row-limit failure without
+dropping players, markets, source values, chronology or evidence. Original R9
+row-table authority retains its original row boundary; locked readers/writers
+remain exact. No extra provider/model/count call, slot, phase, budget, cadence,
+lease, numerical or actionable rule changes. Historical misses stay historical.
+Require all mandatory local/hosted mocked realPG checks, two new consecutive
+fresh triple CLEAR rounds, protected fresh-main release and ordinary live
+review/member/retention/lock proof. See
+[scope and evidence](model-audits/2026-12-18-player-props-retained-quote-capacity.md).
+
 ## December17 NFL confirmed-current price qualification R61
 
 Current full-game releases are modelR61/calibrationR60/decision+policyR70/

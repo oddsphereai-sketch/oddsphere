@@ -64,7 +64,7 @@ assert.equal(
 );
 assert.equal(
   NBA_PLAYER_PROPS_PRIVATE_WRITER_RELEASE,
-  "nba_player_props_private_writer_2026_12_10_r54_lossless_source_audit_slate",
+  "nba_player_props_private_writer_2026_12_18_r55_retained_quote_capacity",
 );
 assert.equal(nbaPlayerPropsForecastIsPublishable({ independentProjection: 18.2, finalProjection: 18.8 }), true);
 assert.equal(nbaPlayerPropsForecastIsPublishable({ independentProjection: 0, finalProjection: 18.8 }), false);
@@ -597,10 +597,10 @@ assert.deepEqual(decodeNbaPlayerPropsPrivatePayload({
 }, "market_history"), initialHistory.history, "the deployed r4 private payload must migrate without losing observations");
 assert.equal(decodeNbaPlayerPropsPrivatePayload({ ...envelope, checksum: "bad" }, "market_history"), null);
 assert.equal(NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_JSON_BYTES, 192_000_000);
-assert.equal(NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS, 250_000);
+assert.equal(NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS, 750_000);
 assert.equal(
   NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE,
-  "nba_player_props_private_store_2026_11_23_r9_lossless_market_rows",
+  "nba_player_props_private_store_2026_12_18_r10_retained_quote_capacity",
 );
 assert.deepEqual(decodeNbaPlayerPropsPrivatePayload({
   ...envelope,
