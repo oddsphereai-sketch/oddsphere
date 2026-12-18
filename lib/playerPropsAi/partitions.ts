@@ -8,17 +8,47 @@ import {createHash} from 'node:crypto';
 /** One preparation only. Rebalanced bins often leave other whole-player
  * requests byte-identical. Reuse only an actual count of that exact model wire;
  * never estimate tokens, share across reviews or bypass a stage/deadline check. */
-export function memoizePropsAiInputCount(count:(packet:GamePacket,model:PropsAiModel)=>Promise<number>){
+type CountRequest=ReturnType<typeof jointReviewRequest>;
+function freezeCountRequest<T>(value:T):T{
+  if(value!==null&&typeof value==='object'){
+    for(const child of Object.values(value))freezeCountRequest(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+export function memoizePropsAiInputCount(count:(packet:GamePacket,model:PropsAiModel,request:CountRequest)=>Promise<number>){
   const counts=new Map<string,Promise<number>>();
   const bound=1+6*PROPS_AI_MAX_PARTS*(PROPS_AI_MAX_PARTS+1)/2;
   return (packet:GamePacket,model:PropsAiModel)=>{
-    const wire=JSON.stringify(jointReviewRequest(packet,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST));
+    const request=jointReviewRequest(packet,model,PROPS_AI_MAX_OUTPUT_PER_REQUEST);
+    const wire=JSON.stringify(request);
     const key=createHash('sha256').update(wire,'utf8').digest('hex');
     const prior=counts.get(key);if(prior)return prior;
     // The pool may queue this call. A later caller mutation cannot change the
     // wire counted under this key; the submitted/review packet stays untouched.
     const captured=structuredClone(packet);
-    const pending=Promise.resolve().then(()=>count(captured,model));
+    // The exact same privately owned wire authorizes this cache key and the
+    // queued count. Rebuilding it in the transport callback repeats expensive
+    // source/catalog work and consumes the complete two-phase admission window.
+    const capturedRequest=freezeCountRequest(structuredClone(request));
+    const pending=Promise.resolve().then(()=>count(captured,model,capturedRequest));
+    if(counts.size<bound)counts.set(key,pending);
+    return pending;
+  };
+}
+/** PRIVATE to one preparation's owned source snapshot. Every input here is
+ * either that snapshot or playerSubset(snapshot, ids), which preserves original
+ * player order. Model plus that ordered subset therefore selects one exact
+ * deterministic wire. No caller-owned packet or later source enters this cache.
+ * The public exact-wire cache above remains the authority for each cold entry.
+ */
+function memoizeOwnedPreparationCounts(source:GamePacket,count:(packet:GamePacket,model:PropsAiModel)=>Promise<number>){
+  const counts=new Map<string,Promise<number>>();
+  const bound=1+6*PROPS_AI_MAX_PARTS*(PROPS_AI_MAX_PARTS+1)/2;
+  return(packet:GamePacket,model:PropsAiModel)=>{
+    const key=JSON.stringify([model,packet===source?'whole':'subset',packet.players.map(player=>player.id)]);
+    const prior=counts.get(key);if(prior)return prior;
+    const pending=count(packet,model);
     if(counts.size<bound)counts.set(key,pending);
     return pending;
   };
@@ -35,9 +65,10 @@ export function playerSubset(packet: GamePacket, ids: string[]): GamePacket {
   const context: Json = {format:"peer_baseline_table_v1",schema:{row:"[playerId,name,team,opponent,heads]",head:"[marketIndex,independentMeanOrNull,availabilityTimeIndex,sourceIndex]"},markets,times,sources,rows};
   return { ...packet, players: packet.players.filter(p => included.has(p.id)), quotes: packet.quotes.filter(q => included.has(q.playerId)), ...(packet.executionQuotes?{executionQuotes:packet.executionQuotes.filter(q=>included.has(q.playerId))}:{}), sharedGameContext: context };
 }
-export async function prepareReviewParts(packet: GamePacket, args: { key: string; model?: PropsAiModel; fetchImpl?: typeof fetch; count?: (packet: GamePacket, model: PropsAiModel) => Promise<number>; onCountStage?: (parts:number)=>void }) {
-  validatePacket(packet); const model = args.model ?? PROPS_AI_PRIMARY_MODEL;
-  const count = memoizePropsAiInputCount(args.count ?? ((p, m) => countAiInput(jointReviewRequest(p, m, PROPS_AI_MAX_OUTPUT_PER_REQUEST), args)));
+export async function prepareReviewParts(packet: GamePacket, args: { key: string; model?: PropsAiModel; fetchImpl?: typeof fetch; count?: (packet: GamePacket, model: PropsAiModel,request:CountRequest) => Promise<number>; onCountStage?: (parts:number)=>void }) {
+  validatePacket(packet);packet=structuredClone(packet);const model = args.model ?? PROPS_AI_PRIMARY_MODEL;
+  const exactCount = memoizePropsAiInputCount(args.count ?? ((_p, _m, request) => countAiInput(request, args)));
+  const count = memoizeOwnedPreparationCounts(packet,exactCount);
   // Coverage notes plus joint scenarios need a bounded output envelope too.
   const actorLimit=packet.sport==="nfl"?Math.min(8,Math.max(PROPS_AI_NFL_TARGET_ACTORS_PER_PART,Math.ceil(packet.players.length/8))):8;
   const structurallySafe = (p: GamePacket) => p.players.length <= actorLimit && p.players.reduce((n,player)=>n+player.evidence.length,0)<=800;
