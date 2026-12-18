@@ -1,11 +1,12 @@
-# December18 NBA continuous Total reliability R51 — prepared, not authorized for activation
+# December18 NBA continuous Total reliability R51 — owner-approved provisional release
 
 Starting remote main: `1ab7728b21ab6abaf2f9ca64a271f48f2b7c2330`.
 Dedicated branch: `codex/nba-total-recommendation-calibration-20261218`.
-The live production model at preparation is R50. This branch prepares R51;
-publication still requires an explicit owner exception to the untouched-outcome
-gate, all required checks, protected PR merge and actual production verification.
-The earlier R50 exception does not authorize this new calibration.
+The live production model at preparation is R50. On December18 the owner answered
+“Approve provisional R51 release” after reviewing the exact candidate and tradeoffs.
+See the scoped exception in docs/model-change-safety.md. All CI checks, protected
+PR merge and actual production verification still apply. The runtime code and
+frozen head are unchanged from reviewed commit36b76be136fb.
 
 ## Actual problem and selected correction
 
@@ -68,6 +69,13 @@ Leading all-grade correct results across85 are53 actual,56 R66 and57 R73.
 Leading actionables are35–23 actual,36–21 R66 and37–22 R73; leading units
 7.0386 are slightly below R66's7.1127. Report that tradeoff, not a blanket claim
 that every statistic improves. Score bunching and future hit rates are unproven.
+
+Broad mean probability-versus-hit-rate gap improves6.71→0.78pp, but descriptive
+fixed-ten-bin ECE worsens6.71→7.91pp (older70 9.62→10.68pp). Current15 ECE improves
+6.89→5.04pp. A20,000-draw fixed-seed15-date clustered bootstrap gives total winning-
+recommendation gain95% interval−6 to+19 and unit gain−3.09 to+19.28. These intervals
+cross zero; neither this diagnostic nor owner approval establishes reliable future
+accuracy. No model selection or tuning followed this descriptive report.
 
 ## Same-input current board and source ownership
 
