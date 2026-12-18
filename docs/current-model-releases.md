@@ -1,3 +1,34 @@
+## December18 actual pre-claim final priority R8
+
+Current prospective schedule is `player_props_ai_schedule_2026_12_18_r8_final_claim_priority`;
+NBA private writerR59 and NFL props writerR132 end in `final_claim_priority`.
+R7/R58 was NEVER released: its second fresh review found an earlier FINAL could
+become due after its source-only fence ended, while later counts were pending.
+The first R7 CLEAR round is nonqualifying for this corrected candidate.
+
+R8 retains pending-source preparation overlap and rechecks every earlier-lock
+pending slot at the actual authoritative claim call, after exact preparation,
+whole-game admission, optional stronger counts and original input hashing. A
+newly due earlier FINAL refuses the later claim without changing either slot.
+Only an actual acknowledged completed/failed result marks a local job terminal;
+a stale copied pending inventory cannot block later work after that terminal
+result. Count/game permits still drain; the next ordinary opportunity handles
+untouched jobs. No claim/send/receipt/finish authority, price/law/grade, source,
+phase, deadline, capacity, cadence, budget, model input or locked payload changes.
+Client admission checks are not proof of remote transaction-commit timestamps.
+
+The actual-runtime paired24-slot fixture first completes6EARLY, then reproduces
+the due boundary while6later counts await. R8 refuses all6later claims; a next
+ordinary pending-only invocation completes6earlierFINAL then6laterEARLY in order,
+with original6closed results and all24logical slots preserved. Original R7 and
+its original-grouping control independently reproduced the unsafe later claims.
+The ordinary R57 failure/closed history remain unchanged; controlled scheduling
+proof is not actual vendor timing, model comprehension, accuracy or collector
+coverage. Require TWO NEW consecutive fresh triple whole-product CLEAR rounds,
+all local/hosted mocked-realPG checks and protected actual-production/live proof.
+No extra paid test, stale-AI override, automatic law repair or historical replay.
+See [scope and controls](model-audits/2026-12-18-props-final-claim-priority.md).
+
 ## December18 pending-cohort preparation priority R7
 
 Prospective schedule is `player_props_ai_schedule_2026_12_18_r7_pending_cohort_priority`;

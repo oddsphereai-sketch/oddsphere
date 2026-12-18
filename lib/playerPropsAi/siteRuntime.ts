@@ -12,7 +12,7 @@ import type {GamePacket,Sport} from "./evidenceContract";
 import type {LivePropsGame} from "./liveSources";
 import type {CapturedReviewWindow} from "./liveWindow";
 import {propsAiSiteConfig,PROPS_AI_CONTROL_RELEASE} from "./siteConfig";
-import {PropsAiStore,type PropsAiJob} from "./budget";
+import {PropsAiStore,type PropsAiJob,type PropsAiReviewStore} from "./budget";
 import {loadPropsCalendar,calendarWalletPlan,matchPropsCalendarGame,reconcilePropsCalendarDay} from "./calendar";
 import {runPropsReview,type AcceptedGameReview} from "./reviewer";
 import {selectSiteReview,siteAiDecisions,siteReviewCoverage,siteReviewQualification,type SiteAiDecision} from "./publication";
@@ -161,6 +161,15 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
     const potentiallyDue=new Set(pendingJobs.filter(job=>job.state==='pending'&&instant(job.due_at)<=invocationEnd&&instant(job.lock_at)>instant(clock())&&!isMissedPropsEarlyWindow(job.stage,job.lock_at,clock()))
       .map(job=>nativeByFundedId.get(job.game_id)?.id).filter((id):id is string=>id!==undefined));
     const cohorts=propsPreparationCohorts(originalCohorts,potentiallyDue);
+    const locallyTerminal=new Set<string>();
+    const hasEarlierDue=(job:PropsAiJob)=>pendingJobs.some(other=>other.job_key!==job.job_key&&!locallyTerminal.has(other.job_key)&&instant(other.lock_at)<instant(job.lock_at)&&dueNow(other));
+    // Bind the existing authoritative store, checking priority at the actual
+    // claim boundary after counts, whole-game admission and source hashing.
+    // A prior source fence may finish before an earlier FINAL becomes due.
+    const priorityStore=(job:PropsAiJob):PropsAiReviewStore=>({
+      claim:(...args)=>hasEarlierDue(job)?Promise.resolve({claimed:false,reason:'earlier_due_review_priority'}):store.claim(...args),
+      send:store.send.bind(store),receipt:store.receipt.bind(store),fallback:store.fallback.bind(store),finish:store.finish.bind(store),
+    });
     const sourcePackets=new Map<string,GamePacket>(),sourceFailed=new Set<string>();
     let selectedJobs=0;
     for(const {games:cohort,deferredSourceIds} of cohorts){
@@ -295,7 +304,8 @@ export async function reviewPropsForSite(args:{client:SupabaseClient;sport:Sport
             if(!startPreparation(job,captured))throw Error('input_count_deadline_exhausted');
             const own=prepared.get(job.job_key)!;
             const parts=await own.parts,fundedPacket=own.fundedPacket,packet=own.sourcePacket;
-            const result=await runPropsReview({packet:fundedPacket,job,store,key:config.key,writerRunId:args.writerRunId!,generationSlot,gameAdmission,prepare:async()=>parts,preferStronger:job.stage==="final"&&packet.players.some(p=>p.missing.length>0),fetchImpl:args.fetchImpl,clock,deadline});
+            const result=await runPropsReview({packet:fundedPacket,job,store:priorityStore(job),key:config.key,writerRunId:args.writerRunId!,generationSlot,gameAdmission,prepare:async()=>parts,preferStronger:job.stage==="final"&&packet.players.some(p=>p.missing.length>0),fetchImpl:args.fetchImpl,clock,deadline});
+            if(result.status==='completed'||result.status==='failed')locallyTerminal.add(job.job_key);
             if(result.status==="completed"&&"review" in result&&result.review){newlyCompletedReviews++;const completed=result.review;localCompleted.set(native.id,{packet,review:completed});const observedAt=clock();await handoffWithEvidence(packet,completed,observedAt,async()=>{await auditSource(packet,completed,observedAt,true);await args.onReviewObserved?.(packet,completed,true);if(args.onReviewReady){const before=instant(clock());await args.onReviewReady(packet,completed);const acknowledged=instant(clock()),lockAt=instant(packet.lock);if(before<lockAt&&acknowledged<lockAt)readyHandoffBeforeLock.set(native.id,lockAt);}});}
             if(result.status!=="completed")findings.push(`review_unavailable:${native.id}:${"reason" in result?result.reason:result.status}`);
           }catch(error){findings.push(`source_or_review_unavailable:${native.id}:${propsAiFailureCode(error)}`);}
