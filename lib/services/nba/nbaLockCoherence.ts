@@ -1,3 +1,4 @@
+import { createNbaTotalReliabilityLaw, type NbaTotalReliabilityAudit } from "../../automodel/nba/nbaTotalReliability";
 import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import { createNbaConditionalMarginLaw, type NbaConditionalMarginReceipt } from "../../automodel/nba/nbaConditionalMargin";
 import { createNbaCompleteNativeMarginLaw, type NbaCompleteNativeMarginReceipt } from "../../automodel/nba/nbaCompleteNativeMargin";
@@ -7,7 +8,7 @@ import { assertNbaConditionalMarginMember } from "./nbaConditionalMarginMember";
 import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
 
 export const NBA_LOCK_COHERENCE_RELEASE =
-  "nba_lock_coherence_2026_12_15_r6_complete_native_game" as const;
+  "nba_lock_coherence_2026_12_18_r7_source_preserving_total" as const;
 
 export type NbaLockRow = {
   game_id: number;
@@ -25,7 +26,7 @@ type NbaLockSnapshot = {
   predicted_total?: number;
   predicted_spread_home?: number;
   nba_game_dto_at_capture?: NbaDailyEdgeGameDto;
-  nba_grounding_audit?: { conditional_margin_calibration?: {
+  nba_grounding_audit?: { total_reliability?: NbaTotalReliabilityAudit; conditional_margin_calibration?: {
     status?: string; receipt?: NbaConditionalMarginReceipt;
   }; native_margin_ensemble?: {status?:string;receipt?:NbaCompleteNativeMarginReceipt};total_calibration?:{status?:string;release?:string;receipt?:NbaNativeTotalReceipt} };
   displayed_context_markets?: {
@@ -59,8 +60,8 @@ function hasNativeTotal(snapshot:NbaLockSnapshot|null):boolean{
 }
 function nativeTotalsCoherent(decoded:{row:NbaLockRow;snapshot:NbaLockSnapshot|null}[]):boolean{
  const first=decoded[0].snapshot,a=first?.nba_grounding_audit?.total_calibration;
- if(a?.status!=="applied"||!a.receipt)return false;const law=createNbaNativeTotalLaw(a.receipt);
- return decoded.every(({row,snapshot})=>{const dto=snapshot?.nba_game_dto_at_capture;if(!snapshot||!dto||!same(snapshot.nba_grounding_audit?.total_calibration,a)||!same(dto.grounding_audit?.total_calibration,a)||!assertNbaNativeTotalMember(dto)||Math.abs(law.mean-snapshot.predicted_total!)>1e-9||Math.abs(dto.projection.home_score-snapshot.predicted_home_score!)>1e-9||Math.abs(dto.projection.away_score-snapshot.predicted_away_score!)>1e-9)return false;
+ if(a?.status!=="applied"||!a.receipt)return false;const reliability=first?.nba_grounding_audit?.total_reliability;const law=reliability?createNbaTotalReliabilityLaw(reliability.receipt):createNbaNativeTotalLaw(a.receipt);
+ return decoded.every(({row,snapshot})=>{const dto=snapshot?.nba_game_dto_at_capture;if(!snapshot||!dto||!same(snapshot.nba_grounding_audit?.total_reliability,reliability)||!same(dto.grounding_audit?.total_reliability,reliability)||!same(snapshot.nba_grounding_audit?.total_calibration,a)||!same(dto.grounding_audit?.total_calibration,a)||!assertNbaNativeTotalMember(dto)||Math.abs(law.mean-snapshot.predicted_total!)>1e-9||Math.abs(dto.projection.home_score-snapshot.predicted_home_score!)>1e-9||Math.abs(dto.projection.away_score-snapshot.predicted_away_score!)>1e-9)return false;
   if(row.market!=="total")return true;const intel=dto.intelligence.total;if(!finite(row.line_value)||row.pick!==intel.pick_side||row.line_value!==intel.consensus_line||(row.pick!=="over"&&row.pick!=="under"))return false;const p=law.survival(row.line_value),selected=row.pick==="over"?p:1-p;return selected>=.5-1e-12&&finite(intel.model_prob_on_pick)&&Math.abs(selected-intel.model_prob_on_pick)<1e-9;
  });
 }

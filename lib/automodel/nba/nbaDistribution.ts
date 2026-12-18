@@ -1,3 +1,4 @@
+import { createNbaTotalReliabilityLaw, assertNbaTotalReliabilityParent, type NbaTotalReliabilityReceipt } from "./nbaTotalReliability";
 import {createNbaConditionalMarginLaw,type NbaConditionalMarginReceipt} from './nbaConditionalMargin';
 import { nbaNormalCdf as normalCdf, nbaErf as erf } from './nbaNormalProbability';
 import { createNbaCompleteNativeMarginLaw, type NbaCompleteNativeMarginReceipt } from './nbaCompleteNativeMargin';
@@ -38,6 +39,7 @@ function clamp01(p: number): number {
 export type NbaMarketProbabilities = {
   conditional_margin_used?:NbaConditionalMarginReceipt;
   native_margin_used?:NbaCompleteNativeMarginReceipt;
+  native_total_reliability_used?:NbaTotalReliabilityReceipt;
   native_total_used?:NbaNativeTotalReceipt;
   /** P(home wins) — derived from projected home margin and margin SD. */
   ml_home_win_prob: number;
@@ -68,6 +70,7 @@ export type NbaMarketProbabilities = {
 export type NbaDistributionInput = {
   conditional_margin?:NbaConditionalMarginReceipt;
   native_margin?:NbaCompleteNativeMarginReceipt;
+  native_total_reliability?:NbaTotalReliabilityReceipt;
   native_total?:NbaNativeTotalReceipt;
   /** Projected home_score - away_score from the model. */
   projected_home_margin: number;
@@ -136,7 +139,13 @@ export function computeNbaMarketProbabilities(
     (input.sd_inflations?.injury_unknown ?? 0) +
     (input.sd_inflations?.limited_books ?? 0);
   const marginSd = input.margin_sd_base + inflation;
-  const nativeTotal=input.native_total?createNbaNativeTotalLaw(input.native_total):null;
+  const nativeBaseTotal=input.native_total?createNbaNativeTotalLaw(input.native_total):null;
+  const reliableTotal=input.native_total_reliability?createNbaTotalReliabilityLaw(input.native_total_reliability):null;
+  if(input.native_total_reliability){
+    if(!input.native_total)throw Error("NBA reliability Total has no exact native parent");
+    assertNbaTotalReliabilityParent(input.native_total_reliability,input.native_total);
+  }
+  const nativeTotal=reliableTotal??nativeBaseTotal;
   if(nativeTotal&&(Math.abs(nativeTotal.mean-input.projected_total)>1e-9||inflation!==0))throw Error('NBA native Total projection or uncertainty owner differs');
   const totalSd = nativeTotal?Math.sqrt(nativeTotal.variance):input.total_sd_base + inflation;
   if(input.native_margin&&input.conditional_margin)throw Error('NBA Margin has two competing native owners');
@@ -181,9 +190,10 @@ export function computeNbaMarketProbabilities(
   }
 
   return {
+    ...(input.native_total_reliability?{native_total_reliability_used:input.native_total_reliability}:{}),
     ...(input.conditional_margin?{conditional_margin_used:{...input.conditional_margin}}:{}),
     ...(input.native_margin?{native_margin_used:(native as ReturnType<typeof createNbaCompleteNativeMarginLaw>).receipt}:{}),
-    ...(nativeTotal?{native_total_used:nativeTotal.receipt}:{}),
+    ...(nativeBaseTotal?{native_total_used:nativeBaseTotal.receipt}:{}),
     ml_home_win_prob: mlHome,
     ml_away_win_prob: mlAway,
     spread_home_cover_prob: spreadHomeCover,

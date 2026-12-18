@@ -1,3 +1,8 @@
+import { isDeepStrictEqual } from "node:util";
+import { authorNbaTotalReliability, NbaTotalReliabilitySourceError } from "./nbaTotalReliabilityAuthor";
+import { resolveNbaConsequencePosture } from "./nbaNamedBookPosture";
+import type { NbaNativeTotalAudit } from "../../automodel/nba/nbaNativeTotal";
+import { NbaTotalReliabilityCoherenceError } from "../../automodel/nba/nbaTotalReliabilityNumerics";
 import { resolveNbaForecastLifecycle, NBA_FORECAST_LIFECYCLE_RELEASE } from "./nbaForecastLifecycle";
 import {NBA_INDEPENDENT_INPUT_RELEASE} from '../../automodel/nba/nbaChampionRuntime';
 import {nbaConditionalMarginRetainsOtherContracts, nbaNativeMarginRetainsTotalContract} from './nbaConditionalMarginContinuation';
@@ -223,6 +228,15 @@ export async function buildNbaDailyEdgePipeline(
     prelockMarketCapture?: NbaPrelockCaptureReceipt;
     /** Request-local read-only context; null is an explicit incumbent audit. */
     totalCalibrationContextLoader?: () => Promise<NbaTotalCalibrationContext | null>;
+    /** Read-only operator comparison; never a separate prediction writer. */
+    onTotalReliabilityComparison?: (comparison: {
+      externalId: number;
+      parent: import("./nbaMarketIntelligence").MarketIntelligence;
+      candidate: import("./nbaMarketIntelligence").MarketIntelligence;
+      parentProjection: NbaDailyEdgeGameDto["projection"];
+      candidateProjection: NbaDailyEdgeGameDto["projection"];
+      mlSpreadExact: true;
+    }) => void;
     marginCalibrationContextLoader?: () => Promise<NbaMarginCalibrationContext | null>;
     /** Offline incumbent contrast; no production writer supplies this. */
     retainLegacyConditionalMargin?: boolean;
@@ -749,6 +763,32 @@ export async function buildNbaDailyEdgePipeline(
       market_reader_price_postures: pred.audit.professional_grade_context?.namedBookPostures,
       market_reader_decision: candidate.readerDecisionAudit,
     };
+    const reliability=totalCalibrationContext&&"reliability"in totalCalibrationContext?totalCalibrationContext.reliability:undefined;
+    const storedLock=lockedRows.some(row=>row.game_id===externalToDbId.get(s.game_external_id)&&row.locked_at!==null);
+    if(reliability&&!storedLock&&pred.v1_probabilities.native_margin_used&&Date.parse(readerEvaluatedAt)<Date.parse(s.game_time_iso??"")&&candidate.consensus.totalLine!==null){
+      const nativeTotal=candidate.totalCalibration as NbaNativeTotalAudit|undefined;
+      if(!nativeTotal?.receipt||!candidate.marketConsequence||!dto.intelligence.total.current_price.sportsbook)throw Error("NBA reliability requires a complete original published source family");
+      let corrected:ReturnType<typeof authorNbaTotalReliability>;
+      try{
+        corrected=authorNbaTotalReliability({prediction:pred,parent:nativeTotal.receipt,state:reliability.checkpoint.state,
+          lines,acceptedBooks:candidate.consensus.totalAcceptedBooks,initialSportsbook:dto.intelligence.total.current_price.sportsbook,
+          resolvePosture:side=>resolveNbaConsequencePosture({consequence:candidate.marketConsequence!,market:"total",pickedSide:side})});
+      }catch(error){
+        if(!(error instanceof NbaTotalReliabilityCoherenceError)&&!(error instanceof NbaTotalReliabilitySourceError))throw error;
+        dto.grounding_audit.total_reliability_context={status:"whole_original_parent",reason:error instanceof NbaTotalReliabilitySourceError?error.reason:"native_mean_median_boundary"};
+        return [dto];
+      }
+      const finalDto=buildNbaDailyEdgeGameDto({snapshot:s,prediction:corrected.prediction,provenance:prov,lines,splitsRow,opportunities:gameOpps,
+        spreadReaderStats:buildNbaSpreadReaderStats(featureRow),retainLegacyGradeEconomics:options.retainLegacyGradeEconomics,
+        retainLegacyMoneylineEvidenceGrade:options.retainLegacyMoneylineEvidenceGrade,includeR21GradePolicyAudit:options.includeR21GradePolicyAudit});
+      if(!isDeepStrictEqual(finalDto.intelligence.ml,dto.intelligence.ml)||!isDeepStrictEqual(finalDto.intelligence.spread,dto.intelligence.spread))throw Error("NBA Total reliability changed an original ML/Spread contract");
+      finalDto.grounding_audit={...dto.grounding_audit,total_reliability:corrected.audit,
+        forecast_correction:{...(dto.grounding_audit.forecast_correction as Record<string,unknown>),final_projection:{...finalDto.projection}}};
+      options.onTotalReliabilityComparison?.(structuredClone({externalId:s.game_external_id,
+        parent:dto.intelligence.total,candidate:finalDto.intelligence.total,
+        parentProjection:dto.projection,candidateProjection:finalDto.projection,mlSpreadExact:true as const}));
+      return [finalDto];
+    }
     return [dto];
   });
 

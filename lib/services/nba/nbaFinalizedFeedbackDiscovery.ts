@@ -5,13 +5,8 @@ const PAGE_SIZE = 250;
 const MAX_PAGES = 20;
 const MAX_BYTES = 4 * 1024 ** 2;
 const FINALIZATION_OVERLAP_MS = 24 * 60 * 60 * 1000;
-function timestampKey(value: string): bigint {
-  const at = Date.parse(value);
-  const match = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.(\d{1,9}))?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
-  if (!Number.isFinite(at) || !match) throw new Error("Invalid NBA feedback finalization timestamp");
-  const submillisecond = (match[1] ?? "").padEnd(9, "0").slice(3);
-  return BigInt(at) * BigInt(1_000_000) + BigInt(submillisecond);
-}
+import { nbaForecastTimestampKey as timestampKey } from "../../automodel/nba/nbaForecastClock";
+export { nbaForecastTimestampKey as nbaFinalizationTimestampKey } from "../../automodel/nba/nbaForecastClock";
 
 /** Grades finalize by UPDATE: their row IDs may predate the model checkpoint.
  * Follow the genuine finalization clock, with ID only as the same-clock tie

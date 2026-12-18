@@ -6,9 +6,35 @@ import { isSupportedNbaMarginParent } from '../../automodel/nba/nbaMarginReceipt
 import { createNbaConditionalMarginLaw, type NbaConditionalMarginReceipt } from '../../automodel/nba/nbaConditionalMargin';
 import{assertNbaNativeLocationMember}from'./nbaNativeLocationMember';
 import{NBA_NATIVE_MARGIN_LOCATION_RELEASE}from'../../automodel/nba/nbaNativeMarginLocation';
+import { createNbaTotalReliabilityLaw, assertNbaTotalReliabilityParent, nbaTotalReliabilityHash,
+  type NbaTotalReliabilityAudit } from '../../automodel/nba/nbaTotalReliability';
+import type { NbaNativeTotalAudit } from '../../automodel/nba/nbaNativeTotal';
 
 /** New authoring only. Literal locked payload precedence runs before this. */
 export function assertNbaNativeMarginMember(game: NbaDailyEdgeGameDto): boolean {
+  const reliability = game.grounding_audit?.total_reliability as NbaTotalReliabilityAudit | undefined;
+  if (reliability) {
+    const originalMargin = game.grounding_audit?.native_margin_ensemble as { receipt?: unknown } | undefined;
+    const originalTotal = game.grounding_audit?.total_calibration as NbaNativeTotalAudit | undefined;
+    if (reliability.status !== 'applied' || !originalMargin?.receipt || !originalTotal?.receipt ||
+        reliability.parentMarginReceiptHash !== nbaTotalReliabilityHash(originalMargin.receipt) ||
+        !reliability.parentProjection) throw Error('NBA Total overlay has no literal original Margin source');
+    assertNbaTotalReliabilityParent(reliability.receipt, originalTotal.receipt);
+    const law = createNbaTotalReliabilityLaw(reliability.receipt);
+    const sourceAudit = { ...game.grounding_audit };
+    delete sourceAudit.total_reliability;
+    // This is the exact separately STORED source projection in the new R1
+    // grammar. Never infer or replace a projection in a legacy locked payload.
+    const source = { ...game, projection: reliability.parentProjection, grounding_audit: sourceAudit };
+    if (!assertNbaNativeMarginMember(source)) throw Error('NBA Total overlay original native Margin is unavailable');
+    const p = game.projection, margin = source.projection.spread_home;
+    if (p.spread_home !== margin || Math.abs(p.total - law.mean) > 1e-9 ||
+        Math.abs(p.home_score + p.away_score - law.mean) > 1e-9 ||
+        Math.abs(p.home_score - p.away_score - margin) > 1e-9 || p.home_score <= 0 || p.away_score <= 0) {
+      throw Error('NBA Total overlay changed the original Margin or lost score coherence');
+    }
+    return true;
+  }
   const current=game.grounding_audit?.native_margin_ensemble as{release?:string;receipt?:{schema?:string}}|undefined;
   if(current?.release===NBA_NATIVE_MARGIN_LOCATION_RELEASE||current?.receipt?.schema==='nba-native-margin-location-r2')return assertNbaNativeLocationMember(game);
   const a = game.grounding_audit?.native_margin_ensemble as NbaNativeMarginAudit | undefined;

@@ -1,0 +1,33 @@
+name: NBA continuous Total reliability proof
+on:
+  pull_request:
+    paths:
+      - 'lib/automodel/nba/**'
+      - 'lib/services/nba/**'
+      - 'scripts/test-nba-total-reliability-*.ts'
+      - 'scripts/test-nba-record-calibration-refresh.ts'
+      - 'scripts/fixtures/nba-total-reliability-r73.json'
+      - 'scripts/fixtures/nba/completeNativeMemberR50.ts'
+      - 'package.json'
+      - '.github/workflows/nba-total-reliability-proof.yml'
+permissions:
+  contents: read
+jobs:
+  nba-total-reliability-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify source parity, price calibration, native contracts, immutable locks and once-only learning
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+          SUPABASE_SERVICE_ROLE_KEY: test
+        run: |
+          npm run test:nba-total-reliability
+          node --import tsx scripts/test-nba-record-calibration-refresh.ts
+          node --import tsx scripts/test-nba-complete-native-game.ts
+          node --import tsx scripts/test-nba-feedback-finalization-discovery.ts
