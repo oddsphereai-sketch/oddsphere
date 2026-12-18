@@ -1,3 +1,32 @@
+## December18 NBA owner-approved provisional continuous Total reliability R51
+
+The owner-approved provisional R51 release is fully specified in
+[the release audit](model-audits/2026-12-18-nba-continuous-total-reliability.md).
+Its runtime model/record is
+`nba_professional_unified_2026_12_18_r51_continuous_total_reliability`, marriage
+`nba_market_marriage_2026_12_18_r53_continuous_total_reliability`, Total
+`nba_total_reliability_2026_12_18_r1_continuous_source_calibration`, feedback
+`nba_total_reliability_feedback_2026_12_18_r1_shared_final_stream`, parent feedback
+`nba_native_total_feedback_2026_12_18_r7_reliability_source_stream` and lock
+coherence `nba_lock_coherence_2026_12_18_r7_source_preserving_total`.
+The exact frozen head hash is
+`75f61159b2013c1033f1d66a8d7079608a7643d10a22f69f3002e87ee4ae7938`.
+
+The owner explicitly approved provisional R51 publication once CI is green on
+December18; see the exact scoped exception in model-change-safety.md. Protected
+publication and actual live adoption verification remain mandatory. No untouched
+outcome confirmation exists. Keep current15-R50 and
+older70 source comparisons separate; R73 adds winning recommendations but gives
+back two current directions versus unshipped R66. Today's same-input12-game
+candidate has12 Over directions and Total actionables1→7 (7 promotions/1 demotion).
+Broad fixed-bin ECE regresses6.71→7.91pp, current15 ECE improves6.89→5.04pp, and
+the descriptive clustered unit-gain interval crosses zero. Future gains are unproven.
+Original ML/Spread contracts, independentR43, gradeR31 and native MarginR2 remain
+exact. Original R6 state and all legacy/new locks remain literal; no extra grade
+history scan, paid source, prediction writer or raw money/ticket store is added.
+Do not restore the discontinuous R66 research calibrator. R50 is rollback target;
+never rewrite already locked R51 records during rollback.
+
 ## December17 NFL confirmed-current price qualification R61
 
 Current full-game releases are modelR61/calibrationR60/decision+policyR70/

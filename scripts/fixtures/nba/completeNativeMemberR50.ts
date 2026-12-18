@@ -10,8 +10,8 @@ import {NBA_PACE_OVERTIME_TOTAL_HEAD} from '../../../lib/services/nba/nbaPaceOve
 import {nbaNativeMarginFeedback,type NbaNativeMarginReceipt} from '../../../lib/automodel/nba/nbaNativeMarginEnsemble';
 
 /** Synthetic authoring at genuinely eligible clocks. Never a historical record. */
-export function syntheticCompleteNativeMember(index=0){
- const game=syntheticNbaNativeMember(index),at=new Date(Date.parse(NBA_NATIVE_MARGIN_LOCATION_HEAD.availableBy)+60000).toISOString(),tip=new Date(Date.parse(at)+86400000).toISOString();
+export function syntheticCompleteNativeMember(index=0,evaluatedAtOverride?:string){
+ const game=syntheticNbaNativeMember(index),at=evaluatedAtOverride??new Date(Date.parse(NBA_NATIVE_MARGIN_LOCATION_HEAD.availableBy)+60000).toISOString(),tip=new Date(Date.parse(at)+86400000).toISOString();
  const ms=decodeNbaNativeFrozen<{locationState:NbaEncodedNativeLocationState}>(marginSeed);
  const ts=decodeNbaNativeFrozen<{state:NbaEncodedNativeTotalState;parentCheckpoint:{state:Parameters<typeof predictNbaPaceOvertimeTotal>[0]['state']}}>(totalSeed);
  const ingredients=(JSON.parse(readFileSync('scripts/fixtures/nba-native-total-r6.json','utf8'))as{syntheticExampleIngredients:{parent:NbaNativeTotalParent;independent:{margin_home:number;total:number}}}).syntheticExampleIngredients;

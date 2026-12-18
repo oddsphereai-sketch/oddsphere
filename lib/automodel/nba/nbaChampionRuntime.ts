@@ -1,9 +1,11 @@
-export const NBA_MODEL_RELEASE =
-  "nba_professional_unified_2026_12_15_r50_complete_game_learning" as const;
+export const NBA_TOTAL_RELIABILITY_MODEL_RELEASE =
+  "nba_professional_unified_2026_12_18_r51_continuous_total_reliability" as const;
+export const NBA_MODEL_RELEASE = NBA_TOTAL_RELIABILITY_MODEL_RELEASE;
 export const NBA_PREVIOUS_MODEL_RELEASE =
-  "nba_professional_unified_2026_12_15_r48_parent_receipt_feedback" as const;
+  "nba_professional_unified_2026_12_15_r50_complete_game_learning" as const;
 /** Exact compatible input-only predecessors; never an arbitrary release search. */
 export const NBA_COMPATIBLE_KNOWLEDGE_MODEL_RELEASES = [NBA_PREVIOUS_MODEL_RELEASE,
+  "nba_professional_unified_2026_12_15_r48_parent_receipt_feedback",
   "nba_professional_unified_2026_12_10_r47_split_source_integrity",
   "nba_professional_unified_2026_12_10_r46_pace_overtime_total",
   "nba_professional_unified_2026_12_04_r45_price_aware_total",
@@ -19,7 +21,7 @@ export const NBA_COMPATIBLE_KNOWLEDGE_MODEL_RELEASES = [NBA_PREVIOUS_MODEL_RELEA
   "nba_professional_unified_2026_11_04_r35_native_consumer_pairs",
   "nba_professional_unified_2026_11_04_r34_own_book_pressure"] as const;
 export const NBA_MARKET_MARRIAGE_RELEASE =
-  "nba_market_marriage_2026_12_15_r52_complete_game_learning" as const;
+  "nba_market_marriage_2026_12_18_r53_continuous_total_reliability" as const;
 export const NBA_GRADE_POLICY_RELEASE =
   "nba_grade_policy_2026_11_06_r31_moneyline_wager_price_boundaries" as const;
 export const NBA_PREDICTION_RECORD_RELEASE = NBA_MODEL_RELEASE;

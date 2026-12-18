@@ -1,3 +1,52 @@
+## December18 owner-approved provisional exception: NBA continuous Total reliability R51
+
+On December18,2026 Daniel Mengel explicitly answered “Approve provisional R51
+release” to the exact R51 release request in PR1214. The request disclosed
+actual-saved-input/final Total recommendations15–14→20–11, unchanged ML/Spread,
+current-release Total directions remaining9/15, regression in some broader
+confidence measures, today's12 Over directions and unproven future improvement.
+Publication was approved once CI is green. This is an explicit narrow exception
+to section4's untouched-outcome gate for this candidate, not a general waiver.
+
+Scope: model/record `nba_professional_unified_2026_12_18_r51_continuous_total_reliability`,
+marriage `nba_market_marriage_2026_12_18_r53_continuous_total_reliability`, Total
+`nba_total_reliability_2026_12_18_r1_continuous_source_calibration`, feedback
+`nba_total_reliability_feedback_2026_12_18_r1_shared_final_stream`, parent feedback
+`nba_native_total_feedback_2026_12_18_r7_reliability_source_stream` and lock coherence
+`nba_lock_coherence_2026_12_18_r7_source_preserving_total`. Frozen head SHA256 is
+`75f61159b2013c1033f1d66a8d7079608a7643d10a22f69f3002e87ee4ae7938`.
+The reviewed runtime implementation is commit36b76be136fb; subsequent exception
+and registry documentation does not change that code, head or fitted data.
+
+This accepts opened/adaptive chronological comparisons provisionally. Older70
+recommendations improve from unshipped R66's12–10 to15–10, with22→25 actionables.
+Across85 eligible originals R51 has15 promotions/13 demotions. Current15 R50
+Total directions9 remain9, giving back two R66 directions. Broad fixed-ten-bin
+ECE worsens6.71→7.91pp (older9.62→10.68pp); current15 ECE improves6.89→5.04pp.
+Descriptive15-date clustered95% unit-gain interval−3.09 to+19.28 crosses zero.
+These are not achieved R51 tracking, untouched confirmation or guaranteed gains.
+Today's same-input12-game candidate has Total actionables1→7 with7 promotions
+and1 demotion, all Over directions; no quota or tuning to that board is approved.
+
+The native R50 Margin/ML/Spread source contracts, independentR43 and gradeR31
+remain exact. Original-parent and final execution books remain separately bound;
+the final book is not falsely claimed excluded from every upstream feature.
+Missing/ambiguous offers retain the entire original forecast. Existing locked
+payloads, grades and tracking and the original R6 state remain immutable. Only
+future/unlocked predictions use this candidate through the sole existing
+`prediction_pipeline:nba` leased writer. No new paid data, timer, raw market tape
+or history scan is authorized by this exception.
+
+All technical gates remain mandatory: local/focused/full model tests, green CI,
+fresh-main protected PR and exact verified tree, actual deployed release and
+ordinary leased adoption, complete source/price/reader/record/lock coherence,
+next refresh and next lock sweep. Hold or roll back future unlocked publication
+on mixed releases, missing coverage, crashes, lease/source/lock failure or
+unexpected actionable collapse. Preserve every already locked R51 payload on
+rollback. R50 is the future-only rollback target. The independently sealed R66
+and R73 forecasts and next-morning results follow-up remain unchanged; later
+improvements require their own versioned qualification or explicit exception.
+
 ## December17 NFL confirmed-current price qualification R61
 
 Current full-game releases are modelR61/calibrationR60/decision+policyR70/

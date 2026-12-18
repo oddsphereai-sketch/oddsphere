@@ -1,3 +1,5 @@
+import { NBA_TOTAL_RELIABILITY_RELEASE } from "../lib/automodel/nba/nbaTotalReliability";
+import { NBA_TOTAL_RELIABILITY_MODEL_RELEASE } from "../lib/automodel/nba/nbaChampionRuntime";
 import { NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE } from "../lib/automodel/nba/nbaNativeMarginState";
 import { assertNbaPaceOvertimeTotalMember } from "../lib/services/nba/nbaPaceOvertimeTotalMember";
 import { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure } from "../lib/services/nba/nbaPredictionRecordAuthoring";
@@ -75,6 +77,7 @@ async function scenario(options: {
   };
   const member = { external_id: 123, markets: Object.fromEntries(["moneyline", "first_inning", "total"].map(market => [market, { publicSplits: [], oddsTrail: [], lineTrail: [] }])) };
   const imports: Record<string, unknown> = {
+    "../../automodel/nba/nbaTotalReliability": { NBA_TOTAL_RELIABILITY_RELEASE },
     "../../automodel/nba/nbaNativeMarginState": { NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE },
     "./nbaPredictionRecordAuthoring": { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure },
     "./nbaPaceOvertimeTotalMember":{assertNbaPaceOvertimeTotalMember},"./nbaPriceAwareTotalMember": { assertNbaPriceAwareTotalMember },
@@ -90,7 +93,7 @@ async function scenario(options: {
       return { original_capture: captures };
     } },
     "../../config/officialTrackingStart": { isPublicallyTracked: () => true, NBA_SPREAD_OFFICIAL_TRACKING_START: "2026-10-20" },
-    "../../automodel/nba/nbaChampionRuntime": { NBA_PREDICTION_RECORD_RELEASE },
+    "../../automodel/nba/nbaChampionRuntime": { NBA_PREDICTION_RECORD_RELEASE, NBA_TOTAL_RELIABILITY_MODEL_RELEASE },
     "../../automodel/nba/nbaPaceOvertimeTotal": { NBA_PACE_OVERTIME_TOTAL_RELEASE: "total-test" },
     "../../automodel/nba/nbaMarginResidualState": { NBA_MARGIN_CALIBRATION_RELEASE: "margin-test" },
   };
