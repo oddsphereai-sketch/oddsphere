@@ -11,13 +11,14 @@ import {createHash} from 'node:crypto';
 type CountRequest=ReturnType<typeof jointReviewRequest>;
 type PreparedRequestPart={packet:GamePacket;inputTokens:number};
 const exactPacketHash=(packet:GamePacket)=>createHash('sha256').update(JSON.stringify(packet),'utf8').digest('hex');
-const countedPrimaryRequests=new WeakMap<PreparedRequestPart,{packet:GamePacket;packetHash:string;model:PropsAiModel;request:CountRequest}>();
+const countedPrimaryRequests=new WeakMap<PreparedRequestPart,{packet:GamePacket;packetHash:string;canonicalHash:string;model:PropsAiModel;request:CountRequest}>();
 /** Only real successful preparation counts can register a privately frozen wire.
  * Recheck its owned source before claim; caller mutation never authorizes stale
  * counted bytes. The weak entry cannot outlive its original returned part. */
 export function countedPropsPrimaryRequest(part:PreparedRequestPart,model:PropsAiModel):CountRequest|null{
  const prior=countedPrimaryRequests.get(part);if(!prior||prior.model!==model)return null;
- invariant(part.packet===prior.packet&&exactPacketHash(part.packet)===prior.packetHash,"prepared_primary_source_changed");
+ validatePacket(part.packet);
+ invariant(part.packet===prior.packet&&digest(part.packet)===prior.canonicalHash&&exactPacketHash(part.packet)===prior.packetHash,"prepared_primary_source_changed");
  return prior.request;
 }
 
@@ -134,7 +135,7 @@ export async function prepareReviewParts(packet: GamePacket, args: { key: string
   for(const part of parts){
     const packetHash=exactPacketHash(part.packet),request=completedWires.get(model+"|"+packetHash);
     invariant(request,"prepared_primary_count_wire_unavailable");
-    countedPrimaryRequests.set(part,{packet:part.packet,packetHash,model,request});
+    countedPrimaryRequests.set(part,{packet:part.packet,packetHash,canonicalHash:digest(part.packet),model,request});
   }
   return parts;
 }

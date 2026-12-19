@@ -53,7 +53,7 @@ export function propsAiLawSelectionRelease(release:string){
  if(release===LEGACY_PROPS_AI_LAW_RELEASE)return LEGACY_PROPS_AI_SELECTION_RELEASE;
  throw new Error("Unsupported props law selection release");
 }
-export const PROPS_AI_SCHEDULE_RELEASE = "player_props_ai_schedule_2026_12_18_r13_exact_counted_dispatch" as const;
+export const PROPS_AI_SCHEDULE_RELEASE = "player_props_ai_schedule_2026_12_18_r14_validated_counted_dispatch" as const;
 export const PROPS_AI_BUDGET_RELEASE = "player_props_ai_budget_2026_11_09_r5_standard_primary_and_early" as const;
 export const PROPS_AI_MONTHLY_TARGET_MICRO_USD = 50_000_000;
 export const PROPS_AI_MONTHLY_CAP_MICRO_USD = 60_000_000;

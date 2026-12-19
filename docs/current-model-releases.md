@@ -1,3 +1,30 @@
+## December18 validated exact counted dispatch R14
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r14_validated_counted_dispatch`,
+NBAwriterR65/NFLpropswriterR138. All source/numerical generations, models, tiers,
+phase/slot/output limits, original240s windows, budgets and shared leases stay.
+R13/829 was NEVER released: round23 found exact JSON serialization alone aliases
+invalid NaN/Infinity/undefined values. All initial CLEAR reports stay preserved
+but amended NOT CLEAR reports supersede them; no previous round qualifies R14.
+
+Count-wire reuse now retains the SAME original validatePacket guard used by cold
+jointReviewRequest. It additionally verifies original part/packet identity, the
+original canonical source hash AND original JSON-byte hash. Canonical source
+hashes remain a separate authority from exact request bytes; neither alone can
+replace source validation. Successful preparation still owns the privately frozen
+counted wire, with no new whole-source clone/freeze. All other R12/R13 protections
+remain, including cold legacy preparation before claim, full correction templates
+before phase sends, whole-game admission and original post-ACK/lock/receipt guards.
+Eight new same-JSON alias cases (nonfinite numbers, undefined object/array values,
+function/symbol values, sparse array) prove getter and actual reviewer refuse
+before any paid claim and preserve the pending slot. Exact-byte/in-place-reorder/
+identity/model/tier/phase/coverage/lock controls remain. No paid proof or replay.
+
+Require TWO NEW consecutive fresh triple WHOLE-PRODUCT CLEAR rounds on unchanged
+candidate and all local/hosted fully mocked realPG, fresh-main/protected/actualReady
+and ordinary live gates. Full original factual/numerical source validation remains
+mandatory. No new accuracy, collector completeness, remote-ACK or latency guarantee.
+
 ## December18 exact counted request ownership R13
 
 Prospective schedule `player_props_ai_schedule_2026_12_18_r13_exact_counted_dispatch`,

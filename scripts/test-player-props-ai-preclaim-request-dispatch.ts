@@ -70,6 +70,20 @@ async function main(){
   assert.equal(paidClaims,0,'Representation-only mutations stay pending before any paid RPC');assert.equal(job.state,'pending');
 
  }
+ for(const mode of['nan','positive-infinity','negative-infinity','undefined-field','function-field','symbol-field','undefined-array','sparse-array'] as const){
+  const baseline=structuredClone(input),value=baseline.players[0].evidence[0].value as Record<string,unknown>;value.probe=null;value.arrayProbe=[null];
+  const fresh=await prepareReviewParts(baseline,{key:'synthetic',count:async()=>1000}),part=fresh[0],valueBefore=JSON.stringify(part.packet),object=part.packet.players[0].evidence[0].value as Record<string,unknown>;
+  if(mode==='nan')object.probe=NaN;else if(mode==='positive-infinity')object.probe=Infinity;else if(mode==='negative-infinity')object.probe=-Infinity;
+  else if(mode==='undefined-field')object.extra=undefined;else if(mode==='function-field')object.extra=()=>0;else if(mode==='symbol-field')object.extra=Symbol('invalid-source');
+  else if(mode==='undefined-array')(object.arrayProbe as unknown[])[0]=undefined;else delete(object.arrayProbe as unknown[])[0];
+  assert.equal(JSON.stringify(part.packet),valueBefore,'Representation hash alone aliases invalid values');
+  assert.throws(()=>countedPropsPrimaryRequest(part,PROPS_AI_PRIMARY_MODEL),/Non-JSON value|prepared_primary_source_changed/,'Original source validity and canonical ownership remain mandatory');
+  let paidClaims=0;const unavailable=async()=>{throw Error('Invalid source must not reach a paid operation');};
+  const store:PropsAiReviewStore={claim:async()=>{paidClaims++;throw Error('Invalid source reached claim');},send:unavailable,receipt:unavailable,fallback:unavailable,finish:unavailable};
+  const job={job_key:'synthetic-invalid-final',sport:'nba',game_id:baseline.gameId,game_day:'2030-11-17',stage:'final',scheduled_start:baseline.start,lock_at:baseline.lock,state:'pending'} as PropsAiJob;
+  await assert.rejects(runPropsReview({packet:baseline,job,store,key:'synthetic',writerRunId:'synthetic-existing-lease',preferStronger:false,clock:()=>baseline.cutoff,deadline:Date.now()+480000,prepare:async()=>fresh,fetchImpl:async()=>{throw Error('Invalid-source control forbids HTTP');}}),/Non-JSON value|prepared_primary_source_changed/);
+  assert.equal(paidClaims,0);assert.equal(job.state,'pending');
+ }
  console.log('Preclaim dispatch passed: original four-part2paid+2knownzero closed failure versus0first-wave claims and full same-slot ordinary rescue; both original phases/counted models/tiers/players/markets exact; private frozen successful-count wire authority, clone/model/mutation refusal; no real HTTP/provider/model/count/paid calls.');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});
