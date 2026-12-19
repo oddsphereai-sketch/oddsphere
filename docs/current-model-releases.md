@@ -1,3 +1,119 @@
+## December18 validated exact counted dispatch R14
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r14_validated_counted_dispatch`,
+NBAwriterR65/NFLpropswriterR138. All source/numerical generations, models, tiers,
+phase/slot/output limits, original240s windows, budgets and shared leases stay.
+R13/829 was NEVER released: round23 found exact JSON serialization alone aliases
+invalid NaN/Infinity/undefined values. All initial CLEAR reports stay preserved
+but amended NOT CLEAR reports supersede them; no previous round qualifies R14.
+
+Count-wire reuse now retains the SAME original validatePacket guard used by cold
+jointReviewRequest. It additionally verifies original part/packet identity, the
+original canonical source hash AND original JSON-byte hash. Canonical source
+hashes remain a separate authority from exact request bytes; neither alone can
+replace source validation. Successful preparation still owns the privately frozen
+counted wire, with no new whole-source clone/freeze. All other R12/R13 protections
+remain, including cold legacy preparation before claim, full correction templates
+before phase sends, whole-game admission and original post-ACK/lock/receipt guards.
+Eight new same-JSON alias cases (nonfinite numbers, undefined object/array values,
+function/symbol values, sparse array) prove getter and actual reviewer refuse
+before any paid claim and preserve the pending slot. Exact-byte/in-place-reorder/
+identity/model/tier/phase/coverage/lock controls remain. No paid proof or replay.
+
+Require TWO NEW consecutive fresh triple WHOLE-PRODUCT CLEAR rounds on unchanged
+candidate and all local/hosted fully mocked realPG, fresh-main/protected/actualReady
+and ordinary live gates. Full original factual/numerical source validation remains
+mandatory. No new accuracy, collector completeness, remote-ACK or latency guarantee.
+
+## December18 exact counted request ownership R13
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r13_exact_counted_dispatch`,
+NBAwriterR64/NFLpropswriterR137, integrates the unshipped R11/R12 workflow fixes.
+GenerationR67/lawR5/gradeR7/selectionR10/storeR10 and original request/numeric,
+phase, cap, pool16, deadline, funding, lease, source guards and locked records stay.
+R12/PR1226 was CLOSED UNMERGED after round22 independently reproduced an
+in-place representation-only mutation: canonical equality did not prove exact
+counted request bytes. All failed candidates/reports remain preserved; no old
+CLEAR credit qualifies this correction.
+
+A successful counted primary wire now belongs to its original returned part AND
+its exact original packet object and SHA256 of original JSON bytes. Both object
+replacement (even byte-identical) and in-place key reordering fail closed before
+any paid claim. The preparation's lookup uses the same exact-byte packet hash.
+Canonical original-review/actor/source laws are unchanged; this byte hash is
+only private count-wire ownership. No extra whole-source clone/freeze is added.
+Tests retain canonical equality while changing exact packet/request bytes and
+prove getter rejection, zero paid RPC attempts, and unchanged pending slots.
+Both actual permitted models/tiers, original two phases, all actors/markets and
+same-slot ordinary recovery remain byte-identical. A prior proposed extra claim
+buffer failed healthy coverage controls and remains rejected; timing thresholds
+are EXACTLY the original values. Require TWO new consecutive fresh triple
+WHOLE-PRODUCT CLEAR rounds, all local/hosted mocked-realPG gates, fresh-main/
+no-overlap/strict protected expected-head merge, actualReady and ordinary proof.
+No paid proof, stale AI, closed replay or unknown-hold release.
+
+## December18 complete preclaim request dispatch R12
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r12_preclaim_request_dispatch`,
+NBAwriterR63/NFLpropswriterR136. GenerationR67/lawR5/gradeR7/selectionR10/storeR10
+and all exact original source, request, model, phase, cap and numerical rules stay.
+R62/PR1225 was CLOSED UNMERGED after a separate actual final dispatch failure:
+four primary attempts, two completed responses, two known-unbilled before HTTP,
+no correction. Precise live CPU/ACK latency split remains unproved. All historical
+closed jobs stay exact; no replay, stale AI, forced law or paid proof is authorized.
+
+R12 integrates the independently reviewed future-source priority behavior below
+and retains each successful preparation's exact privately frozen counted primary
+wire in a weak part-owned registry. Source-digest/model/part identity checks reject
+mutations or borrowed counts. No whole-source clone/freeze or global strong cache
+is added. Primary compilation and source hashing finish BEFORE claim, followed by the
+unchanged complete two-phase admission check. Existing source/count preparation
+keeps its ten-second cushion; no claim threshold or deadline is extended. Correction templates finish for the remaining phase
+before its first send; actual-model reasoning policy and original wire bytes stay.
+All per-part post-ACK/serialization/lock checks, known-zero versus unknown receipts,
+whole-game capacity, shared sport lease and exactly two logical slots remain.
+
+A real-runtime virtual four-part control reproduces the old two-paid/two-unsent
+closed failure at248seconds. R12 leaves that logical slot untouched, then a full
+ordinary pending-only opportunity completes all4parts. Existing two-phase/retained
+actor/correction/16part/queue/lock controls and the exact240s generation reserve
+remain unchanged. Local replay verifies all4actual original
+failed/sent request bodies byte-for-byte; it is not exact Vercel phase latency.
+No numerical promotion/demotion rule changes. Two NEW consecutive fresh triple
+WHOLE-PRODUCT CLEAR rounds, full local/hosted mocked-realPG, fresh-main protected
+release and actual ordinary publication/retention/lock proof are still required.
+See [scope and controls](model-audits/2026-12-18-props-preclaim-request-dispatch.md).
+
+## December18 protected future-source priority R11
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r11_future_source_priority`,
+NBAwriterR62/NFLpropswriterR135 ending `future_source_priority`, changes scheduling
+only. GenerationR67/lawR5/gradeR7/selectionR10/storeR10/request bytes are unchanged.
+Earlier games with no logical review due during this bounded paid invocation,
+and first locks beyond its deadline plus twice the largest existing two-phase window
+and10seconds, may finish their source/publication handoff AFTER due paid work.
+Every source still settles before return in the SAME shared sport lease. Own,
+same-lock, actually due/soon-due and near-lock sources retain the paid fence.
+Actual pre-claim checks protect an unexpectedly newly due earlier slot even
+while its deferred source is awaiting capture. No source is omitted or paid
+before its OWN exact source ACK. Full inventory and factual/numeric guards,
+phases/caps/deadlines/pool16/two slots/budgets/locked records remain exact.
+
+R59's21:12/21:21 ordinary runs still made0newclaims. R60 was rejected unshipped:
+request cloning cost more CPU despite fewer builds. R61 remains uncommitted
+shadow only; no claim that its modest local saving fixes live admission.
+R11 removes the independent future-game publication dependency from the urgent
+paid window. The actual24-slot fixture with270seconds of future-only source
+handoffs admits0later jobs in the original grouping and6 with this dispatch,
+then awaits every future source. Near locks retain the fence/0claims; earlier
+final boundaries refuse later paid work; future source ACK faults stay explicit
+without erasing unrelated completed jobs. Timing is controlled, not historical
+latency reconstruction or future guarantee. Two NEW consecutive fresh triple
+whole-product CLEAR rounds, all mandatory local/hosted mocked-realPG checks,
+strict fresh-main protected release and actual ordinary live proof are required.
+No manual trigger, paid proof, third review, stale AI or historical replay.
+See [scope and controls](model-audits/2026-12-18-props-future-source-priority.md).
+
 ## December18 actual pre-claim final priority R8
 
 Current prospective schedule is `player_props_ai_schedule_2026_12_18_r8_final_claim_priority`;
