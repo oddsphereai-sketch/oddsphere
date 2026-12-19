@@ -14,10 +14,10 @@ import { digest, invariant, instant, etDate } from "./evidence";
 import { verifiedUsageMicroUsd, type PropsAiJob, type PropsAiReviewStore } from "./budget";
 import { jointReviewRequest, parseJointReview } from "./request";
 import { countAiInput, generateAiReview,serializeAiRequest, structuredAiText, AiGenerationError, AiRequestNotStartedError, responseModelIdentity, responseTierIdentity, responseReferenceIdentity } from "./openai";
-import { prepareReviewParts } from "./partitions";
+import { prepareReviewParts,countedPropsPrimaryRequest } from "./partitions";
 import {criticalContextHashes} from "./criticalContext";
 import {PROPS_AI_WIRE_RELEASE} from "./scenarioCoordinates";
-import { PROPS_AI_MAX_OUTPUT_PER_REQUEST, PROPS_AI_PART_CONCURRENCY, PROPS_AI_STRONG_MODEL, PROPS_AI_RELEASE, PROPS_AI_ACCEPTED_RELEASES, type PropsAiModel } from "./releases";
+import { PROPS_AI_MAX_OUTPUT_PER_REQUEST, PROPS_AI_PART_CONCURRENCY, PROPS_AI_PRIMARY_MODEL, PROPS_AI_STRONG_MODEL, PROPS_AI_RELEASE, PROPS_AI_ACCEPTED_RELEASES, type PropsAiModel } from "./releases";
 
 type PreparedPart = Awaited<ReturnType<typeof prepareReviewParts>>[number];
 type PartProvenance = { part:number; phase:number; model:PropsAiModel; requestedTier:string; actualTier:string; responseId:string; playerIds:string[]; correctionReason?:string;correctionText?:string;wireHash?:string;requestHash?:string;partInputHash?:string;wireRelease?:string;actorAdmissionRelease?:string;actorHashes?:Record<string,{rawActorHash:string;canonicalHash:string}> };
@@ -51,6 +51,11 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
     strong_input_tokens:preferStronger ? await slot(async()=>{invariant(Date.now()<strongCountDeadline,"optional_strong_count_window_closed");const count=await(args.countStrong?.(part)??countAiInput(jointReviewRequest(part.packet,PROPS_AI_STRONG_MODEL,PROPS_AI_MAX_OUTPUT_PER_REQUEST),{key:args.key,fetchImpl:args.fetchImpl,deadline:strongCountDeadline}));invariant(Date.now()<=strongCountDeadline,"optional_strong_count_window_closed");return count;}).catch(()=>null) : null})));
   if(Math.min(deadline-Date.now(),instant(args.packet.lock)-instant(clock()))<propsAiTwoPhaseCompletionWindowMs(parts.length)) return {status:"skipped",reason:"insufficient_completion_window"};
   if(isMissedPropsEarlyWindow(args.job.stage,args.packet.lock,clock()))return {status:"skipped",reason:"early_window_closed_final_only"};
+  // Reuse each exact counted primary wire, or compile legacy prepared parts
+  // before claiming money. The original
+  // R67 primary request differs between permitted models only by its model field;
+  // source, instructions, schema and output allowance remain byte-identical.
+  const primaryRequests=parts.map(part=>countedPropsPrimaryRequest(part,PROPS_AI_PRIMARY_MODEL)??jointReviewRequest(part.packet,PROPS_AI_PRIMARY_MODEL,PROPS_AI_MAX_OUTPUT_PER_REQUEST));
   const sourcePacketJson=JSON.stringify(args.packet);
   const inputHash = digest(args.packet);
   // Large exact source serialization/hash work is part of preparation too.
@@ -75,6 +80,11 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
     invariant(Math.min(deadline-Date.now(),instant(args.packet.lock)-instant(clock()))>=propsAiTwoPhaseCompletionWindowMs(parts.length),"review_completion_window_exhausted");
     while(phase<=2){
       const failures:{index:number;reason:string;known:boolean}[]=[];
+      // Correction feedback is available only after primary results. Compile the
+      // whole remaining phase before any send in that phase, then recheck its
+      // complete window. Never spend early siblings while later parts compile.
+      const phaseRequests=new Map(pending.map(index=>[index,phase===1?primaryRequests[index]:jointReviewRequest(parts[index].packet,PROPS_AI_PRIMARY_MODEL,PROPS_AI_MAX_OUTPUT_PER_REQUEST,feedback.get(index),feedbackTexts.get(index))]));
+      invariant(Math.min(deadline-Date.now(),instant(args.packet.lock)-instant(clock()))>=(phase===1?propsAiTwoPhaseCompletionWindowMs(parts.length):propsAiCompletionWindowMs(pending.length)),"review_completion_window_exhausted");
       // Whole-player parts retain every market. Successful parts are never regenerated.
       for(let offset=0;offset<pending.length;offset+=PROPS_AI_PART_CONCURRENCY){
         const results=await Promise.allSettled(pending.slice(offset,offset+PROPS_AI_PART_CONCURRENCY).map(index=>slot(async()=>{
@@ -94,7 +104,9 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
           const timeoutMs=Math.floor(Math.min(180000,remainingWindow()));
           invariant(timeoutMs>=90000,"review_completion_window_exhausted");
           const attempt=await args.store.send(job.job_key,token,phase,index+1);
-          const request=jointReviewRequest(part.packet,attempt.model,PROPS_AI_MAX_OUTPUT_PER_REQUEST,phase===2?feedback.get(index):undefined,phase===2?feedbackTexts.get(index):undefined),requestBody=serializeAiRequest(request,{serviceTier:attempt.requested_tier});
+          const template=phaseRequests.get(index)!;
+          const {reasoning,...plainTemplate}=template;
+          const request={...plainTemplate,model:attempt.model,...(reasoning&&attempt.model===PROPS_AI_PRIMARY_MODEL?{reasoning}:{})},requestBody=serializeAiRequest(request,{serviceTier:attempt.requested_tier});
           let response;
           try{response=await generateAiReview(request,{key:args.key,timeoutMs,remainingWindowMs:remainingWindow,minimumTimeoutMs:90000,canStart:()=>!earlyWindowClosed(),fetchImpl:args.fetchImpl,serviceTier:attempt.requested_tier});}
           catch(error){
