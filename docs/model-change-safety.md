@@ -1,3 +1,35 @@
+## December18 complete preclaim request dispatch R12
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r12_preclaim_request_dispatch`,
+NBAwriterR63/NFLpropswriterR136. GenerationR67/lawR5/gradeR7/selectionR10/storeR10
+and all exact original source, request, model, phase, cap and numerical rules stay.
+R62/PR1225 was CLOSED UNMERGED after a separate actual final dispatch failure:
+four primary attempts, two completed responses, two known-unbilled before HTTP,
+no correction. Precise live CPU/ACK latency split remains unproved. All historical
+closed jobs stay exact; no replay, stale AI, forced law or paid proof is authorized.
+
+R12 integrates the independently reviewed future-source priority behavior below
+and retains each successful preparation's exact privately frozen counted primary
+wire in a weak part-owned registry. Source-digest/model/part identity checks reject
+mutations or borrowed counts. No whole-source clone/freeze or global strong cache
+is added. Primary compilation and source hashing finish BEFORE claim, followed by the
+unchanged complete two-phase admission check. Existing source/count preparation
+keeps its ten-second cushion; no claim threshold or deadline is extended. Correction templates finish for the remaining phase
+before its first send; actual-model reasoning policy and original wire bytes stay.
+All per-part post-ACK/serialization/lock checks, known-zero versus unknown receipts,
+whole-game capacity, shared sport lease and exactly two logical slots remain.
+
+A real-runtime virtual four-part control reproduces the old two-paid/two-unsent
+closed failure at248seconds. R12 leaves that logical slot untouched, then a full
+ordinary pending-only opportunity completes all4parts. Existing two-phase/retained
+actor/correction/16part/queue/lock controls and the exact240s generation reserve
+remain unchanged. Local replay verifies all4actual original
+failed/sent request bodies byte-for-byte; it is not exact Vercel phase latency.
+No numerical promotion/demotion rule changes. Two NEW consecutive fresh triple
+WHOLE-PRODUCT CLEAR rounds, full local/hosted mocked-realPG, fresh-main protected
+release and actual ordinary publication/retention/lock proof are still required.
+See [scope and controls](model-audits/2026-12-18-props-preclaim-request-dispatch.md).
+
 ## December18 protected future-source priority R11
 
 Prospective schedule `player_props_ai_schedule_2026_12_18_r11_future_source_priority`,

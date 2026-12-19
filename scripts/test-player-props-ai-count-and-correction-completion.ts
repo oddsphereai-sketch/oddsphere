@@ -54,9 +54,9 @@ async function main(){
 
  // Control is this exact partition implementation with only memoization removed.
  const sourceFile=root+'/lib/playerPropsAi/partitions.ts',source=readFileSync(sourceFile,'utf8');
- const line='const exactCount = memoizePropsAiInputCount(args.count ?? ((_p, _m, request) => countAiInput(request, args)));';
+ const line='const exactCount = memoizePropsAiInputCount(actualCount);';
  assert.equal(source.split(line).length-1,1);const ownedLine='const count = memoizeOwnedPreparationCounts(packet,exactCount);';assert.equal(source.split(ownedLine).length-1,1);
- const plain=source.replace(line,'const exactCount = (p:GamePacket,m:PropsAiModel) => (args.count ?? ((_p,_m,request) => countAiInput(request,args)))(p,m,jointReviewRequest(p,m,PROPS_AI_MAX_OUTPUT_PER_REQUEST));').replace(ownedLine,'const count = exactCount;');
+ const plain=source.replace(line,'const exactCount = (p:GamePacket,m:PropsAiModel) => actualCount(p,m,jointReviewRequest(p,m,PROPS_AI_MAX_OUTPUT_PER_REQUEST));').replace(ownedLine,'const count = exactCount;');
  const control=load(plain+'\nmodule.exports={prepareReviewParts};',sourceFile).prepareReviewParts as typeof prepareReviewParts;
  const input=f.packet(Array.from({length:12},(_,i)=>f.player('p'+i))),original=digest(input);
  const oracle=(p:GamePacket)=>Math.ceil(PROPS_AI_MAX_INPUT_PER_REQUEST*(p.players.length*.28+(p.players.some(x=>x.id==='p0')?.27:0)));
