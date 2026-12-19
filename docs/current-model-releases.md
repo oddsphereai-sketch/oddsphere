@@ -1,3 +1,30 @@
+## December18 exact counted request ownership R13
+
+Prospective schedule `player_props_ai_schedule_2026_12_18_r13_exact_counted_dispatch`,
+NBAwriterR64/NFLpropswriterR137, integrates the unshipped R11/R12 workflow fixes.
+GenerationR67/lawR5/gradeR7/selectionR10/storeR10 and original request/numeric,
+phase, cap, pool16, deadline, funding, lease, source guards and locked records stay.
+R12/PR1226 was CLOSED UNMERGED after round22 independently reproduced an
+in-place representation-only mutation: canonical equality did not prove exact
+counted request bytes. All failed candidates/reports remain preserved; no old
+CLEAR credit qualifies this correction.
+
+A successful counted primary wire now belongs to its original returned part AND
+its exact original packet object and SHA256 of original JSON bytes. Both object
+replacement (even byte-identical) and in-place key reordering fail closed before
+any paid claim. The preparation's lookup uses the same exact-byte packet hash.
+Canonical original-review/actor/source laws are unchanged; this byte hash is
+only private count-wire ownership. No extra whole-source clone/freeze is added.
+Tests retain canonical equality while changing exact packet/request bytes and
+prove getter rejection, zero paid RPC attempts, and unchanged pending slots.
+Both actual permitted models/tiers, original two phases, all actors/markets and
+same-slot ordinary recovery remain byte-identical. A prior proposed extra claim
+buffer failed healthy coverage controls and remains rejected; timing thresholds
+are EXACTLY the original values. Require TWO new consecutive fresh triple
+WHOLE-PRODUCT CLEAR rounds, all local/hosted mocked-realPG gates, fresh-main/
+no-overlap/strict protected expected-head merge, actualReady and ordinary proof.
+No paid proof, stale AI, closed replay or unknown-hold release.
+
 ## December18 complete preclaim request dispatch R12
 
 Prospective schedule `player_props_ai_schedule_2026_12_18_r12_preclaim_request_dispatch`,

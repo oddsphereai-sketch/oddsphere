@@ -9,6 +9,8 @@ import {jointReviewRequest} from '../lib/playerPropsAi/request';
 import {serializeAiRequest} from '../lib/playerPropsAi/openai';
 import {PROPS_AI_PRIMARY_MODEL,PROPS_AI_STRONG_MODEL} from '../lib/playerPropsAi/releases';
 import {digest} from '../lib/playerPropsAi/evidence';
+import {runPropsReview} from '../lib/playerPropsAi/reviewer';
+import type {PropsAiJob,PropsAiReviewStore} from '../lib/playerPropsAi/budget';
 import type {GamePacket} from '../lib/playerPropsAi/evidenceContract';
 
 globalThis.fetch=async()=>{throw Error('Preclaim dispatch controls forbid all real HTTP');};
@@ -49,6 +51,25 @@ async function main(){
  const correction=await current.simulation([{parts:4,deadlineMs:480000,invalidPrimary:true,primaryMs:1000,correctionMs:1000}]);assert.equal(correction.results[0].status,'completed');assert.equal(correction.fallbacks[0],1);assert.equal(correction.bodies.length,8);assert.equal(correction.attempts.length,8,'Exactly existing two phases, no paid replay');
  cost.perBuild=0;const input=current.packet(0,12,1,0,1000000),before=digest(input);let counts=0;const parts=await prepareReviewParts(input,{key:'synthetic',count:async()=>{counts++;return 1000;}});assert(counts>0);assert.equal(digest(input),before);
  for(const part of parts){const request=countedPropsPrimaryRequest(part,PROPS_AI_PRIMARY_MODEL);assert(request&&Object.isFrozen(request)&&Object.isFrozen(request.text.format.schema));for(const model of[PROPS_AI_PRIMARY_MODEL,PROPS_AI_STRONG_MODEL])for(const tier of['default','flex'] as const)assert.equal(serializeAiRequest({...request,model},{serviceTier:tier}),serializeAiRequest(jointReviewRequest(part.packet,model,7000),{serviceTier:tier}),'Actual models and tiers preserve exact cold request bytes');assert.equal(countedPropsPrimaryRequest({...part},PROPS_AI_PRIMARY_MODEL),null,'A copied/unregistered part cannot borrow authority');assert.equal(countedPropsPrimaryRequest(part,PROPS_AI_STRONG_MODEL),null,'A different counted model cannot borrow a count');part.packet.players[0].name+=' changed';assert.throws(()=>countedPropsPrimaryRequest(part,PROPS_AI_PRIMARY_MODEL),/prepared_primary_source_changed/);}
+ const reorder=(value:unknown):unknown=>Array.isArray(value)?value.map(reorder):value!==null&&typeof value==='object'?Object.fromEntries(Object.entries(value).reverse().map(([key,v])=>[key,reorder(v)])):value;
+ const inplace=(value:unknown):void=>{if(Array.isArray(value)){value.forEach(inplace);return;}if(value===null||typeof value!=='object')return;const object=value as Record<string,unknown>,entries=Object.entries(object);for(const[key]of entries)delete object[key];for(const[key,v]of entries.reverse()){object[key]=v;inplace(v);}};
+ for(const mode of['same-byte-replacement','reordered-replacement','inplace-reordered'] as const){
+  const fresh=await prepareReviewParts(input,{key:'synthetic',count:async()=>1000}),part=fresh[0],originalPacket=part.packet,hash=digest(originalPacket),wire=serializeAiRequest(jointReviewRequest(originalPacket,PROPS_AI_PRIMARY_MODEL,7000)),raw=JSON.stringify(originalPacket);
+  if(mode==='same-byte-replacement')part.packet=structuredClone(originalPacket);
+  else if(mode==='reordered-replacement')part.packet=reorder(originalPacket) as GamePacket;
+  else inplace(part.packet);
+  assert.equal(digest(part.packet),hash,'Canonical equality deliberately cannot authorize exact wire reuse');
+  if(mode==='same-byte-replacement')assert.equal(JSON.stringify(part.packet),raw);else{assert.notEqual(JSON.stringify(part.packet),raw);assert.notEqual(serializeAiRequest(jointReviewRequest(part.packet,PROPS_AI_PRIMARY_MODEL,7000)),wire);}
+  if(mode==='inplace-reordered')assert.equal(part.packet,originalPacket,'Stronger negative retains exact object identity');
+  assert.throws(()=>countedPropsPrimaryRequest(part,PROPS_AI_PRIMARY_MODEL),/prepared_primary_source_changed/,'Every byte or owned identity change fails closed before claim');
+  let paidClaims=0;
+  const unavailable=async()=>{throw Error('No paid operation is permitted for changed prepared source');};
+  const store:PropsAiReviewStore={claim:async()=>{paidClaims++;throw Error('Changed source reached paid claim');},send:unavailable,receipt:unavailable,fallback:unavailable,finish:unavailable};
+  const job={job_key:'synthetic-mutation-final',sport:'nba',game_id:input.gameId,game_day:'2030-11-17',stage:'final',scheduled_start:input.start,lock_at:input.lock,state:'pending'} as PropsAiJob;
+  await assert.rejects(runPropsReview({packet:input,job,store,key:'synthetic',writerRunId:'synthetic-existing-lease',preferStronger:false,clock:()=>input.cutoff,deadline:Date.now()+480000,prepare:async()=>fresh,fetchImpl:async()=>{throw Error('Mutation control forbids HTTP');}}),/prepared_primary_source_changed/);
+  assert.equal(paidClaims,0,'Representation-only mutations stay pending before any paid RPC');assert.equal(job.state,'pending');
+
+ }
  console.log('Preclaim dispatch passed: original four-part2paid+2knownzero closed failure versus0first-wave claims and full same-slot ordinary rescue; both original phases/counted models/tiers/players/markets exact; private frozen successful-count wire authority, clone/model/mutation refusal; no real HTTP/provider/model/count/paid calls.');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

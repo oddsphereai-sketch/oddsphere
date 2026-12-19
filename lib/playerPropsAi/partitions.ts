@@ -10,13 +10,14 @@ import {createHash} from 'node:crypto';
  * never estimate tokens, share across reviews or bypass a stage/deadline check. */
 type CountRequest=ReturnType<typeof jointReviewRequest>;
 type PreparedRequestPart={packet:GamePacket;inputTokens:number};
-const countedPrimaryRequests=new WeakMap<PreparedRequestPart,{packetHash:string;model:PropsAiModel;request:CountRequest}>();
+const exactPacketHash=(packet:GamePacket)=>createHash('sha256').update(JSON.stringify(packet),'utf8').digest('hex');
+const countedPrimaryRequests=new WeakMap<PreparedRequestPart,{packet:GamePacket;packetHash:string;model:PropsAiModel;request:CountRequest}>();
 /** Only real successful preparation counts can register a privately frozen wire.
  * Recheck its owned source before claim; caller mutation never authorizes stale
  * counted bytes. The weak entry cannot outlive its original returned part. */
 export function countedPropsPrimaryRequest(part:PreparedRequestPart,model:PropsAiModel):CountRequest|null{
  const prior=countedPrimaryRequests.get(part);if(!prior||prior.model!==model)return null;
- invariant(digest(part.packet)===prior.packetHash,"prepared_primary_source_changed");
+ invariant(part.packet===prior.packet&&exactPacketHash(part.packet)===prior.packetHash,"prepared_primary_source_changed");
  return prior.request;
 }
 
@@ -80,7 +81,7 @@ export async function prepareReviewParts(packet: GamePacket, args: { key: string
   validatePacket(packet);packet=structuredClone(packet);const model = args.model ?? PROPS_AI_PRIMARY_MODEL;
   const completedWires=new Map<string,CountRequest>();
   const actualCount=async(p:GamePacket,m:PropsAiModel,request:CountRequest)=>{
-    const key=m+"|"+digest(p);
+    const key=m+"|"+exactPacketHash(p);
     const tokens=await(args.count??((_p,_m,wire)=>countAiInput(wire,args)))(p,m,request);
     completedWires.set(key,request);return tokens;
   };
@@ -131,9 +132,9 @@ export async function prepareReviewParts(packet: GamePacket, args: { key: string
   }
   invariant(digest(parts.flatMap(p => p.packet.players.map(p => p.id)).sort()) === digest(packet.players.map(p => p.id).sort()), "partition_player_coverage_mismatch");
   for(const part of parts){
-    const packetHash=digest(part.packet),request=completedWires.get(model+"|"+packetHash);
+    const packetHash=exactPacketHash(part.packet),request=completedWires.get(model+"|"+packetHash);
     invariant(request,"prepared_primary_count_wire_unavailable");
-    countedPrimaryRequests.set(part,{packetHash,model,request});
+    countedPrimaryRequests.set(part,{packet:part.packet,packetHash,model,request});
   }
   return parts;
 }
