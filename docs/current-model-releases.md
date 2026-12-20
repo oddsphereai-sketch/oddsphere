@@ -345,6 +345,23 @@ payloads and stored reader precedence remain literal. Original R15 object is
 
 See [scope and validation](model-audits/2026-12-16-cbb-measured-entrant-predeclaration.md).
 
+## December20 CBB display source continuity
+
+Reader evidence `cbb_reader_evidence_2026_12_19_r13_source_continuity` and display
+verification `cbb_verified_movement_2026_12_19_r1_provider_continuity` validate
+large observed-tape excursions against exact paired OWLS canonical receipts.
+Unattributed fallback prefixes cannot be spliced onto the attributable same-book
+path. Genuine large changes within that path remain. Both outcome readers and
+both comparison endpoints use the filtered tape; generic cache enrichment cannot
+restore an excluded prefix. Missing/incomplete verification retains the actual
+current observation without inventing an opener or movement. The read is bounded
+by event/book/market, pages, concurrency and a five-second aggregate deadline.
+
+This is display-only: no model inputs, forecasts, decisions, grades, stakes,
+leases, provider calls or prediction writers change. Raw archives and every
+existing locked payload retain precedence. Future locks preserve the displayed
+tape and its provenance marker. See [tests and limits](model-audits/2026-12-20-cbb-display-source-continuity.md).
+
 ## December16 CBB forecast-only source tracking
 
 Reader evidence `cbb_reader_evidence_2026_12_16_r12_forecast_only_tracking`

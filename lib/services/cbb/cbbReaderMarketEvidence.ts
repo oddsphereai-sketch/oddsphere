@@ -1,8 +1,9 @@
+import {CBB_VERIFIED_MOVEMENT_RELEASE,cbbMovementNeedsVerification,verifyCbbMovementFeed} from "./cbbVerifiedMovementHistory";
 import type { DailyEdgeGameDto, DailyEdgeResponse, MarketEdgeDto, OddsTrailStopDto } from "@/app/lab/lib/labTypes";
 import type { BookDisplayEntry, BookDisplayFeed } from "@/lib/providers/owls/owlsBookDisplayHistory";
 import type { DraftKingsNetworkSplitFeed } from "@/lib/providers/draftkings/draftKingsNetworkSplits";
 
-export const CBB_READER_EVIDENCE_RELEASE="cbb_reader_evidence_2026_12_16_r12_forecast_only_tracking" as const;
+export const CBB_READER_EVIDENCE_RELEASE="cbb_reader_evidence_2026_12_19_r13_source_continuity" as const;
 type SplitRow={canonical_event_id:string;market_type:string;selection_key:string;bets_pct:number|null;money_pct:number|null;
   provider:string;source_book:string;source_type:string;source_observed_at:string|null;fetched_at:string;inserted_at?:string};
 export type CbbCapturedPublicSplitRow=SplitRow;
@@ -267,7 +268,7 @@ export function mergeCbbReaderEvidence(board:DailyEdgeResponse,feed:BookDisplayF
     if(game.lockState==="locked"||game.lockedAt!==null||Date.parse(game.gameStartAt??"")<=now)return game;
     const markets={...game.markets};
     for(const [key,kind] of marketEntries){
-      const market={...markets[key]},side=sideOf(game,kind,market);
+      const market:MarketEdgeDto={...markets[key],movementEvidenceRelease:CBB_VERIFIED_MOVEMENT_RELEASE},side=sideOf(game,kind,market);
       if(!side&&market.observedMarketQuote)market.observedMarketQuote=observedQuoteHistory(feed,game,kind,market,now);
       const pair=cbbQualifiedPublicSplitPair(splitRows,game.external_id,kind,now);
       const named=namedSplitPair(splitRows,game.external_id,kind,now);
@@ -285,16 +286,31 @@ export function mergeCbbReaderEvidence(board:DailyEdgeResponse,feed:BookDisplayF
         const book=market.currentPriceSportsbook,cutoff=Math.min(now,Date.parse(market.currentPriceObservedAt??"")||now);
         const selected=matchingHistory(feed,game,kind,side,book),other=matchingHistory(feed,game,kind,opposing(side),book);
         if(selected){
+          if(selected.verifiedMovement){market.movementEvidenceRelease=CBB_VERIFIED_MOVEMENT_RELEASE;market.recordedReferenceTrail=undefined;}
           const history=stops(selected,cutoff),current=(market.oddsTrail??[]).filter(stop=>stop.label==="current"&&stop.sportsbook===book);
-          const trail=mergeTrail(history,current);
+          const trail=mergeTrail(history,selected.verifiedMovement?current.filter(stop=>stop.american===market.currentPriceAmerican&&stop.line===market.line&&Date.parse(stop.observedAt??"")===cutoff):current);
           market.lineTrail=trail;
           market.oddsTrail=trail.filter(stop=>stop.line===market.line);
           market.movementReferenceSportsbook=book;
         }
+        if(!selected&&book){
+          // A missing/failed display feed cannot revive a large unsupported
+          // stored prefix. Retain its exact published current tuple only.
+          const raw=[...(market.lineTrail??[]),...(market.oddsTrail??[])].filter(stop=>stop.sportsbook===book);
+          const candidate:BookDisplayEntry={event:game.external_id,start:game.gameStartAt!,home:game.homeTeam,away:game.awayTeam,
+            kind,side,book,providerEventId:"",checkedAt:new Date(now).toISOString(),opening:null,observedQuotes:true,
+            quotes:raw.map(stop=>[Date.parse(stop.observedAt??""),stop.american,stop.line])};
+          if(cbbMovementNeedsVerification(candidate,now)){
+            const current=raw.filter(stop=>stop.label==="current"&&stop.american===market.currentPriceAmerican&&stop.line===market.line&&Date.parse(stop.observedAt??"")===cutoff);
+            market.oddsTrail=current;market.lineTrail=current;market.recordedReferenceTrail=undefined;
+            if(market.opposingOddsTrail)market.opposingOddsTrail={...market.opposingOddsTrail,stops:market.opposingOddsTrail.stops
+              .filter(stop=>stop.label==="current"&&stop.sportsbook===book&&Date.parse(stop.observedAt??"")===cutoff).slice(-1)};
+          }
+        }
         if(other){
           const existing=market.opposingOddsTrail?.side===opposing(side)?market.opposingOddsTrail.stops:[];
           market.opposingOddsTrail={side:opposing(side) as "home"|"away"|"over"|"under",label:label(game,opposing(side)),
-            stops:mergeTrail(stops(other,cutoff),existing)};
+            stops:mergeTrail(stops(other,cutoff),other.verifiedMovement?existing.filter(stop=>stop.label==="current"&&stop.sportsbook===book&&Date.parse(stop.observedAt??"")===cutoff).slice(-1):existing)};
         }
         // Keep the evaluated book's single real quote as current. An older
         // second book is available only as a separate recorded reference.
@@ -320,8 +336,9 @@ export async function overlayCbbReaderMarketEvidence(board:DailyEdgeResponse,opt
     import("@/lib/services/dailyEdge/predictionMarketDisplayFeed"),import("@/lib/db/supabase"),import("@/lib/providers/real_api/sharpApiCurrentSplits")]);
   const ids=selected.games.filter(game=>game.lockedAt===null&&game.lockState!=="locked").map(game=>String(game.external_id));
   const {readStoredDraftKingsNetworkSplits,applyDraftKingsNetworkSplitFallback}=await import("@/lib/providers/draftkings/draftKingsNetworkSplits");
-  const [feed,rows,namedFeed,draftKingsFeed]=await Promise.all([readPredictionMarketBookHistory("cbb").catch(()=>null),readCbbCapturedPublicSplits(supabase,ids.map(Number)).catch(()=>[]),
+  const [rawFeed,rows,namedFeed,draftKingsFeed]=await Promise.all([readPredictionMarketBookHistory("cbb").catch(()=>null),readCbbCapturedPublicSplits(supabase,ids.map(Number)).catch(()=>[]),
     readStoredSharpApiCurrentSplits("cbb",currentSplitResponseDates(selected)).catch(()=>null),readStoredDraftKingsNetworkSplits("cbb",supabase).catch(()=>null)]);
+  const feed=rawFeed?await verifyCbbMovementFeed({db:supabase,feed:rawFeed,gameIds:ids.map(Number)}):null;
   // Named-book polling must not crowd public consensus out of a shared row cap.
   // The durable named-book display feed already has exact institution matching,
   // source timestamps and freshness checks; no provider request is made here.

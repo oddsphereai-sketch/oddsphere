@@ -22,7 +22,7 @@ assert.deepEqual(section.rows.map(row=>[row.side,row.betsPct,row.moneyPct]),[["a
 assert.equal(restored.games[0].markets.moneyline.sharpBookAvailability?.status,"complete");
 assert.equal(JSON.stringify(board),inputBytes,"reader cannot mutate its stored input");
 const primary=(input:DailyEdgeResponse)=>JSON.stringify({...input,games:input.games.map(game=>({...game,markets:Object.fromEntries(
-  Object.entries(game.markets).map(([key,value])=>{const {sportsbookSplits,sharpBookAvailability,...unchanged}=value;void sportsbookSplits;void sharpBookAvailability;return[key,unchanged];}))}))});
+  Object.entries(game.markets).map(([key,value])=>{const {sportsbookSplits,sharpBookAvailability,movementEvidenceRelease,...unchanged}=value;void sportsbookSplits;void sharpBookAvailability;void movementEvidenceRelease;return[key,unchanged];}))}))});
 assert.equal(primary(restored),primary(board),"forecast, exact price, grade, stake and model evidence must remain unchanged");
 
 assert.equal(render([...pair("circa","2026-10-31T13:00:00Z"),...pair()]).games[0].markets.moneyline.sportsbookSplits?.sourceBook,"draftkings");
@@ -53,5 +53,5 @@ for(const game of [
   assert.equal(JSON.stringify(input),bytes);
   assert.equal(JSON.stringify(result),bytes);
 }
-assert.equal(CBB_READER_EVIDENCE_RELEASE,"cbb_reader_evidence_2026_12_16_r12_forecast_only_tracking");
+assert.equal(CBB_READER_EVIDENCE_RELEASE,"cbb_reader_evidence_2026_12_19_r13_source_continuity");
 console.log("CBB restored named-book display: source identity, percentages, chronology, priority, immutable locks and decision neutrality passed.");

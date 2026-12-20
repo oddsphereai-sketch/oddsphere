@@ -454,6 +454,8 @@ export type MarketEdgeDto = {
    */
   oddsTrail?: OddsTrailStopDto[];
   /** Reader-only same-book movement reference; never a grading/lock price. */
+  /** Display-only provenance; never a model or grade input. Legacy locks omit it. */
+  movementEvidenceRelease?: string;
   movementReferenceSportsbook?: string | null;
   movementReferencePriceAmerican?: number | null;
   movementReferenceObservedAt?: string | null;

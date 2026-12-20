@@ -1,3 +1,6 @@
+import {verifyCbbMovementFeed} from "../cbb/cbbVerifiedMovementHistory";
+import {mergeCbbReaderEvidence} from "../cbb/cbbReaderMarketEvidence";
+import type {DailyEdgeResponse} from "@/app/lab/lib/labTypes";
 import {publicMarketInitialBook} from "@/app/lab/lib/publicMarketInitialQuote";
 import {cbbPublicBookHistory} from "../cbb/cbbPublicBookHistory";
 import {unstable_cache} from "next/cache";
@@ -19,11 +22,13 @@ export async function readPublicTrackerBook(game:DailyEdgeGameDto,kind:string,si
  const pick=market.pick?.replace(/\s+ML$/i,"").trim().toUpperCase();
  const expectedSide=selection?.side??(pick===game.awayTeam.toUpperCase()?"away":pick===game.homeTeam.toUpperCase()?"home":pick==="DRAW"||pick==="TIE"?"draw":null);
  if(expectedSide!==side||(selection?.line??null)!==line)return null;
- const stored=publicMarketInitialBook(game,market,Date.now());if(!stored)return null;
- const feed=await readPredictionMarketBookHistory(feedSport).catch(()=>null);
+ const rawFeed=await readPredictionMarketBookHistory(feedSport).catch(()=>null);
+ const feed=feedSport==="cbb"&&rawFeed?await verifyCbbMovementFeed({db:supabase,feed:rawFeed,gameIds:[game.external_id]}):rawFeed;
+ const safeGame=feedSport==="cbb"&&feed?mergeCbbReaderEvidence({sport:"cbb",games:[game]} as DailyEdgeResponse,feed,[],Date.now()).games[0]:game;
+ const stored=publicMarketInitialBook(safeGame,safeGame.markets[key],Date.now());if(!stored)return null;
  const entry=feed?.rows.find(e=>e.event===game.external_id&&Date.parse(e.start)===Date.parse(game.gameStartAt??"")&&e.away===game.awayTeam&&e.home===game.homeTeam&&e.kind===kind&&e.side===side&&e.book===stored.sportsbook);
  const history=publicMarketDisplayHistory(stored,entry?bookDisplayTrail(entry,stored.line??null,stored.points.at(-1)![0]):null)!;
- if(feedSport!=="cbb")return history;
+ if(feedSport!=="cbb"||entry?.verifiedMovement)return history;
  const rows=await cachedQuotes("cbb",game.external_id,game.gameStartAt??"",kind,side).catch(()=>[] as ComparisonQuote[]);
  return cbbPublicBookHistory(history,rows,kind,side);
 }
@@ -70,11 +75,19 @@ export async function readPredictionMarketBook(game:DailyEdgeGameDto,kind:string
   if(pin&&!candidate&&published?.sportsbook!==pin)return null;
   const selectedBook=predictionMarketComparisonBook(false,published,candidate,!!pin);
   if(!selectedBook)return null;
-  const feed=await readPredictionMarketBookHistory(feedSport).catch(()=>null);
+  const rawFeed=await readPredictionMarketBookHistory(feedSport).catch(()=>null);
+  const feed=feedSport==="cbb"&&rawFeed?await verifyCbbMovementFeed({db:supabase,feed:rawFeed,gameIds:[game.external_id]}):rawFeed;
   const entry=feed?.rows.find(e=>e.event===game.external_id&&Date.parse(e.start)===Date.parse(game.gameStartAt??"")&&e.away===game.awayTeam&&e.home===game.homeTeam&&e.kind===kind&&e.side===side&&e.book===selectedBook.sportsbook);
   const history=entry?bookDisplayTrail(entry,selectedBook.line===undefined?line:selectedBook.line):null;
   if(!entry)return selectedBook;
   const context=bookDisplayContext(entry),latest=selectedBook.points.at(-1)!;
+  if(entry.verifiedMovement){
+    // Neither generic cached rows nor a stored unverified prefix may re-enter
+    // the validated display tape through this alternate comparison endpoint.
+    return {...selectedBook,...context,opening:context.opening,
+      marketHistory:[...(context.marketHistory??[]),[latest[0],latest[2],selectedBook.line===undefined?line:selectedBook.line] as [number,number,number|null]],
+      points:[...(history?.points??[]),latest].sort((a,b)=>a[0]-b[0])};
+  }
   const marketHistory:[number,number,number|null][]=[...(context.marketHistory??[]),...(selectedBook.marketHistory??[]),[latest[0],latest[2],selectedBook.line===undefined?line:selectedBook.line]];
   return {...selectedBook,...context,marketHistory:[...new Map(marketHistory.map(p=>[p[0]+"|"+p[2],p])).values()].sort((a,b)=>a[0]-b[0]),points:[...new Map([...(history?.points??[]),...selectedBook.points].map(p=>[p[0],p])).values()].sort((a,b)=>a[0]-b[0])};
 }
