@@ -18,7 +18,7 @@ export const BOOK_DISPLAY_COMPACTION_RELEASE="book_display_compaction_2026_11_03
 export const CBB_BOOK_HISTORY_RETENTION_RELEASE="cbb_book_history_retention_2026_12_07_r1_expire_before_capture";
 export const NFL_PUBLISHED_BOOK_HISTORY_RELEASE="nfl_published_book_history_2026_12_17_r1_observed_quotes";
 type Quote=[number,number,number|null]; // original epoch, American price, point line
-export type BookDisplayEntry={event:number;start:string;away:string;home:string;kind:string;side:string;book:string;providerEventId:string;checkedAt:string;opening:Quote|null;quotes:Quote[];observedQuotes?:true;ambiguousOpening?:true;ambiguousTimes?:number[];ambiguousHistory?:true};
+export type BookDisplayEntry={event:number;start:string;away:string;home:string;kind:string;side:string;book:string;providerEventId:string;checkedAt:string;opening:Quote|null;quotes:Quote[];observedQuotes?:true;verifiedMovement?:{release:string;source:string;from:number;status:"corroborated"|"current_only"};ambiguousOpening?:true;ambiguousTimes?:number[];ambiguousHistory?:true};
 export type BookDisplayFeed={release:typeof BOOK_DISPLAY_HISTORY_RELEASE;sport:PredictionMarketSport;fetchedAt:string;eventsAt:string;events:RawOwlsOddsEvent[];rows:BookDisplayEntry[];budget?:{day:string;history:number;discovery:number};cbbTrackingRelease?:typeof CBB_MARKET_TRACKING_RELEASE;cbbRetentionRelease?:typeof CBB_BOOK_HISTORY_RETENTION_RELEASE;nflObservedQuoteRelease?:typeof NFL_PUBLISHED_BOOK_HISTORY_RELEASE};
 const object=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const number=(v:unknown):number|null=>v===null||v===undefined||v===""||typeof v==="boolean"||!Number.isFinite(Number(v))?null:Number(v);
@@ -201,7 +201,7 @@ function accumulatePublishedQuotes(feed:BookDisplayFeed,games:DailyEdgeGameDto[]
       const combined=[...valid,...(old?.quotes??[])],opening=old?.opening??null;
       rows.set(identity(target),{...target,checkedAt:old?.checkedAt??"1970-01-01T00:00:00.000Z",opening,
         quotes:boundBookQuotes(combined),...ambiguityProvenance(combined,old),...(old?.ambiguousOpening||openingHasAlternates(combined,opening)?{ambiguousOpening:true as const}:{}),
-        ...(old?.observedQuotes||!old?{observedQuotes:true as const}:{})});
+        ...(sport==="cbb"||old?.observedQuotes||!old?{observedQuotes:true as const}:{})});
     };
     for(const receipt of archive?.sport===sport?archive.rows:[]){
       if(receipt.event!==game.external_id||Date.parse(receipt.start)!==start||receipt.away!==game.awayTeam||receipt.home!==game.homeTeam)continue;
@@ -322,7 +322,7 @@ export async function captureOwlsBookDisplayHistory(previous:BookDisplayFeed|nul
       const result=await client.get<unknown>("/api/odds/history",{eventId:target.providerEventId,book:target.book,market:marketKey(target.kind),side:providerSide});
       remainingMonth=result.rateLimit.remainingMonth??remainingMonth;
       const parsed=parseOwlsBookDisplayHistory(result.body,{...target,side:providerSide},now,sport==="cbb"),old=rows.get(identity(target));
-      if(parsed){const opening=old?.opening??parsed.opening,combined=[...(old?.quotes??[]),...parsed.quotes];rows.set(identity(target),{...parsed,side:target.side,opening,quotes:boundBookQuotes(combined),...ambiguityProvenance(combined,{...parsed,ambiguousTimes:[...(parsed.ambiguousTimes??[]),...(old?.ambiguousTimes??[])],...(old?.ambiguousHistory?{ambiguousHistory:true as const}:{})}),...(old?.ambiguousOpening||parsed.ambiguousOpening||openingHasAlternates(combined,opening)?{ambiguousOpening:true as const}:{})});if(!old?.opening&&!parsed.opening)warnings.push(`book history: ${target.event}/${target.kind} opener unavailable`);}
+      if(parsed){const opening=old?.opening??parsed.opening,combined=[...(old?.quotes??[]),...parsed.quotes];rows.set(identity(target),{...parsed,...(old?.observedQuotes?{observedQuotes:true as const}:{}),side:target.side,opening,quotes:boundBookQuotes(combined),...ambiguityProvenance(combined,{...parsed,ambiguousTimes:[...(parsed.ambiguousTimes??[]),...(old?.ambiguousTimes??[])],...(old?.ambiguousHistory?{ambiguousHistory:true as const}:{})}),...(old?.ambiguousOpening||parsed.ambiguousOpening||openingHasAlternates(combined,opening)?{ambiguousOpening:true as const}:{})});if(!old?.opening&&!parsed.opening)warnings.push(`book history: ${target.event}/${target.kind} opener unavailable`);}
       else warnings.push(`book history: ${target.event}/${target.kind} unavailable; retained`);
     }catch{warnings.push(`book history: ${target.event}/${target.kind} request failed; retained`);}
   }

@@ -1,3 +1,4 @@
+import {verifyCbbMovementFeed} from "./cbbVerifiedMovementHistory";
 import { gunzipSync } from "node:zlib";
 import type { supabase } from "@/lib/db/supabase";
 import { BOOK_DISPLAY_HISTORY_RELEASE, isBookDisplayFeed, type BookDisplayFeed } from "@/lib/providers/owls/owlsBookDisplayHistory";
@@ -28,5 +29,5 @@ export async function readCbbCapturedMarketHistory(db: typeof supabase): Promise
   if (!payload) return null;
   if (payload.encoding === "gzip-base64") payload = JSON.parse(gunzipSync(Buffer.from(payload.payload, "base64"), { maxOutputLength: 32_000_000 }).toString());
   if (!isBookDisplayFeed(payload, "cbb")) throw new Error("CBB captured history receipt is invalid");
-  return payload;
+  return verifyCbbMovementFeed({db,feed:payload});
 }
