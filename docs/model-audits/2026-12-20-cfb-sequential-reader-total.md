@@ -57,6 +57,8 @@ Full paid source packets and experimental outputs remain in the ignored private 
 
 Required checks: `npm run test:cfb-sequential-total`, `npm run test:cfb-v1-production`, `npm run verify:model-change`, complete TypeScript, affected ESLint, production build, hosted CFB/native-lock and actual PostgreSQL proofs, clean committed integration-safety against latest main, strict protected PR and exact remote tree. The scoped CFB family tests, direct runtime parity, GET-only source query, literal locks and local webpack build have passed. Full suite/protected deployment/live proof must complete before this candidate is called live.
 
+The first hosted preview correctly refused its artifact checksum: an isolated Turbopack reproduction changed64 binary64 constants while compiling a numeric JSON module. The sole artifact now preserves the exact original decimal text in a typed module and lets V8 parse it. Scientific SHA844c723f and all runtime predictions remain identical; no tolerance or checksum was weakened. The default Turbopack build is required alongside the earlier webpack proof.
+
 Observe the ordinary deployed writer's new release, calibration receipt, source coverage, native coherence and reader snapshot, and preserve every old lock. Do not run a manual provider/AI/model refresh or invent early locks. Record actual deployment proof separately; a branch preview is not production success.
 
 ## Remaining Spread work

@@ -6,7 +6,7 @@ on:
       - 'lib/services/football/cfbOfficialTrackingRecord.ts'
       - 'lib/services/football/cfbConditionalTotal*'
       - 'lib/services/football/cfbTotal*'
-      - 'lib/services/football/modelArtifacts/cfbConditionalTotalSequentialR1.json'
+      - 'lib/services/football/modelArtifacts/cfbConditionalTotalSequentialR1.ts'
       - 'scripts/test-cfb-sequential-total*'
       - 'scripts/fixtures/cfb/r63-original-native-total-lock.json.gz'
       - 'lib/services/football/cfbV1Decision.ts'

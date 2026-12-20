@@ -1,4 +1,15 @@
-{
+// Keep decimal tokens as text until V8 parses them. JSON-module transforms in
+// the deployment bundler can round binary64 constants before the checksum.
+// This is the sole artifact; the checked scientific identity is unchanged.
+type Artifact = {
+  artifactRelease: string;
+  featureNames: string[];
+  prior: { mean: number[]; covariance: number[][] };
+  seed: { knownAt: string; mean: number[]; covariance: number[][]; consumedGameIds: string[]; observationCount: number; derivation: string };
+  quadrature: { nodes: number[]; weights: number[] };
+  qualification: { trainingEligible: number; calibrationOriginals: number; comparisonOriginals: number[]; candidate: string; historicalPicksRewritten: boolean; rawPaidEvidenceIncluded: boolean };
+};
+const artifact: Artifact = JSON.parse(String.raw`{
   "artifactRelease": "cfb_total_sequential_calibration_2026_12_20_r1",
   "featureNames": [
     "intercept",
@@ -547,4 +558,5 @@
     "historicalPicksRewritten": false,
     "rawPaidEvidenceIncluded": false
   }
-}
+}`);
+export default artifact;

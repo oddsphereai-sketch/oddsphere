@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import artifact from "./modelArtifacts/cfbConditionalTotalSequentialR1.json";
+import artifact from "./modelArtifacts/cfbConditionalTotalSequentialR1";
 import { CFB_CONDITIONAL_TOTAL_SCIENTIFIC_HEAD_SHA256, CFB_TOTAL_LEARNING_RELEASE } from "./cfbConditionalTotalVersion";
 
 const N = 7;
