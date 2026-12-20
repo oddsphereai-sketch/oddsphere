@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CFB_TOTAL_R4_FAMILY } from "./cfbConditionalTotalVersion";
 import {
   CFB_FORWARD_COORDINATOR_INTEGRATION_PREVIOUS_EVIDENCE_SCHEMA_RELEASE,
   CFB_FORWARD_COORDINATOR_INTEGRATION_PREVIOUS_MEMBER_RELEASE,
@@ -13,7 +14,7 @@ import {
 } from "./cfbMemberFixture";
 
 export const CFB_FORWARD_MEMBER_SNAPSHOT_RELEASE =
-  "cfb_forward_member_snapshot_2026_12_01_r64_conditional_total" as const;
+  "cfb_forward_member_snapshot_2026_12_20_r65_sequential_total" as const;
 const CFB_PRESSURE_REACTION_PREVIOUS_MEMBER_SNAPSHOT_RELEASE =
   "cfb_forward_member_snapshot_2026_11_04_r62_causal_relative_innovation" as const;
 const CFB_PRESSURE_REACTION_PREVIOUS_MEMBER_FIXTURE_RELEASE =
@@ -147,6 +148,12 @@ type SnapshotRow = {
 };
 
 const SUPPORTED_MEMBER_SNAPSHOT_RELEASES = [
+  {
+    snapshotRelease: CFB_TOTAL_R4_FAMILY.snapshot,
+    fixtureRelease: CFB_TOTAL_R4_FAMILY.fixture,
+    evidenceRelease: CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE,
+    memberRelease: CFB_FORWARD_MEMBER_RELEASE,
+  },
   {
     snapshotRelease: "cfb_forward_member_snapshot_2026_11_05_r63_professional_pressure_reaction",
     fixtureRelease: "cfb_v1_member_fixture_2026_11_05_r104_professional_pressure_reaction",

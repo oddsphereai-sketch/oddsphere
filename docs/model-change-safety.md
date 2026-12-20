@@ -593,6 +593,16 @@ fresh-main/no-overlap/protected expected-head/tree publication and actual normal
 deployed writer/release/checkpoint/card/source/old-lock proof. A preview is not
 success. No manual paid/provider/AI/model refresh, DB shadow or historical repair.
 
+## December 20 CFB sequential reader Total H16
+
+Use the R30/R64/R46 family and Total/calibrationR5, learningR1 in the registry. Only the existing leased CFB writer publishes future/unlocked output. Keep R7, R9, basecalR34, gradeR33, schemaR49/memberR66, exact source/price/stake/cadence and the entire final Margin marginal unchanged. Do not activate the diagnostic winner coordinator, blindly reverse picks, relax grades or add a future-game/day deployment wait.
+
+The exact full pre-head R9 conditional probability is a calibration input. Preserve native conditional-on-Margin Total remassing and final exact-line/P/push/EV/PMF source binding. Propagate coefficient uncertainty through128-node integration; learn only matching-head original auto-score finals with strict graded_at < asOf, once per game. Never use corrected forecasts as labels. Reject future/manual/correction/duplicate/push observations. The108-game seed is derived state at its declared final-known clock, not rewritten forecasts. One bounded GET-only season feedback path; no extra provider, job, checkpoint schema or live shadow. A read failure preserves the last coherent board rather than publishing a partial family.
+
+All109 later labels were opened before selection. Report74older and35December separately; no unseen-holdout/prospective claim. Disclose older action return/calibration-bin/bias regressions, pooled24promotions14–10/fourdemotions/action17→37, all12date-cluster uncertainty and current18-game Total0→2Lean/Best0→0. Same-source ML/Spread decisions stay exact; Spread accuracy is unresolved. H8–15 are not qualified by H16.
+
+A complete R64 wave cannot replace an R63/R4 or older original lock. Require literal old-runtime synthetic DTO/tracking/stored-snapshot equality, real published-source fixtures, writer lock planning, native current finalizer/publish/member/record round-trip and wrong head/features/moments/P/clock refusal. Run full model/focused/type/lint/build/hosted PostgreSQL/protected fresh-main integration checks and actual ordinary deployed writer/release/cron/source/native-reader proof. Preview is not success. No manual model/provider/AI refresh, DB shadow or historical repair.
+
 ## December 1 CFB native Total C44
 
 Use modelR29/decisionR63/authorityR45, Total/calibrationR4, member public contractR84 and shared coherenceR16; exact fitted numeric lineage/runtime heads are in the registry. Sole prediction_pipeline:cfb writer, baseR7/R9 component, basecalR34, gradeR33, thresholds/price/stakes/cadence and old locks stay exact. Final native Total preserves the final incumbent Margin marginal after active near-tie reconciliation; keep its original floating invariant winner/margin representation at numeric guard boundaries. Never activate the learned winner coordinator or add a post-head Margin transform.
