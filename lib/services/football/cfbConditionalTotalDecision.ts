@@ -1,11 +1,13 @@
 import { buildCfbV1DecisionBundle, type CfbV1Forecast } from "./cfbV1Decision";
 import { applyCfbConditionalTotal } from "./cfbConditionalTotal";
+import type { CfbTotalLearningContext } from "./cfbTotalSequentialLearning";
 
 /** Shared pure finalization boundary for the sole CFB writer and offline proofs. */
 export function buildCfbConditionalTotalDecision(args: {
   decision: Parameters<typeof buildCfbV1DecisionBundle>[0] & { forecast: CfbV1Forecast };
   independentWeather: CfbV1Forecast;
   rawIndependent: CfbV1Forecast;
+  learningContext?: CfbTotalLearningContext | null;
 }) {
   const incumbent = buildCfbV1DecisionBundle(args.decision);
   const total = incumbent.evaluatedBets.find(decision => decision.market === "total");
@@ -17,6 +19,7 @@ export function buildCfbConditionalTotalDecision(args: {
     evaluatedSportsbook: total?.evaluatedQuote.sportsbook ?? null,
     line: total?.evaluatedQuote.line ?? null,
     asOf: args.decision.evaluatedAt ?? "",
+    learningContext: args.learningContext,
   });
   const forecast = { ...result.forecast, conditionalTotalReceipt: result.receipt };
   const bundle = result.receipt.applied

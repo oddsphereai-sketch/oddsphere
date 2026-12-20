@@ -1,4 +1,5 @@
 import { bindCfbConditionalTotalContract, CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE } from "../lib/services/football/cfbConditionalTotal";
+import { buildCfbTotalLearningContext } from "../lib/services/football/cfbTotalSequentialLearning";
 import { buildCfbConditionalTotalDecision } from "../lib/services/football/cfbConditionalTotalDecision";
 import { CFB_V1_BASE_SCORE_ARTIFACT_RELEASE, CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "../lib/services/football/cfbV1Decision";
 import { readCfbExistingTrackingRecords } from "../lib/services/football/cfbTrackingRecordStore";
@@ -4915,27 +4916,35 @@ for(const r of legacyPriceTracking){assert.equal(r.model_version,legacyPricePayl
 assert.equal(cfbLockPlanningEvidence([legacyPriceRow]).length,1);assert.equal(JSON.stringify(legacyPriceRow),legacyPriceBytes);
 
 // Actual future head -> source receipt -> frozen member/record round-trip.
-const freshNativeTotalBooks=currentBooks.map(b=>({...b,observedAt:lockedAt,marketObservedAt:{moneyline:lockedAt,spread:lockedAt,total:lockedAt}}));
+const nativeLockedAt="2026-12-21T16:10:00.000Z";
+const nativeGame={...game,providerWeek:999,scheduledStart:"2026-12-21T17:00:00.000Z"};
+const nativeForecast={...forecast,gameStartsAt:nativeGame.scheduledStart};
+const nativeAuthoritativeForecast={...authoritativeForecast,gameStartsAt:nativeGame.scheduledStart};
+const freshNativeTotalBooks=currentBooks.map(b=>({...b,observedAt:nativeLockedAt,marketObservedAt:{moneyline:nativeLockedAt,spread:nativeLockedAt,total:nativeLockedAt}}));
 const nativeTotalFinal = buildCfbConditionalTotalDecision({
-  independentWeather: authoritativeForecast, rawIndependent: forecast,
+  independentWeather: nativeAuthoritativeForecast, rawIndependent: nativeForecast,
+  learningContext:buildCfbTotalLearningContext({asOf:nativeLockedAt,observations:[]}),
   decision: {providerGameId:game.providerGameId,awayTeam:game.away.abbreviation,homeTeam:game.home.abbreviation,
-    gameStartsAt:game.scheduledStart,comparableCurrentBooks:freshNativeTotalBooks,forecast:authoritativeForecast,
-    stage:"t60_locked",evaluatedAt:lockedAt,lockedAt,
+    gameStartsAt:nativeGame.scheduledStart,comparableCurrentBooks:freshNativeTotalBooks,forecast:nativeAuthoritativeForecast,
+    stage:"t60_locked",evaluatedAt:nativeLockedAt,lockedAt:nativeLockedAt,
     fixedEvaluatedSportsbookByMarket:Object.fromEntries(fullBundle.evaluatedBets.map(d=>[d.market,d.evaluatedQuote.sportsbook]))},
 });
 assert(nativeTotalFinal.receipt.applied,JSON.stringify(nativeTotalFinal.receipt));
 const nativeTotalGraded=applyCfbMarketSharpAwareGrades({bundle:nativeTotalFinal.bundle,homeTeam:game.home.abbreviation,
   sharpSplits:[],playbookLine:payload.market.playbookLine,publicSplits:payload.market.playbookSplits,operationalOpening:payload.market.operationalOpening});
 const nativeTotalPayload=structuredClone(payload);
+nativeTotalPayload.game=nativeGame;nativeTotalPayload.capturedAt=nativeLockedAt;
+nativeTotalPayload.cutoffAt="2026-12-21T16:00:00.000Z";nativeTotalPayload.week=999;
+nativeTotalPayload.independentForecast=nativeForecast;
 nativeTotalPayload.market.currentBooks=freshNativeTotalBooks;
 nativeTotalPayload.decisions=publishCfbForwardDecisionBundle(nativeTotalGraded,payload.market.playbookLine);
 const nativeTotalDecision=nativeTotalPayload.decisions.evaluatedBets.find(d=>d.market==="total")!;
 nativeTotalPayload.authoritativeForecast!.conditionalTotalReceipt=bindCfbConditionalTotalContract(nativeTotalFinal.receipt,nativeTotalFinal.forecast,nativeTotalDecision.evaluatedQuote.line);
-nativeTotalPayload.contextualEvidenceCapture=buildCfbForwardContextCapture({payload:nativeTotalPayload,independentForecast:forecast,
+nativeTotalPayload.contextualEvidenceCapture=buildCfbForwardContextCapture({payload:nativeTotalPayload,independentForecast:nativeForecast,
   independentRelease:CFB_V1_BASE_SCORE_ARTIFACT_RELEASE,authoritativeForecast:nativeTotalFinal.forecast,openingBooks:[]})!;
 assert(nativeTotalPayload.contextualEvidenceCapture);
-const nativeTotalRow={...evidence,id:"synthetic-native-r63",payload:nativeTotalPayload,payloadSha256:hashCfbForwardEvidencePayload(nativeTotalPayload)};
-const nativeMember=buildCfbMemberFixtureAtTime([nativeTotalRow],lockedAt);
+const nativeTotalRow={...evidence,id:"synthetic-native-r64",capturedAt:nativeLockedAt,gameStartAt:nativeGame.scheduledStart,payload:nativeTotalPayload,payloadSha256:hashCfbForwardEvidencePayload(nativeTotalPayload)};
+const nativeMember=buildCfbMemberFixtureAtTime([nativeTotalRow],nativeLockedAt);
 assert.equal(nativeMember.snapshot.games.length,1);
 const nativeRecords=buildCfbOfficialTrackingRecords({payload:nativeTotalPayload,gameId:9001});
 assert.equal(nativeRecords.find(r=>r.market==="total")?.calibration_version,CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE);
@@ -4953,15 +4962,15 @@ assert.equal(nativeHeldRecords.find(r=>r.market==="total")?.play_grade,"no_play"
 for(const field of ["line","overProbability","pushProbability","expectedTotal","pmfSha256"] as const){
   const bad=structuredClone(nativeTotalPayload),contract=bad.authoritativeForecast!.conditionalTotalReceipt!.finalContract!;
   if(field==="pmfSha256")contract[field]="bad";else contract[field]+=1;
-  assert.throws(()=>buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:bad,payloadSha256:hashCfbForwardEvidencePayload(bad)}],lockedAt),/native Total contract/);
+  assert.throws(()=>buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:bad,payloadSha256:hashCfbForwardEvidencePayload(bad)}],nativeLockedAt),/native Total contract/);
 }
 
 const nativeWithoutOptionalContext=structuredClone(nativeTotalPayload);delete nativeWithoutOptionalContext.contextualEvidenceCapture;
-assert.equal(buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:nativeWithoutOptionalContext,payloadSha256:hashCfbForwardEvidencePayload(nativeWithoutOptionalContext)}],lockedAt).snapshot.games.length,1,"optional diagnostics cannot block the complete authoritative native receipt");
+assert.equal(buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:nativeWithoutOptionalContext,payloadSha256:hashCfbForwardEvidencePayload(nativeWithoutOptionalContext)}],nativeLockedAt).snapshot.games.length,1,"optional diagnostics cannot block the complete authoritative native receipt");
 
 for(const key of ["providerGameId","asOf","runtimeHeadSha256","scientificHeadSha256","executionExcluded"] as const){
   const bad=structuredClone(nativeTotalPayload);bad.authoritativeForecast!.conditionalTotalReceipt![key]="wrong";
-  assert.throws(()=>buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:bad,payloadSha256:hashCfbForwardEvidencePayload(bad)}],lockedAt),/native Total contract/);
+  assert.throws(()=>buildCfbMemberFixtureAtTime([{...nativeTotalRow,payload:bad,payloadSha256:hashCfbForwardEvidencePayload(bad)}],nativeLockedAt),/native Total contract/);
 }
 
 // The immediately preceding R62 lock wins even over a complete, later R63

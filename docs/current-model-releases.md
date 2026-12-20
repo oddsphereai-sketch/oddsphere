@@ -1093,6 +1093,38 @@ opponents; known games remain completeness requirements. All prior artifacts
 and lock readers stay. NFL/CBB C45/46/48/49/50/51 remain closed inactive, not
 qualified by this NBA release or by the separate AI market-reader work.
 
+## December 20 CFB sequential reader Total R30 / H16
+
+This supersedes December1 R29/R4 Total for future/unlocked evaluations only. The sole writer remains the existing CFB sport-scoped prediction_pipeline lease. R63/R4 and all earlier locks keep literal payloads, DTOs, calibration, prices and grades. No historical correction is authorized. [Qualification and limitations](model-audits/2026-12-20-cfb-sequential-reader-total.md).
+
+| Runtime export | Authoritative identifier |
+| --- | --- |
+| `CFB_V1_MODEL_RELEASE` | `cfb_v1_professional_score_model_2026_12_20_r30_sequential_total` |
+| `CFB_V1_SCORE_ARTIFACT_RELEASE` | `cfb_v1_joint_score_runtime_2026_12_20_r31_sequential_total` |
+| `CFB_V1_DISTRIBUTION_RELEASE` | `cfb_v1_professional_joint_distribution_2026_12_20_r28_sequential_total` |
+| `CFB_V1_PROBABILITY_RELEASE` | `cfb_v1_professional_joint_probability_2026_12_20_r32_sequential_total` |
+| `CFB_V1_REPRESENTATIVE_SCORE_RELEASE` | `cfb_v1_professional_reachable_score_2026_12_20_r28_sequential_total` |
+| `CFB_V1_DECISION_RELEASE` | `cfb_v1_daily_edge_decision_2026_12_20_r64_sequential_total` |
+| `CFB_CONDITIONAL_TOTAL_RELEASE` | `cfb_conditional_total_2026_12_20_r5_sequential_reader` |
+| `CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE` | `cfb_total_contract_calibration_2026_12_20_r5_sequential_reader` |
+| `CFB_TOTAL_LEARNING_RELEASE` | `cfb_total_learning_2026_12_20_r1_grade_clocked_gaussian` |
+| `CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE` | `cfb_market_sharp_aware_production_2026_12_20_r46_sequential_total` |
+| `CFB_FORWARD_WRITER_RELEASE` | `cfb_forward_evidence_writer_2026_12_20_r162_sequential_total` |
+| `CFB_MEMBER_FIXTURE_RELEASE` | `cfb_v1_member_fixture_2026_12_20_r106_sequential_total` |
+| `CFB_PUBLIC_OUTCOME_CONTRACT_RELEASE` | `cfb_market_sharp_public_outcome_contract_2026_12_20_r85_sequential_total` |
+| `CFB_FORWARD_MEMBER_SNAPSHOT_RELEASE` | `cfb_forward_member_snapshot_2026_12_20_r65_sequential_total` |
+| `CFB_OFFICIAL_TRACKING_RECORD_RELEASE` | `cfb_official_tracking_record_2026_12_20_r56_sequential_total` |
+
+Scientific artifact SHA256 `844c723fe39549942d0723a0cdf6fe86c5d774db3d8cad73ae0f5237b498b997`; runtime identity `0107205895430db6a8d8d828de229a6f09c185bb5ec410da76c2830ab305639c`. The complete R9 pre-head reader probability now enters the market-relative Total calibration, with parameter uncertainty and source-clocked sequential learning. Native Total remassing preserves the entire final Margin marginal. R7 independent/weather, R9, basecalR34, gradeR33, schemaR49/memberR66, source/price/grade/stake/cadence rules are unchanged. Keep temperature1; no post-head Margin transform or activation of the diagnostic learned winner coordinator. Missing reference/unsupported contract preserves the whole incumbent.
+
+The derived108-game bootstrap ends December20 05:33:13.54UTC; it is learning state, not reconstructed member history. Reject requests at/before that clock. Future matching-head original auto-score results learn once after actual graded_at < asOf. One bounded GET-only season discovery per active writer; no new providers, writer, checkpoint schema or timer. No deployment waiting quota.
+
+Prior training169 qualified originals/calibration94 precede the later74+35 comparisons. All109 later labels were already opened: retrospective selection, never pristine/prospective performance. Actual native runtime replay: older39–35→45–29/Brier .247951→.243423/logloss .688996→.679928; December12–23→18–17/.260444→.247821/.714138→.688664. Pooled actions17→37,7–10→21–16, −3.7937→+3.0768 locked-price one-unit return. Promotions24/14–10/+2.8705u accompany four originally losing demotions. Older action return worsens +.2063→−.5381u; its calibration-bin error and mean bias also worsen. Twelve date clusters leave wide uncertainty: pooled action-unit gain95% interval crosses zero. No profitability guarantee.
+
+Saved18-game16:15UTC board: Total0→2Leans/Best0→0/no demotions. ML1Best17Watch and Spread16Lean2Watch stay exact; maximum native Margin-mass error2.78e−17. Spread accuracy remains unresolved. Rejected/superseded H8–15 experiments remain offline.
+
+Deployment still requires actual runtime/source/price/grade/current-board replay, numerical/source/clock/stationary/bounded-read tests, literal R63/R4 writer+reader+snapshot precedence, full model/focused/type/lint/build/hosted PostgreSQL checks, protected fresh-main/no-overlap expected-tree PR and ordinary production commit/release/cron/data/native-reader verification. This entry is a candidate contract until that proof exists. No manual provider/AI/model refresh, production shadow or historical write.
+
 ## December 1 CFB native Total R29 / C44
 
 This section supersedes the older CFB wrapper identifiers below. See [complete qualification and current-board impact](model-audits/2026-12-01-cfb-conditional-total.md). Apply only through the existing CFB leased writer to unlocked/future rows. R62 and earlier locks retain literal original payloads/readers and their former public labels; no historical correction is authorized.

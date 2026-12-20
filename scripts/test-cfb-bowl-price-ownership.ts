@@ -6,7 +6,7 @@ import { fetchCfbEspnCurrentOdds } from "../lib/services/football/cfbEspnCurrent
 import { espnCfbTeamId } from "../lib/services/football/cfbEspnReferenceLine";
 import { CFB_PRIMARY_PRICE_INTEGRITY_BOWL_RELEASE, CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE, cfbPrimaryPriceIntegrityReceipt, cfbPublicationUsesPrimaryPriceIntegrity, trustedCfbSourceBooks, trustedCfbOperationalOpening, trustedCfbSourceHistory } from "../lib/services/football/cfbPrimaryPriceIntegrity";
 import { cfbBooksNeedSharpFallback, buildCfbNamedBookPriceHierarchy, retainLatestCfbNamedBookMarkets } from "../lib/services/football/cfbSharpApiOdds";
-import { buildCfbMemberFixture, type CfbMemberFixture } from "../lib/services/football/cfbMemberFixture";
+import { buildCfbMemberFixture, CFB_MEMBER_FIXTURE_RELEASE, type CfbMemberFixture } from "../lib/services/football/cfbMemberFixture";
 import { hashCfbForwardEvidencePayload, planCfbForwardEvidenceCaptures, type CfbForwardStoredEvidence } from "../lib/services/football/cfbForwardEvidence";
 
 type Close = { close: { link: { href: string } } };
@@ -87,7 +87,7 @@ async function main() {
     cohorts: Array<{ name: string; now: string; rows: CfbForwardStoredEvidence[]; expected: CfbMemberFixture }>;
   };
   const frozenBytes = JSON.stringify(frozen);
-  for (const cohort of frozen.cohorts) assert.deepEqual(buildCfbMemberFixture(cohort.rows, cohort.now), cohort.expected,
+  for (const cohort of frozen.cohorts) assert.deepEqual(buildCfbMemberFixture(cohort.rows, cohort.now), { ...cohort.expected, fixtureRelease: CFB_MEMBER_FIXTURE_RELEASE },
     "six actual locked cards and all13 original published future cards keep exact reader precedence");
   const navy = frozen.cohorts[0]!.rows.find(row => row.providerGameId === "457506")!;
   assert.equal(navy.payload.market.primaryPriceIntegrity!.release, CFB_PRIMARY_PRICE_INTEGRITY_LEGACY_RELEASE);
