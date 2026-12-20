@@ -14,8 +14,9 @@ const key=(e:BookDisplayEntry)=>[e.event,e.start,e.book,e.kind].join('|');
 /** Size triggers verification, never deletion or a direction/grade rule. A large
  * move with a continuous attributed source remains a large move. */
 export function cbbMovementNeedsVerification(e:BookDisplayEntry,now:number){
- if(!e.observedQuotes||Date.parse(e.start)<=now||e.quotes.length<2)return false;
+ if(!e.observedQuotes||Date.parse(e.start)<=now)return false;
  const points=[...(e.opening?[e.opening]:[]),...e.quotes];
+ if(points.length<2)return false;
  const prices=points.map(q=>probability(q[1])),lines=points.flatMap(q=>q[2]===null?[]:[q[2]]);
  return Math.max(...prices)-Math.min(...prices)>=.10||
   lines.length>1&&Math.max(...lines)-Math.min(...lines)>=(e.kind==='total'?10:4);
@@ -63,7 +64,8 @@ export function cbbVerifiedMovementEntry(entry:BookDisplayEntry,_other:BookDispl
  const same=(a:Quote,b:Quote)=>a[1]===b[1]&&a[2]===b[2];
  // A separately captured terminal must agree with an attributed paired source
  // in its actual time neighborhood before joining it to that source's path.
- const terminal=pairs.filter(p=>end[0]-p.at<=3600000&&same(pick(p),end)).at(-1);
+ const latest=pairs.at(-1);
+ const terminal=latest&&end[0]-latest.at<=3600000&&same(pick(latest),end)?latest:null;
  let quotes:Quote[]=[end],opening:Quote|null=null,status:'corroborated'|'current_only'='current_only';
  if(terminal&&pairs.length){
   // A matching handoff validates that handoff, not an unproven earlier

@@ -14,6 +14,7 @@ assert.deepEqual(checked.quotes.map(q=>q[1]),[-455,-292]);assert.deepEqual(oppos
 assert.equal(checked.opening,null);assert.equal(checked.verifiedMovement?.status,'corroborated');
 assert.equal(JSON.stringify([entry,other,rows]),original,'raw archived evidence is immutable');
 assert.equal(cbbMovementNeedsVerification(entry,now),true);
+assert.equal(cbbMovementNeedsVerification({...entry,opening:entry.quotes[0],quotes:[entry.quotes.at(-1)!]},now),true,'an unsupported separate opener cannot bypass the check');
 assert.equal(cbbMovementNeedsVerification({...entry,quotes:[[t-1,-300,null],[t,-292,null]]},now),false);
 const full=[...pair(t-86400000,-1100,700),...rows];
 assert.deepEqual(cbbVerifiedMovementEntry(entry,other,full,now).quotes,entry.quotes,'large movement with exact attributed same-book receipts is preserved');
@@ -33,6 +34,7 @@ assert.equal(cbbCanonicalDisplayPairs(entry,rows.filter(r=>r.selection_key.endsW
 assert.equal(cbbCanonicalDisplayPairs(entry,[...pair(t),...pair(t,-400,300).map(r=>({...r,ingestion_run_id:'conflict'}))],now).length,0,'ambiguous native clock is excluded');
 assert.equal(cbbCanonicalDisplayPairs({...entry,kind:'spread'},pair(t,-110,-110,'spread',-6.5),now).length,1);
 assert.equal(cbbCanonicalDisplayPairs({...entry,kind:'spread'},pair(t,-110,-110,'spread',-6.25),now).length,0);
+assert.deepEqual(cbbVerifiedMovementEntry(entry,other,[...pair(t-1800000),...pair(t-60000,-400,300)],now).quotes,[entry.quotes.at(-1)],'an older matching price cannot hide a newer contradictory terminal');
 const fail=cbbVerifiedMovementEntry(entry,other,[],now);assert.deepEqual(fail.quotes,[entry.quotes.at(-1)]);assert.equal(fail.verifiedMovement?.status,'current_only');
 // A source which disagrees with the displayed current quote cannot be spliced in.
 assert.deepEqual(cbbVerifiedMovementEntry(entry,other,pair(t,-400,300),now).quotes,[entry.quotes.at(-1)]);
@@ -55,6 +57,8 @@ async function main(){
  const db={from:()=>{queries++;const q:any={select:()=>q,eq:()=>q,gte:()=>q,lte:()=>q,order:()=>q,range:()=>q,abortSignal:()=>Promise.resolve({data:rows,error:null})};return q;}} as unknown as Parameters<typeof verifyCbbMovementFeed>[0]['db'];
  const raw={...feed,rows:[entry,other]},bytes=JSON.stringify(raw);
  const result=await verifyCbbMovementFeed({db,feed:raw,now});assert.equal(queries,1,'paired sides share one bounded SELECT');assert.deepEqual(result.rows[0].quotes,checked.quotes);assert.equal(JSON.stringify(raw),bytes);
+ const unavailable={from:()=>{throw Error('Unavailable');}} as unknown as typeof db;
+ assert.equal((await verifyCbbMovementFeed({db:unavailable,feed:raw,now})).rows[0].verifiedMovement?.status,'current_only','query failure is closed, without changing the current price');
  queries=0;const foreign={...raw,sport:'nba'} as BookDisplayFeed;assert.equal(await verifyCbbMovementFeed({db,feed:foreign,now}),foreign);assert.equal(queries,0,'CBB verifier cannot rewrite another sport');
  console.log('PASS: same-book source continuity, both-side filtering, real large moves, paired native identity/time, current tuple, raw archive and exact locked reader precedence.');
 }
