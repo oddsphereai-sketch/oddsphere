@@ -345,6 +345,17 @@ payloads and stored reader precedence remain literal. Original R15 object is
 
 See [scope and validation](model-audits/2026-12-16-cbb-measured-entrant-predeclaration.md).
 
+## December20 CBB verified-history size bound
+
+Reader evidence `cbb_reader_evidence_2026_12_20_r14_bounded_continuity` and display
+verification `cbb_verified_movement_2026_12_20_r2_bounded_continuity` supersede R13/R1
+below. Validated canonical history reuses the existing 128-original-point book
+compactor before entering a member DTO. It retains the true first/terminal clocks,
+real extrema and full temporal coverage without interpolation or a line-change
+reset. A 1,900-pair regression proves the bound and a late genuine excursion.
+Source validation, current prices, decisions, original archives and exact prior
+locked payloads remain unchanged. Existing compactor algorithm/schema stay exact.
+
 ## December20 CBB display source continuity
 
 Reader evidence `cbb_reader_evidence_2026_12_19_r13_source_continuity` and display

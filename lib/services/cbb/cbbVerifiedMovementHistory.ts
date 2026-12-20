@@ -1,7 +1,8 @@
+import {boundBookQuotes} from '@/lib/providers/owls/owlsBookDisplayHistory';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BookDisplayEntry, BookDisplayFeed } from '@/lib/providers/owls/owlsBookDisplayHistory';
 
-export const CBB_VERIFIED_MOVEMENT_RELEASE='cbb_verified_movement_2026_12_19_r1_provider_continuity';
+export const CBB_VERIFIED_MOVEMENT_RELEASE='cbb_verified_movement_2026_12_20_r2_bounded_continuity';
 type Quote=[number,number,number|null];
 export type CbbDisplayPriceRow={id:number;provider:string;provider_event_id:string;canonical_event_id:string;canonical_market_id:string;
  league:string;sportsbook:string;market_type:string;selection_key:string;american_price:number;line:number|null;
@@ -74,7 +75,7 @@ export function cbbVerifiedMovementEntry(entry:BookDisplayEntry,_other:BookDispl
   quotes=[...pairs.map(pick),end];
   opening=null;status='corroborated';
  }
- quotes=[...new Map(quotes.map(q=>[JSON.stringify(q),q])).values()].sort((a,b)=>a[0]-b[0]);
+ quotes=boundBookQuotes(quotes);
  return {...entry,quotes,opening,verifiedMovement:{release:CBB_VERIFIED_MOVEMENT_RELEASE,source:'owls',from:quotes[0][0],status}};
 }
 
