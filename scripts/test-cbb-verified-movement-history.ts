@@ -8,6 +8,12 @@ const entry:BookDisplayEntry={event:123,start:'2026-12-20T23:00:00Z',home:'HOME'
 const other:BookDisplayEntry={...entry,side:'away',quotes:[[t-86400000,700,null],[t-1800000,345,null],[t,235,null]]};
 function pair(at:number,home=-292,away=235,kind='moneyline',line:number|null=null):CbbDisplayPriceRow[]{return ['home','away'].map((side,i)=>({id:at+i,league:'cbb',provider:'owls',provider_event_id:entry.providerEventId,canonical_event_id:'123',canonical_market_id:`123:${kind}`,market_type:kind,sportsbook:'caesars',selection_key:`123:${kind}:${side}`,american_price:i?away:home,line:i&&line!==null?-line:line,provider_timestamp:new Date(at).toISOString(),fetched_at:new Date(at+100).toISOString(),inserted_at:new Date(at+200).toISOString(),raw_payload_hash:'a'.repeat(64),ingestion_run_id:`run-${at}`}));}
 const rows=[...pair(t-1800000,-455,345),...pair(t)];
+const longRows=Array.from({length:1900},(_,i)=>pair(t-1900000+i*1000,i===1800?-1100:-292,i===1800?700:235)).flat();
+const dense=cbbVerifiedMovementEntry(entry,other,longRows,now);
+assert.ok(dense.quotes.length<=128,'verified history must retain the existing per-side persistence cap');
+assert.equal(dense.quotes[0][0],t-1900000);assert.deepEqual(dense.quotes.at(-1),entry.quotes.at(-1));
+assert.ok(dense.quotes.some(q=>q[1]===-1100),'late real excursion remains, without interpolation');
+assert.ok(dense.quotes.every(q=>entry.quotes.some(x=>JSON.stringify(x)===JSON.stringify(q))||longRows.some(r=>r.selection_key.endsWith(':home')&&Date.parse(r.provider_timestamp)===q[0]&&r.american_price===q[1])),'all retained points are actual receipts');
 const original=JSON.stringify([entry,other,rows]);
 const checked=cbbVerifiedMovementEntry(entry,other,rows,now),opposite=cbbVerifiedMovementEntry(other,entry,rows,now);
 assert.deepEqual(checked.quotes.map(q=>q[1]),[-455,-292]);assert.deepEqual(opposite.quotes.map(q=>q[1]),[345,235]);
@@ -18,6 +24,8 @@ assert.equal(cbbMovementNeedsVerification({...entry,opening:entry.quotes[0],quot
 assert.equal(cbbMovementNeedsVerification({...entry,quotes:[[t-1,-300,null],[t,-292,null]]},now),false);
 const full=[...pair(t-86400000,-1100,700),...rows];
 assert.deepEqual(cbbVerifiedMovementEntry(entry,other,full,now).quotes,entry.quotes,'large movement with exact attributed same-book receipts is preserved');
+assert.deepEqual(cbbVerifiedMovementEntry({...entry,opening:entry.quotes[0]},other,full,now).opening,entry.quotes[0],'an explicit provider opening with an exact attributed receipt remains an opening');
+assert.equal(cbbVerifiedMovementEntry({...entry,opening:entry.quotes[0]},other,rows,now).opening,null,'unsupported early opening cannot be laundered through a later source');
 for(const mutate of [
  (r:CbbDisplayPriceRow)=>({...r,provider:'balldontlie'}),
  (r:CbbDisplayPriceRow)=>({...r,provider_event_id:'wrong-game'}),

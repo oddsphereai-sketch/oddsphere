@@ -41,3 +41,12 @@ price preservation, source failure and exact locked reader precedence. Existing
 member-store tests cover writer immutability and future-lock persistence. Private
 read-only board/provider audits remain outside Git; no raw paid evidence or model
 formula is included here.
+
+R2 bounded continuation reuses the existing 128-point book compactor on verified
+canonical receipts before persisting a member tape. A dense 1,900-pair regression
+retains the true first and terminal observations and a late real excursion,
+verifies every retained point is original, and limits stored history to 128.
+This bounds the enriched tape as well as its input archive and query pages.
+A separately stored explicit provider opener remains an opener only when it
+exactly matches the first validated native tuple and is not ambiguous. A later
+source receipt cannot validate an earlier unsupported opening.

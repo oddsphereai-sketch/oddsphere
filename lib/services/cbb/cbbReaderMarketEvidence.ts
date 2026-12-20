@@ -3,7 +3,7 @@ import type { DailyEdgeGameDto, DailyEdgeResponse, MarketEdgeDto, OddsTrailStopD
 import type { BookDisplayEntry, BookDisplayFeed } from "@/lib/providers/owls/owlsBookDisplayHistory";
 import type { DraftKingsNetworkSplitFeed } from "@/lib/providers/draftkings/draftKingsNetworkSplits";
 
-export const CBB_READER_EVIDENCE_RELEASE="cbb_reader_evidence_2026_12_19_r13_source_continuity" as const;
+export const CBB_READER_EVIDENCE_RELEASE="cbb_reader_evidence_2026_12_20_r14_bounded_continuity" as const;
 type SplitRow={canonical_event_id:string;market_type:string;selection_key:string;bets_pct:number|null;money_pct:number|null;
   provider:string;source_book:string;source_type:string;source_observed_at:string|null;fetched_at:string;inserted_at?:string};
 export type CbbCapturedPublicSplitRow=SplitRow;

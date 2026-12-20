@@ -77,7 +77,7 @@ export function parseOwlsBookDisplayHistory(value:unknown,target:Omit<BookDispla
   const all=[...(opening?[opening]:[]),...quotes];
   return {...target,checkedAt:new Date(now).toISOString(),opening,quotes:boundBookQuotes(all),...ambiguityProvenance(all),...(ambiguousOpening?{ambiguousOpening:true as const}:{})};
 }
-function boundBookQuotes(quotes:Quote[]):Quote[]{
+export function boundBookQuotes(quotes:Quote[]):Quote[]{
   // Preserve the caller's existing same-time/line precedence. Ordering of
   // distinct coherent observations is deterministic, including alternate lines.
   let ordered=[...new Map(quotes.map(q=>[q[0]+"|"+q[2],q])).values()].sort((a,b)=>
