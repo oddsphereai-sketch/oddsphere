@@ -1,0 +1,111 @@
+import type { Sport } from "@/lib/types/domain/Sport";
+import type { DailyEdgeGameDto, MarketEdgeDto, OddsTrailStopDto } from "@/app/lab/lib/labTypes";
+import type { MarketKey } from "../experience-preview/readerState";
+import type { DailyEdgeGameAvailability } from "@/lib/services/dailyEdge/gameAvailability";
+import type { NflPlayerPropsCurrentSeasonGame, NflPlayerPropsCurrentSeasonStat, NflPlayerPropsCurrentSeasonTeamStat } from "@/lib/services/football/nflPlayerPropsCurrentSeasonState";
+
+export const REVIEW_SPORTS = ["nfl", "cfb", "nba", "cbb", "wnba", "nhl", "mlb", "soccer", "ucl"] as const satisfies readonly Sport[];
+export type ReviewSport = typeof REVIEW_SPORTS[number];
+export type ReviewMarketKey = MarketKey | "double_chance";
+export function resolveReviewMarket(requested: ReviewMarketKey, game?: DailyEdgeGameDto): ReviewMarketKey {
+  return requested === "double_chance" && !game?.soccerDoubleChanceMarket ? "moneyline" : requested;
+}
+type SportContract = { label: string; markets: Record<MarketKey, string>; line: "spread" | "none"; scoring: string; stats: string; specialist: string; };
+const basketball = { markets: { moneyline: "Moneyline", total: "Total", first_inning: "Spread" }, line: "spread", scoring: "points", stats: "Recent form · scoring · efficiency · pace", specialist: "Roster availability and sport-owned matchup metrics" } as const;
+export const SPORT_CONTRACTS: Record<ReviewSport, SportContract> = {
+  nfl: { ...basketball, label: "NFL", stats: "Recent form · quarterback matchup · offense · defense", specialist: "Expected QB is separate from the recent passing sample; injuries and weather retain their sources" },
+  cfb: { ...basketball, label: "CFB", stats: "Recent form · offense · defense · quarterback context", specialist: "FBS/FCS scope, starter status and frozen model priors remain explicit" },
+  nba: { ...basketball, label: "NBA" },
+  cbb: { ...basketball, label: "CBB", specialist: "Recent games join exact school IDs; duplicate abbreviations cannot join histories" },
+  wnba: { ...basketball, label: "WNBA" },
+  nhl: { ...basketball, label: "NHL", markets: { moneyline: "Moneyline", total: "Total", first_inning: "Puck line" }, scoring: "goals", stats: "Recent form · scoring · special teams · goalies", specialist: "Confirmed/projected goalie status and NHL market settlement scope stay distinct" },
+  mlb: { label: "MLB", markets: { moneyline: "Moneyline", total: "Total", first_inning: "First inning" }, line: "none", scoring: "runs", stats: "Recent form · starters · offense · bullpen", specialist: "First inning has its own NRFI/YRFI evidence and starter histories; no invented split or spread" },
+  soccer: { label: "Soccer", markets: { moneyline: "Match result", total: "Total", first_inning: "BTTS" }, line: "none", scoring: "goals", stats: "Recent form · attack · defense · availability", specialist: "Regulation-time away/draw/home prices and forecast heads stay separate from exact-price grades" },
+  ucl: { label: "Champions League", markets: { moneyline: "Match result", total: "Total", first_inning: "BTTS" }, line: "none", scoring: "goals", stats: "Competition-scoped recent form · attack · defense", specialist: "Leg, aggregate and neutral-venue context remain visible; regulation result is not qualification" },
+};
+
+export type CapturedChart = {
+  label: string; ticker: string; context: { method: string; note: string; requestedLabel: string; displayLabel: string } | null;
+  history: Array<[number, number]>; book: string; bookLine: number | null; bookPoints: Array<[number, number, number]>;
+  cutoff: number; sourceRetrievedAt: string;
+};
+export type NflStatsContext = {
+  release: string; updatedAt: string; completeThroughWeek: number;
+  games: NflPlayerPropsCurrentSeasonGame[]; teamStats: NflPlayerPropsCurrentSeasonTeamStat[]; quarterbacks: NflPlayerPropsCurrentSeasonStat[];
+};
+export type ReviewHistoryPoint = { date: string | null; opponent: string; runsFor: number; runsAgainst: number; totalRuns: number; firstInningRuns: number | null; won: boolean; drawn?: boolean };
+export type ReviewSample = {
+  id: string; label: string; game: DailyEdgeGameDto; asOf: string; sourceKey: string; sourceGeneratedAt: string;
+  payloadSha256: string; history: Record<string, ReviewHistoryPoint[]>; availability: (Omit<DailyEdgeGameAvailability, "source"> & { source: string }) | null;
+  charts?: Partial<Record<MarketKey, CapturedChart>>; nflContext?: NflStatsContext;
+};
+export type ReviewDataset = {
+  baseSha: string; capturedAt: string; sports: Array<{ sport: ReviewSport; sourceKey: string; sourceGeneratedAt: string; gameCount: number; samples: ReviewSample[]; gaps: string[] }>;
+};
+
+export function lineKind(sport: ReviewSport, market: MarketKey): "spread" | "total" | null {
+  if (market === "total") return "total";
+  return market === "first_inning" && SPORT_CONTRACTS[sport].line === "spread" ? "spread" : null;
+}
+
+/** Pure presentation: never sort or edit the original stored tape in place. */
+export function quoteStops(stops: readonly OddsTrailStopDto[], book?: string | null): OddsTrailStopDto[] {
+  return stops.filter(s => Number.isFinite(s.american) && (!book || s.sportsbook?.toLowerCase() === book.toLowerCase()))
+    .map((stop, i) => ({ stop, i })).sort((a, b) => {
+      const at = Date.parse(a.stop.observedAt ?? ""), bt = Date.parse(b.stop.observedAt ?? "");
+      return Number.isFinite(at) && Number.isFinite(bt) ? at - bt || a.i - b.i : a.i - b.i;
+    }).map(({ stop }) => stop);
+}
+export function landmarks(stops: readonly OddsTrailStopDto[], field: "american" | "line") {
+  const first = stops[0] ?? null, last = stops.at(-1) ?? null;
+  const prior = last ? [...stops.slice(0, -1)].reverse().find(s => s[field] !== last[field]) ?? null : null;
+  return { first, prior, last };
+}
+export function priceMovement(stops: readonly OddsTrailStopDto[]) {
+  const { prior, last } = landmarks(stops, "american");
+  if (!last || !prior) return "No recorded price change";
+  if (prior.sportsbook?.trim().toLowerCase() !== last.sportsbook?.trim().toLowerCase()) return "Different sources";
+  if (prior.line !== last.line) return "Different quoted lines";
+  const implied = (n: number) => n > 0 ? 100 / (100 + n) : -n / (100 - n);
+  return implied(last.american) > implied(prior.american) ? "Shorter" : "Longer";
+}
+export function pairedObservations(tapes: Array<{ stops: OddsTrailStopDto[] }>, kind: "spread" | "total" | null) {
+  const rows = new Map<string, { at: string | null; book: string | null; quotes: Array<OddsTrailStopDto | undefined> }>();
+  tapes.forEach((tape, index) => {
+    const occurrences = new Map<string, number>();
+    for (const stop of tape.stops) {
+      // Different thresholds at the same timestamp remain separate facts.
+      const threshold = kind === "spread" && stop.line !== null ? Math.abs(stop.line) : stop.line;
+      const identity = JSON.stringify([stop.observedAt, stop.sportsbook, threshold]);
+      const occurrence = occurrences.get(identity) ?? 0;
+      occurrences.set(identity, occurrence + 1);
+      const key = `${identity}:${occurrence}`;
+      const row = rows.get(key) ?? { at: stop.observedAt, book: stop.sportsbook, quotes: [] };
+      row.quotes[index] = stop;
+      rows.set(key, row);
+    }
+  });
+  return [...rows].sort(([, a], [, b]) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
+}
+export function storedHistory(sample: ReviewSample, side: "away" | "home") {
+  const game = sample.game;
+  // CBB must never fall back to an abbreviation-scoped generic history.
+  const rows = game.sport === "cbb" ? game.cbbTeamHistory?.[side] ?? [] : sample.history[side === "away" ? game.awayTeam : game.homeTeam] ?? [];
+  const cutoff = Math.min(Date.parse(sample.asOf), Date.parse(game.gameStartAt ?? sample.asOf), Date.parse(game.lockedAt ?? sample.asOf));
+  return rows.filter(r => r.date && Number.isFinite(Date.parse(r.date)) && Date.parse(r.date) < cutoff)
+    .slice().sort((a, b) => Date.parse(b.date!) - Date.parse(a.date!));
+}
+export const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+export function average<T>(rows: readonly T[], read: (row: T) => unknown): number | null {
+  const values = rows.map(read).filter(finite);
+  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+export function ratio<T>(rows: readonly T[], numerator: (row: T) => unknown, denominator: (row: T) => unknown): number | null {
+  const pairs = rows.map(r => [numerator(r), denominator(r)]).filter((p): p is [number, number] => finite(p[0]) && finite(p[1]) && p[1] > 0);
+  const den = pairs.reduce((sum, p) => sum + p[1], 0);
+  return den ? pairs.reduce((sum, p) => sum + p[0], 0) / den : null;
+}
+export function nativeLineLabel(market: MarketEdgeDto, sport: ReviewSport, key: MarketKey) {
+  if (lineKind(sport, key) === "total") return "Game total";
+  return (market.pick ?? "Reference side").replace(/\s+[+-]?\d+(?:\.\d+)?$/, "");
+}
