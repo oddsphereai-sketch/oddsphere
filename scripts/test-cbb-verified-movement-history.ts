@@ -24,6 +24,8 @@ assert.equal(cbbMovementNeedsVerification({...entry,opening:entry.quotes[0],quot
 assert.equal(cbbMovementNeedsVerification({...entry,quotes:[[t-1,-300,null],[t,-292,null]]},now),false);
 const full=[...pair(t-86400000,-1100,700),...rows];
 assert.deepEqual(cbbVerifiedMovementEntry(entry,other,full,now).quotes,entry.quotes,'large movement with exact attributed same-book receipts is preserved');
+assert.deepEqual(cbbVerifiedMovementEntry({...entry,opening:entry.quotes[0]},other,full,now).opening,entry.quotes[0],'an explicit provider opening with an exact attributed receipt remains an opening');
+assert.equal(cbbVerifiedMovementEntry({...entry,opening:entry.quotes[0]},other,rows,now).opening,null,'unsupported early opening cannot be laundered through a later source');
 for(const mutate of [
  (r:CbbDisplayPriceRow)=>({...r,provider:'balldontlie'}),
  (r:CbbDisplayPriceRow)=>({...r,provider_event_id:'wrong-game'}),

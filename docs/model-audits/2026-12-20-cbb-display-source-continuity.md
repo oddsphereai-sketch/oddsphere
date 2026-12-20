@@ -47,3 +47,6 @@ canonical receipts before persisting a member tape. A dense 1,900-pair regressio
 retains the true first and terminal observations and a late real excursion,
 verifies every retained point is original, and limits stored history to 128.
 This bounds the enriched tape as well as its input archive and query pages.
+A separately stored explicit provider opener remains an opener only when it
+exactly matches the first validated native tuple and is not ambiguous. A later
+source receipt cannot validate an earlier unsupported opening.

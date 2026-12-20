@@ -73,7 +73,9 @@ export function cbbVerifiedMovementEntry(entry:BookDisplayEntry,_other:BookDispl
   // excursion. Keep the complete attributed same-book path, including genuine
   // large changes within it; never splice an unattributed older prefix onto it.
   quotes=[...pairs.map(pick),end];
-  opening=null;status='corroborated';
+  const first=pick(pairs[0]);
+  opening=entry.opening&&entry.opening[0]===first[0]&&same(entry.opening,first)&&!entry.ambiguousOpening?entry.opening:null;
+  status='corroborated';
  }
  quotes=boundBookQuotes(quotes);
  return {...entry,quotes,opening,verifiedMovement:{release:CBB_VERIFIED_MOVEMENT_RELEASE,source:'owls',from:quotes[0][0],status}};
