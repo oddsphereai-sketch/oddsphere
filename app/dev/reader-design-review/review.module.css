@@ -322,28 +322,28 @@
 @media(pointer:coarse) {
   .siteReaderBody .readHeading .explanationLink { min-height:44px; }
 }
-/* Matchup cards: team identity and its projected score share one row. */
-.compactCardBody { color:#f0ecf6; }
-.matchupCardMeta { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; }
-.matchupCardMeta > div { display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; min-width:0; color:#a89ab9; font-size:10px; }
+/* Compact horizontal scoreboard: away, projected result, home. */
+.compactCardBody { color:#f0ecf6; container-type:inline-size; }
+.matchupCardMeta { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
+.matchupCardMeta > div { display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; min-width:0; color:#a89ab9; font-size:9px; }
 .matchupCardMeta > span { flex-shrink:0; }
 .cardLockState { display:inline-flex; align-items:center; gap:4px; color:#97b6ab; font-size:9px; }
 .cardLockState i { width:4px; height:4px; border-radius:50%; background:#79bba3; }
 .cardLockState[data-state='missed'],.cardLockState[data-state='locking'] { color:#d6bb83; }
 .cardLockState[data-state='missed'] i,.cardLockState[data-state='locking'] i { background:#d6bb83; }
-.scoreColumns { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; color:#8e809f; font-size:9px; letter-spacing:.07em; text-transform:uppercase; font-weight:650; }
-.scoreColumns > span:last-child { text-align:right; }
-.matchupScoreboard { display:grid; }
-.scoreTeamRow { display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:11px; align-items:center; min-height:53px; }
-.scoreTeamRow + .scoreTeamRow { border-top:1px solid #ffffff08; }
-.scoreTeamName { font-size:15px; font-weight:650; line-height:1.35; color:#e5deed; min-width:0; overflow-wrap:anywhere; }
-.projectedTeamScore { font-size:25px; font-weight:750; line-height:1.1; letter-spacing:-.5px; font-variant-numeric:tabular-nums; color:#faf6ff; text-align:right; min-width:52px; }
-.cardPrice { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; margin-top:12px; padding-top:12px; border-top:1px solid #ffffff10; font-size:10px; }
+.matchupScoreboard { display:grid; grid-template-columns:minmax(42px,1fr) auto minmax(42px,1fr); align-items:center; gap:8px; min-height:70px; }
+.scoreboardTeam { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-width:0; }
+.scoreboardTeam strong { color:#e5deed; font-size:12px; font-weight:750; letter-spacing:.025em; line-height:1.2; overflow-wrap:anywhere; text-align:center; }
+.scoreboardCenter { text-align:center; min-width:0; }
+.scoreboardLabel { display:block; margin-bottom:5px; color:#9f91b0; font-size:8px; font-weight:650; letter-spacing:.09em; text-transform:uppercase; }
+.scoreboardNumbers { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; color:#faf6ff; font-size:clamp(20px,7.5cqi,27px); font-weight:750; line-height:1.15; letter-spacing:-.6px; font-variant-numeric:tabular-nums; }
+.scoreboardNumbers i { font-size:16px; font-style:normal; color:#6d607f; font-weight:400; }
+.cardPrice { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; margin-top:12px; padding-top:10px; border-top:1px solid #ffffff10; font-size:9px; }
 .cardPrice > span { color:#a699b6; margin-right:auto; }
-.cardPrice > strong { color:#d2c1e7; font-size:13px; font-weight:700; }
-.cardPrice small { color:#9d8eaf; font-size:10px; }
-.secondaryFinal { margin-top:8px; color:#9e91ae; font-size:10px; }
-@media(max-width:600px) { .matchupCardMeta { margin-bottom:16px; }.scoreTeamName { font-size:14px; }.projectedTeamScore { font-size:24px; } }
+.cardPrice > strong { color:#d2c1e7; font-size:12px; font-weight:700; }
+.cardPrice small { color:#9d8eaf; font-size:9px; }
+.secondaryFinal { display:block; margin-top:4px; color:#9e91ae; font-size:9px; }
+@media(max-width:360px) { .scoreboardNumbers { gap:5px; }.scoreboardTeam strong { font-size:11px; } }
 
 /* Frame the existing site chart without changing its SVG, axes or geometry. */
 .nativeChart { overflow:hidden; border:1px solid #584367; border-radius:12px; background:#0d0b13; }

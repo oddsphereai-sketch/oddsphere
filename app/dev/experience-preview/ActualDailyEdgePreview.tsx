@@ -2970,7 +2970,7 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
       className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border bg-[#0D0D14] shadow-[0_4px_16px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.05)] transition ${active ? "border-white/35 outline outline-2 outline-violet-400/25 outline-offset-2" : boardCardBorder(headlineVerdict.key)}`}
     >
       <MatchupColorAccent game={game} sport={sport} />
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
+      <div className={compactBody ? "flex flex-1 flex-col p-4" : "flex flex-1 flex-col p-5 sm:p-6"}>
         {!compactBody ? <div className="grid gap-3">
           <CompactMatchupIdentity game={game} sport={sport} />
           <div className="flex min-h-8 flex-wrap items-center gap-2">
@@ -2994,7 +2994,7 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
           {projectionIsUnavailable(game) ? <span className="text-[12px] font-bold text-amber-200/75">No model score available</span> : soccerMoneylineScoreRefreshing ? <span className="text-[12px] font-bold text-amber-200/75">Refreshing · conflicting goals context withheld</span> : <span className="text-[12px] text-gray-400">{game.awayTeam} <strong className="text-[13px] text-white">{footballExpectedAway === null ? formatNumber(soccerScore?.displayedScore.away ?? game.projected.away) : footballExpectedAway.toFixed(1)}</strong> <span className="mx-1 text-gray-700">·</span> {game.homeTeam} <strong className="text-[13px] text-white">{footballExpectedHome === null ? formatNumber(soccerScore?.displayedScore.home ?? game.projected.home) : footballExpectedHome.toFixed(1)}</strong>{(sport === "nfl" || sport === "cfb") && footballExpectedAway !== null && footballExpectedHome !== null ? <span className="ml-2 text-[9px] text-gray-600">Representative {game.projected.away}–{game.projected.home}</span> : representativeScore ? <span className="ml-2 text-[9px] text-gray-600">Representative {representativeScore.away}–{representativeScore.home}</span> : soccerScore?.scenario ? <span className="ml-2 text-[9px] text-gray-600">{soccerPublishedScorePresentation(game) ? "Illustration" : boardScoreMarketKey === "moneyline" ? "Mode" : "Illustration"} {soccerScore.scenario.away}–{soccerScore.scenario.home}</span> : null}</span>}
         </div>
         </>}
-        <div className="mt-auto pt-3">
+        <div className={compactBody ? "mt-auto" : "mt-auto pt-3"}>
           {!compactBody ? <div className="flex items-center justify-between gap-1 overflow-hidden text-[9px] font-black uppercase tracking-[0.06em]">
             {marketKeys.map((key, index) => {
               const item = game.markets[key];
@@ -3002,12 +3002,12 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
               return <span key={key} className="inline-flex min-w-0 items-center gap-1">{index > 0 ? <span className="mr-1 text-gray-700">·</span> : null}<span className="text-gray-600">{marketShortLabelFor(key, sport)}</span><span className={boardVerdictText(itemVerdict.key)}>{verdictSymbol(itemVerdict.key)} {itemVerdict.label}</span></span>;
             })}
           </div> : null}
-          <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className={compactBody ? "mt-3 grid grid-cols-3 gap-1.5" : "mt-4 grid grid-cols-3 gap-2"}>
             {marketKeys.map((key) => {
               const item = game.markets[key];
               const itemVerdict = dailyEdgePresentationVerdict(item);
               const selected = active && activeMarket === key;
-              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`${compactBody ? "min-h-[76px] rounded-lg border px-2 py-2.5 text-left transition" : "min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5"} ${compactBody ? selected ? "border-violet-400/50 bg-violet-500/[0.09]" : "border-white/[0.08] bg-white/[0.02] hover:border-violet-400/30" : `${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}`}><span className={compactBody ? "block text-[8.5px] font-bold uppercase tracking-[0.1em] text-gray-400" : `block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className={compactBody ? "mt-1.5 block break-words text-[12px] font-black leading-tight text-gray-100" : "mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]"}>{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span>{compactBody ? <span className={`mt-1 block text-[9px] font-bold ${boardVerdictText(itemVerdict.key)}`}>{itemVerdict.label}</span> : null}</button>;
+              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`${compactBody ? "min-h-[56px] rounded-lg border px-2 py-1.5 text-left transition" : "min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5"} ${compactBody ? selected ? "border-violet-400/50 bg-violet-500/[0.09]" : "border-white/[0.08] bg-white/[0.02] hover:border-violet-400/30" : `${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}`}><span className={compactBody ? "block text-[8.5px] font-bold uppercase tracking-[0.1em] text-gray-400" : `block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className={compactBody ? "mt-1 block break-words text-[12px] font-black leading-tight text-gray-100" : "mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]"}>{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span>{compactBody ? <span className={`mt-1 block text-[9px] font-bold ${boardVerdictText(itemVerdict.key)}`}>{itemVerdict.label}</span> : null}</button>;
             })}
           </div>
           {!compactBody ? <div className="mt-2 flex min-h-3 justify-end"><span className={`text-[8px] font-black uppercase tracking-[0.1em] ${active ? "text-gray-300" : "text-violet-200/60"}`}>{active ? "Open in reader ↑" : "View breakdown ↑"}</span></div> : null}
