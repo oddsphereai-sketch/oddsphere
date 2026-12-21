@@ -136,3 +136,9 @@ four widths; the inline NFL category/period combinations and mobile Model cards
 passed40 additional checks. Soccer's explicit W–D–L correction was rechecked
 afterward. Every generic history lookup now requires final status and a strict
 pre-cutoff timestamp, while sport-owned captured histories retain precedence.
+
+After integrating PR1231, all42 contract/render cases passed again, along with
+CFB stored-lock continuity, resolved spread-price, R63/R64 legacy Total locks,
+and the no-IO NFL current-price receipt checks. TypeScript and focused ESLint
+passed. An additional24 CFB category/section browser views across all four
+widths passed on that integrated base. No rollout is approved by these checks.
