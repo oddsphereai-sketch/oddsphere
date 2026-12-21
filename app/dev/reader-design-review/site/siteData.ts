@@ -7,6 +7,7 @@ import type { NflPlayerPropsCurrentSeasonState } from "@/lib/services/football/n
 import type { Sport } from "@/lib/types/domain/Sport";
 import type { PreviewHistoryByTeam, SoccerCompetitionPreview } from "../../experience-preview/ActualDailyEdgePreview";
 import { loadSiteChartSources, type SiteChartIndex } from "./siteChartSources";
+import { nbaSeasonStats } from "./nbaSeasonStats";
 import type { StatsCapture } from "./statSupplements";
 import { REVIEW_SPORTS, type ReviewDataset, type ReviewSample, type ReviewSport } from "../contracts";
 
@@ -18,6 +19,7 @@ export type SiteReaderData = {
   statsByGame?: StatsCapture["byGame"]; originalHistory?: PreviewHistoryByTeam;
   originalAvailability?: Record<string, NonNullable<ReviewSample["availability"]>>;
   availabilityByGame?: Record<string, {report:NonNullable<ReviewSample["availability"]>;retrievedAt:string}>;
+  seasonStatsByGame?: Record<string,NonNullable<ReviewSample["seasonTeamStats"]>>;
   nflContext?: ReviewSample["nflContext"]; cfbContext?: ReviewSample["cfbContext"];
 };
 const captureDirectory = "ops-local/learning-lab/reader-design-review-20261220";
@@ -62,9 +64,17 @@ export async function loadSiteReaderData(requested?: string, league?: string): P
       }
     }
   }
+  if (reviewSport === "nba") {
+    const source = await load("nba-season-advanced-display.json");
+    data.seasonStatsByGame = Object.fromEntries(snapshot.games.flatMap(game=>{const rows=nbaSeasonStats(game,source);return rows?[[game.id,rows]]:[]}));
+  }
   if (reviewSport === "nfl") {
     const state = await load("nfl-current-season.json") as NflPlayerPropsCurrentSeasonState;
     data.nflContext = { release: state.release, updatedAt: state.updatedAt, completeThroughWeek: state.completeThroughWeek, games: state.games, teamStats: state.teamStats, quarterbacks: state.stats.filter(row => row.passing_attempts > 0) };
+  }
+  if (reviewSport === "nfl") {
+    try { const supplement = await load("nfl-current-reader-stats.json"); const original = await load("nfl-current-season.json"); if (supplement.originalSourceSha256 === createHash("sha256").update(JSON.stringify(original)).digest("hex")) data.nflContext = supplement.context; }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   }
   if (reviewSport === "cfb") data.cfbContext = row.samples.find(sample => sample.cfbContext)?.cfbContext;
   if (reviewSport === "soccer" || reviewSport === "ucl") data.soccerCompetition = {

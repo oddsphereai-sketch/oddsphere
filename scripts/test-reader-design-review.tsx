@@ -90,7 +90,7 @@ async function main() {
       markets++;
     }
     const stats = renderToStaticMarkup(<StatsPanel sample={sample} sport={source.sport} marketKey="first_inning"/>);
-    assert(stats.includes("Injuries &amp; availability"));
+    assert.equal(stats.includes("Injuries &amp; availability"),!!sample.availability?.teams.some(team=>team.players.length||sample.availability?.verifiedClear),"Only real reports create an availability section");
     if (source.sport === "nba" && sample.game.markets.first_inning.keyStats.length) {
       const shared = readerMatchupStats(sample.game, "nba", "moneyline");
       assert(shared.some(row => row.stat.label === "Adjusted net rating"), "NBA matchup ratings remain reachable from Moneyline");

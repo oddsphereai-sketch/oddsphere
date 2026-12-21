@@ -353,3 +353,10 @@
 .siteReaderBody .tabs { background:#15111c; border-color:#45354f; }
 
 .statsCoverage { padding:10px 12px; border:1px solid #a68b4040; border-radius:8px; background:#a68b400a; color:#dcc995; font-size:11px; line-height:1.6; }
+
+.availableStatsGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; }
+.singleStatRow { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; border-top:1px solid #ffffff0c; font-size:12px; }
+.singleStatRow small { display:block; margin-top:4px; color:#9e91ae; font-size:10px; }
+.singleStatRow strong { color:#b99cf4; font-variant-numeric:tabular-nums; }
+
+.availableStatsGrid:empty { display:none; }

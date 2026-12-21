@@ -38,6 +38,8 @@ async function main(){
    for(const side of rows)for(const row of side){assert(Date.parse(row.date!)<cutoff);assert.equal(row.totalRuns,row.runsFor+row.runsAgainst);dates.push(row.date!)}
    for(const marketKey of [...(["moneyline","total","first_inning"] as const),...(g.soccerDoubleChanceMarket?["double_chance" as const]:[])]){
     const html=renderToStaticMarkup(<StatsPanel sample={sample} sport={data.reviewSport} marketKey={marketKey}/>);views++;
+    assert(!html.includes(">—<"),`${g.id}: missing optional facts must not reserve placeholder rows`);
+    assert(!/Report not attached|No verified report|not attached to this capture|not available for this matchup/.test(html),`${g.id}: no unsupported feature panels`);
     if(["nba","cbb","nhl","soccer","ucl"].includes(sport)){
      assert(rows.every(r=>r.length),`${g.id}: both teams need actual pre-cutoff results`);
      assert(!html.includes("No verified pregame history attached"),`${g.id}: no empty game-log shells`);

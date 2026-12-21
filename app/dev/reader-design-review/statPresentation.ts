@@ -1,0 +1,18 @@
+import {readerMatchupStats,storedHistory,type ReviewSample,type ReviewSport,type ReviewMarketKey} from "./contracts";
+import {nflPlayerPropsSettlementTeamKey as nflTeamKey} from "@/lib/services/football/nflPlayerPropsSettlementIdentity";
+import {cfbStatsGames} from "./cfbStats";
+export type StatComparison={label:string;away:string;home:string;note?:string};
+/** Missing optional facts do not reserve a row; numeric zero remains real data. */
+export function hasStatValue(value:unknown):value is string {
+ return typeof value==="string"&&!!value.trim()&&!/^(?:[—–-]|n\/?a|unknown|not (?:reported|provided|confirmed|available)|unavailable)$/i.test(value.trim());
+}
+export const availableComparisons=(rows:readonly StatComparison[])=>rows.filter(row=>hasStatValue(row.away)||hasStatValue(row.home));
+export function hasReaderStats(sample:ReviewSample,sport:ReviewSport,key:ReviewMarketKey){
+ const cutoff=Math.min(Date.parse(sample.asOf),Date.parse(sample.game.gameStartAt??sample.asOf),Date.parse(sample.game.lockedAt??sample.asOf));
+ const nfl=sample.nflContext?.games.some(row=>Date.parse(row.scheduledStart)<cutoff&&row.gameId!==String(sample.game.external_id)&&[sample.game.awayTeam,sample.game.homeTeam].some(team=>[row.awayTeam,row.homeTeam].some(t=>nflTeamKey(t)===nflTeamKey(team))));
+ return !!sample.seasonTeamStats?.rows.some(row=>hasStatValue(row.away)||hasStatValue(row.home)) || !!nfl || !!(sport==="cfb"&&sample.cfbContext&&["away","home"].some(side=>cfbStatsGames(sample,sample.cfbContext!,side as "away"|"home",5).length)) ||
+  (sport==="cfb"&&sample.game.markets[key==="double_chance"?"moneyline":key].keyStats.some(stat=>/Expected quarterback/i.test(stat.label)&&(hasStatValue(stat.awayValue)||hasStatValue(stat.homeValue)))) ||
+  ["away","home"].some(side=>storedHistory(sample,side as "away"|"home").length) ||
+  readerMatchupStats(sample.game,sport,key).some(({stat})=>hasStatValue(stat.awayValue)||hasStatValue(stat.homeValue)) ||
+  !!sample.availability?.teams.some(team=>team.players.length||sample.availability?.verifiedClear);
+}

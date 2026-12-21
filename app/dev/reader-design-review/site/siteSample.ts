@@ -21,6 +21,7 @@ export function siteReviewSample(data: SiteReaderData, gameId: DailyEdgeGameDto[
     ...(original.cbbTeamHistory ? {historyNotice:`Division I completed results · source updated ${original.cbbTeamHistory.sourceUpdatedAt.slice(0,10)}.`} : {}),
     availability: data.originalAvailability?.[original.id] ?? captured?.availability ?? data.availabilityByGame?.[original.id]?.report ?? nativeStoredAvailability(original),
     ...(!data.originalAvailability?.[original.id] && !captured?.availability && data.availabilityByGame?.[original.id] ? {availabilityRetrievedAt:data.availabilityByGame[original.id].retrievedAt} : {}),
+    ...(data.seasonStatsByGame?.[original.id] ? {seasonTeamStats:data.seasonStatsByGame[original.id]} : {}),
     ...(data.nflContext ? { nflContext: data.nflContext } : {}),
     ...(data.cfbContext ? { cfbContext: data.cfbContext } : {}),
   };
