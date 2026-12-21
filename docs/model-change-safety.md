@@ -593,6 +593,41 @@ fresh-main/no-overlap/protected expected-head/tree publication and actual normal
 deployed writer/release/checkpoint/card/source/old-lock proof. A preview is not
 success. No manual paid/provider/AI/model refresh, DB shadow or historical repair.
 
+## December21 CFB team forecast-discrepancy Margin R66
+
+Use the exact R66/R48/TeamMarginR1 family and artifact hash in the registry.
+Keep R7, core R10, R5 Total/learning, basecalR34, gradeR33, source/quarantine,
+price/resistance/availability/stake rules and the sole sport-scoped leased writer.
+Both executing Margin book families are excluded throughout both price AND sharp
+split trails. Learn original pre-correction forecast errors, not corrected errors;
+retain team-posterior covariance. Native two-moment projection preserves each
+Total-bin mass BEFORE existing near-tie coherence/R5; unsupported inputs retain
+the entire incumbent. Empirical variance components use earlier287 facts only.
+
+The396-original seed is derived state at its final-known clock. Future feedback
+requires matching-head original on-time Spread records, exact provider/team IDs,
+original moments, auto-score finals, prekickoff creation/publication and finalAt
+strictly before asOf. Reject duplicates/corrections/future labels. Preserve first-
+R66 feedback continuity through unrelated later parents; one bounded SELECT-only
+path, no new writer/provider/timer/checkpoint, DB shadow or manual refresh.
+
+All109 evaluation labels were already opened. Report both older/December cohorts,
+older action-return/proper-score regressions, slightly worse pooled actionable
+confidence, wide12-date-cluster uncertainty and current Spread15→13Lean reduction.
+The stricter every-market/every-cohort economic diagnostic fails older; do not
+call it passing or promise improved future wins. Overall Spread direction improves
+in both cohorts, pooled ML/Spread proper scores and actionable return improve;
+21 tested promotions16–5/+8.7841u accompany22demotions/net−1. No forced plays,
+selected favorable subsets, threshold rescue or added future-game/day wait.
+
+R65/R64/R63 and every earlier original lock keep literal payload, calibration,
+DTO, stored snapshot and tracking precedence. Keep R163 full locked DTO continuity.
+Require actual native writer/finalizer/member/record/stored-snapshot proof, source/
+state/clock/identity/uncertainty/stationary tests, old writer immutability and reader
+precedence, full model/focused/type/lint/build/hosted realPG gates, protected fresh-
+main no-overlap exact-tree publication and actual ordinary production proof.
+Until every gate passes this stays a private candidate, not live accuracy repair.
+
 ## December 21 CFB resolved Margin book-price contract R65
 
 Use the exact R65/R47/R10 family in the registry; numerical change is only the

@@ -12,7 +12,7 @@ import { CFB_V1_DECISION_RELEASE } from "../lib/services/football/cfbV1Decision"
 // Fully synthetic fixture exported with the unmodified R63 runtime at 90343bc.
 // The expected DTO and records are literal old-runtime outputs, not new-head retags.
 async function main() {
-for (const originalRelease of ["r63", "r64"]) {
+for (const originalRelease of ["r63", "r64", "r65"]) {
 const fixture = JSON.parse(gunzipSync(readFileSync(`scripts/fixtures/cfb/${originalRelease}-original-native-total-lock.json.gz`)).toString());
 const row = fixture.row as CfbForwardStoredEvidence;
 const bytes = JSON.stringify(row);

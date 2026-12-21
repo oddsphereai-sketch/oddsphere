@@ -1,4 +1,5 @@
-import { CFB_TOTAL_R4_FAMILY, CFB_TOTAL_R5_FAMILY } from "./cfbConditionalTotalVersion";
+import { CFB_TEAM_MARGIN_CALIBRATION_RELEASE, assertCfbTeamMarginSourceIdentity } from "./cfbTeamMarginVersion";
+import { CFB_TOTAL_R4_FAMILY, CFB_TOTAL_R5_FAMILY, CFB_TOTAL_R65_FAMILY } from "./cfbConditionalTotalVersion";
 import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE } from "./cfbConditionalTotalVersion";
 import { CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "./cfbV1Decision";
 import { CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE } from "./cfbMarketSharpAwareShadow";
@@ -86,7 +87,7 @@ import {
 import { assertMarketScopedFootballDecisions, FOOTBALL_MARKET_SCOPED_T60_TRACKING_RELEASE } from "./footballMarketScopedTracking";
 
 export const CFB_OFFICIAL_TRACKING_RECORD_RELEASE =
-  "cfb_official_tracking_record_2026_12_21_r57_resolved_margin_prices" as const;
+  "cfb_official_tracking_record_2026_12_21_r58_team_margin" as const;
 
 export function cfbTrackingMarketsForPayload(payload: CfbForwardEvidencePayload): CfbV1Market[] {
   const markets = new Set<CfbV1Market>(payload.decisions.evaluatedBets.map((decision) => decision.market));
@@ -163,7 +164,7 @@ export function serializeCfbOfficialTrackingDecision(args: {
       published_at: decision.evaluatedAt,
       snapshot_json: {
         football_market_scoped_tracking_release: FOOTBALL_MARKET_SCOPED_T60_TRACKING_RELEASE,
-        cfb_tracking_record_release: String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.tracking : String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.tracking : CFB_OFFICIAL_TRACKING_RECORD_RELEASE,
+        cfb_tracking_record_release: String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.tracking : String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.tracking : String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R65_FAMILY.decision ? CFB_TOTAL_R65_FAMILY.tracking : CFB_OFFICIAL_TRACKING_RECORD_RELEASE,
         evidence_release: args.payload.schemaRelease,
         evidence_payload_sha256: hashCfbForwardEvidencePayload(args.payload),
         evidence_run_id: args.payload.runId,
@@ -175,6 +176,7 @@ export function serializeCfbOfficialTrackingDecision(args: {
         forecast: args.payload.decisions.forecast,
         independent_forecast: args.payload.independentForecast,
         authoritative_forecast: args.payload.authoritativeForecast,
+        ...(args.payload.authoritativeForecast?.teamMarginReceipt?.applied ? { team_margin_identity_at_lock: { homeId: args.payload.game.home.id, awayId: args.payload.game.away.id } } : {}),
         operational_opening: args.payload.market.operationalOpening,
         current_books_at_lock: args.payload.market.currentBooks,
         quarterback_context_at_lock: args.payload.quarterbacks,
@@ -507,7 +509,7 @@ function buildNoPlayForecastRecord(args: {
     published_at: args.payload.capturedAt,
     snapshot_json: {
       football_market_scoped_tracking_release: FOOTBALL_MARKET_SCOPED_T60_TRACKING_RELEASE,
-      cfb_tracking_record_release: String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.tracking : String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.tracking : CFB_OFFICIAL_TRACKING_RECORD_RELEASE,
+      cfb_tracking_record_release: String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.tracking : String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.tracking : String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R65_FAMILY.decision ? CFB_TOTAL_R65_FAMILY.tracking : CFB_OFFICIAL_TRACKING_RECORD_RELEASE,
       evidence_release: args.payload.schemaRelease,
       evidence_payload_sha256: hashCfbForwardEvidencePayload(args.payload),
       evidence_run_id: args.payload.runId,
@@ -534,9 +536,9 @@ function buildNoPlayForecastRecord(args: {
         },
       } : {}),
     },
-    calibration_version: args.market === "total" && args.payload.authoritativeForecast?.conditionalTotalReceipt?.applied && (args.payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision)
+    calibration_version: args.market !== "total" && args.payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE && args.payload.authoritativeForecast?.teamMarginReceipt?.applied ? CFB_TEAM_MARGIN_CALIBRATION_RELEASE : args.market === "total" && args.payload.authoritativeForecast?.conditionalTotalReceipt?.applied && (args.payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R65_FAMILY.decision)
       ? String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.calibration : CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE
-      : args.payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE || String(args.payload.decisions.decisionRelease)===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE
+      : args.payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R65_FAMILY.decision || String(args.payload.decisions.decisionRelease) === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE || String(args.payload.decisions.decisionRelease)===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE
       ? CFB_V1_CALIBRATION_RELEASE
       : args.payload.decisions.decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE
         ? CFB_V1_PRESSURE_REACTION_PREVIOUS_CALIBRATION_RELEASE
@@ -582,7 +584,7 @@ function assertCfbPublishedPregameRecoveryPayload(payload: CfbForwardEvidencePay
       (String(payload.schemaRelease) === CFB_FORWARD_FCS_PRICE_PREVIOUS_EVIDENCE_SCHEMA_RELEASE && String(payload.memberRelease) === CFB_FORWARD_FCS_PRICE_PREVIOUS_MEMBER_RELEASE) ||
       (String(payload.schemaRelease) === CFB_FORWARD_PRICE_QB_PREVIOUS_EVIDENCE_SCHEMA_RELEASE && String(payload.memberRelease) === CFB_FORWARD_PRICE_QB_PREVIOUS_MEMBER_RELEASE) ||
       (String(payload.schemaRelease) === CFB_FORWARD_PRICE_PREVIOUS_EVIDENCE_SCHEMA_RELEASE && String(payload.memberRelease) === CFB_FORWARD_PRICE_PREVIOUS_MEMBER_RELEASE)) ||
-    (payload.decisions.decisionRelease !== CFB_V1_DECISION_RELEASE && String(payload.decisions.decisionRelease) !== CFB_TOTAL_R4_FAMILY.decision && String(payload.decisions.decisionRelease) !== CFB_TOTAL_R5_FAMILY.decision && String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE && String(payload.decisions.decisionRelease)!==CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PRICE_CONTEXT_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_NORMALIZED_PMF_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_OWLS_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PMF_COHERENCE_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PARLAY_LEAN_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_COORDINATOR_INTEGRATION_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_FINAL_WINNER_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_EXACT_PRICE_ACTIONABILITY_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_MARKET_READER_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_COMPLETE_READER_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_GAP_FALLBACK_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_FCS_PRICE_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PRICE_QB_PREVIOUS_DECISION_RELEASE) ||
+    (payload.decisions.decisionRelease !== CFB_V1_DECISION_RELEASE && String(payload.decisions.decisionRelease) !== CFB_TOTAL_R4_FAMILY.decision && String(payload.decisions.decisionRelease) !== CFB_TOTAL_R5_FAMILY.decision && String(payload.decisions.decisionRelease) !== CFB_TOTAL_R65_FAMILY.decision && String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE && String(payload.decisions.decisionRelease)!==CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PRICE_CONTEXT_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_NORMALIZED_PMF_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_OWLS_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PMF_COHERENCE_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PARLAY_LEAN_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_COORDINATOR_INTEGRATION_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_FINAL_WINNER_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_EXACT_PRICE_ACTIONABILITY_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_MARKET_READER_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_COMPLETE_READER_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_GAP_FALLBACK_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_FCS_PRICE_PREVIOUS_DECISION_RELEASE && payload.decisions.decisionRelease !== CFB_V1_PRICE_QB_PREVIOUS_DECISION_RELEASE) ||
     !payload.decisions.publicationEnabled ||
     !supportedForecastRelease ||
     !Number.isFinite(capturedAt) ||
@@ -638,7 +640,7 @@ export function isEligibleCfbOfficialTrackingPayload(payload: CfbForwardEvidence
       payload.memberRelease === CFB_FORWARD_MEMBER_RELEASE) ||
       (String(payload.schemaRelease) === CFB_FORWARD_PRESSURE_REACTION_PREVIOUS_EVIDENCE_SCHEMA_RELEASE &&
       String(payload.memberRelease) === CFB_FORWARD_PRESSURE_REACTION_PREVIOUS_MEMBER_RELEASE)) &&
-    (payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision || String(payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision || String(payload.decisions.decisionRelease) === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE || String(payload.decisions.decisionRelease)===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE ||
+    (payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE || String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision || String(payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision || String(payload.decisions.decisionRelease) === CFB_TOTAL_R65_FAMILY.decision || String(payload.decisions.decisionRelease) === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE || String(payload.decisions.decisionRelease)===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE ||
       payload.decisions.decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE ||
       payload.decisions.decisionRelease === CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE ||
       payload.decisions.decisionRelease === CFB_V1_PRICE_CONTEXT_PREVIOUS_DECISION_RELEASE ||
@@ -646,7 +648,7 @@ export function isEligibleCfbOfficialTrackingPayload(payload: CfbForwardEvidence
       payload.decisions.decisionRelease === CFB_V1_OWLS_PREVIOUS_DECISION_RELEASE ||
       payload.decisions.decisionRelease === CFB_V1_PMF_COHERENCE_PREVIOUS_DECISION_RELEASE ||
       payload.decisions.decisionRelease === CFB_V1_PARLAY_LEAN_PREVIOUS_DECISION_RELEASE) &&
-    (payload.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE || payload.authoritativeForecast?.release === CFB_TOTAL_R4_FAMILY.production || payload.authoritativeForecast?.release === CFB_TOTAL_R5_FAMILY.production || payload.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE || String(payload.authoritativeForecast?.release)===CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE ||
+    (payload.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE || payload.authoritativeForecast?.release === CFB_TOTAL_R4_FAMILY.production || payload.authoritativeForecast?.release === CFB_TOTAL_R5_FAMILY.production || payload.authoritativeForecast?.release === CFB_TOTAL_R65_FAMILY.production || payload.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE || String(payload.authoritativeForecast?.release)===CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE ||
       payload.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_PRESSURE_REACTION_PREVIOUS_PRODUCTION_RELEASE ||
       payload.authoritativeForecast?.release === CFB_MARKET_SHARP_AWARE_PMF_COHERENCE_PREVIOUS_PRODUCTION_RELEASE);
   if (
@@ -679,6 +681,7 @@ export function isEligibleCfbOfficialTrackingPayload(payload: CfbForwardEvidence
 }
 
 function assertCfbTrackingPayload(payload: CfbForwardEvidencePayload): void {
+  assertCfbTeamMarginSourceIdentity(payload, payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE);
   if (!isEligibleCfbOfficialTrackingPayload(payload)) {
     throw new Error("CFB tracking records require an eligible on-time T-60 evidence payload.");
   }

@@ -42,6 +42,22 @@ export const CFB_TOTAL_R5_FAMILY = {
   publicContract: "cfb_market_sharp_public_outcome_contract_2026_12_20_r85_sequential_total",
 } as const;
 
+/** Literal R65/R5 family; source and complete locked DTOs remain original. */
+export const CFB_TOTAL_R65_FAMILY = {
+  ...CFB_TOTAL_R5_FAMILY,
+  decision: "cfb_v1_daily_edge_decision_2026_12_21_r65_resolved_margin_prices",
+  model: "cfb_v1_professional_score_model_2026_12_21_r31_resolved_margin_prices",
+  artifact: "cfb_v1_joint_score_runtime_2026_12_21_r32_resolved_margin_prices",
+  distribution: "cfb_v1_professional_joint_distribution_2026_12_21_r29_resolved_margin_prices",
+  probability: "cfb_v1_professional_joint_probability_2026_12_21_r33_resolved_margin_prices",
+  representative: "cfb_v1_professional_reachable_score_2026_12_21_r29_resolved_margin_prices",
+  production: "cfb_market_sharp_aware_production_2026_12_21_r47_resolved_margin_prices",
+  fixture: "cfb_v1_member_fixture_2026_12_21_r107_locked_member_continuity",
+  snapshot: "cfb_forward_member_snapshot_2026_12_21_r66_locked_member_continuity",
+  tracking: "cfb_official_tracking_record_2026_12_21_r57_resolved_margin_prices",
+  publicContract: "cfb_market_sharp_public_outcome_contract_2026_12_21_r86_resolved_margin_prices",
+} as const;
+
 export function cfbLegacyTotalFamily(decision: string) {
-  return decision === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY : decision === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY : null;
+  return decision === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY : decision === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY : decision === CFB_TOTAL_R65_FAMILY.decision ? CFB_TOTAL_R65_FAMILY : null;
 }

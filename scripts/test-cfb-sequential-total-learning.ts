@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildCfbTotalLearningContext, cfbTotalLearningFeatures, cfbTotalLearningSeed, predictCfbSequentialTotal, updateCfbTotalLearningState, type CfbTotalLearningObservation, type CfbTotalLearningState } from "../lib/services/football/cfbTotalSequentialLearning";
 import { cfbTotalFeedbackObservation, loadCfbTotalLearningContext } from "../lib/services/football/cfbTotalLearningContext";
-import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE, CFB_CONDITIONAL_TOTAL_RELEASE, CFB_CONDITIONAL_TOTAL_RUNTIME_HEAD_SHA256, CFB_CONDITIONAL_TOTAL_SCIENTIFIC_HEAD_SHA256, CFB_TOTAL_R5_FAMILY } from "../lib/services/football/cfbConditionalTotalVersion";
+import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE, CFB_CONDITIONAL_TOTAL_RELEASE, CFB_CONDITIONAL_TOTAL_RUNTIME_HEAD_SHA256, CFB_CONDITIONAL_TOTAL_SCIENTIFIC_HEAD_SHA256, CFB_TOTAL_R5_FAMILY, CFB_TOTAL_R65_FAMILY } from "../lib/services/football/cfbConditionalTotalVersion";
 import { CFB_V1_DECISION_RELEASE } from "../lib/services/football/cfbV1Decision";
 
 async function main() {
@@ -70,7 +70,7 @@ function fakeClient(rows: unknown[], overflow = false) {
     let offset = 0, end = 0;
     const q = {
       select() { return q; }, eq() { return q; },
-      in(column: string, values: string[]) { assert.equal(column, "model_version"); assert.deepEqual(values, [CFB_V1_DECISION_RELEASE, CFB_TOTAL_R5_FAMILY.decision]); return q; },
+      in(column: string, values: string[]) { assert.equal(column, "model_version"); assert.deepEqual(values, [CFB_V1_DECISION_RELEASE, CFB_TOTAL_R5_FAMILY.decision, CFB_TOTAL_R65_FAMILY.decision]); return q; },
       is(column: string) { assert.equal(column, "snapshot_json->supersedes_prediction_record_id"); return q; }, not() { return q; }, gte() { return q; }, lt() { return q; }, order() { return q; },
       range(first: number, last: number) { offset = first; end = last; return q; },
       async abortSignal() { reads.push({ offset, count: end - offset + 1 }); return { data: overflow ? Array(end - offset + 1).fill({}) : rows.slice(offset, end + 1), error: null }; },
