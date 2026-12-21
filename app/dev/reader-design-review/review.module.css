@@ -136,6 +136,9 @@
 .moreStats[open] > summary { border-bottom:1px solid #493750; }
 .moreStats > div { padding:12px; }
 .card > .moreStats { margin-top:16px; }
+.archiveLinks { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; margin:8px 0 16px; color:#baa9cb; font-size:12px; }
+.archiveLinks a { display:inline-flex; min-height:44px; align-items:center; color:#d2b4fa; text-decoration:underline; text-underline-offset:4px; }
+.archiveLinks a[aria-current="page"] { color:#83d4eb; }
 @media(max-width:700px) { .moreStats > summary { padding:12px; font-size:12px; }.moreStats > summary > span { font-size:10px; }.moreStats > div { grid-template-columns:1fr; padding:8px; } }
 .archiveStats { margin:18px 0; display:grid; gap:12px; }
 .archiveStats > div { padding:14px; border:1px solid #4e3c60; border-radius:10px; background:#17111f; }

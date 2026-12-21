@@ -181,3 +181,47 @@ Current overlays require the right sport/season, a unique exact institution/team
 - Ignored evidence: `college-provider-review.json`, `college-public-injury-review.json`, `college-other-provider-injury-review.json`, `college-*-season-stats.json`, `college-cfb-player-season-stats.json`, `reader-provider-use-audit.json`, `reader-provider-browser-review.json`. No credentials are included. Reproduce captures with the canonical env via `capture-reader-college-provider-review.mts`, then `capture-reader-college-passing.mts`; page rendering reads these local files and makes no paid provider calls.
 
 College injury coverage remains unresolved. The owner expressly accepts omitting that section when a usable report cannot be found, so obtaining a new injury subscription is not a prerequisite imposed by this review. Before rollout, verify either clean omission or a genuine current report; an absent panel never claims either team is healthy. The new stats are concrete and reviewable locally. Nothing has gone live.
+
+## Completed-game MLB / WNBA reader review — December 21
+
+The owner confirmed both sports are in the offseason and their stats subscriptions are inactive. This review uses local stored records and read-only database SELECT captures; it makes no paid-provider calls, subscription changes, prediction writes or production changes. Current boards still contain zero games. Historical games appear only with the explicit development-only `archive=1` parameter.
+
+Review links (local server on port8791):
+
+- MLB: `http://127.0.0.1:8791/dev/reader-design-review/site?sport=mlb&archive=1&date=2026-10-27&game=mlb-15467435&market=first_inning`. Date controls also expose October28.
+- WNBA: `http://127.0.0.1:8791/dev/reader-design-review/site?sport=wnba&archive=1&game=wnba-1392731&market=total`.
+
+Three completed games from stored database records cover all three supported categories: MLB moneyline/total/first inning on October27 and28, and WNBA moneyline/total/spread on October31. They use the native member header, board controls, reader placement and mobile sheet behavior. Optional card formatting shows the original MLB score to two decimals and a separately labeled, smaller actual final; the existing default card output is unchanged.
+
+### Original-record precedence
+
+- WNBA's archived native DTO remains byte-equivalent to the captured DTO. Its three decision tuples, original evaluated prices, full-precision probabilities, projections, grades, lines and lock timestamp are checked against the stored original records. No model is run.
+- MLB's old historical assembler remains excluded because its reconstructed score differed from the original stored record. The private archive adapter reads original stored scalar columns and literal `member_facing_at_lock`/`predicted_scores_at_lock` fields. It does not invoke the historical assembler or replace any record. Original selected-market values appear first, with complete original evidence available in Model.
+- October28 MLB retains3.33–3.28 in the ML/total records and3.66–3.30 in the FI record. The selected reader labels that FI-record score separately. The held Toss-Up keeps its null original evaluated price; a board quote cannot fill it. Legacy `market_aligned` remains Market aligned, not a modern Lean.
+- Legacy MLB stored confidence is in percent units; the private native control adapter converts only the confidence display units. Original confidence and the distinct original model-probability field remain separately labeled in Model. Original raw records are unmodified.
+- Original MLB starter IDs/names remain absent where they were not locked. Actual completed-game starter identities and previous same-team starts are a separately labeled historical lookup; they cannot replace starter information at lock. Later-updated pitcher season rows are not substituted into old locked ERA/WHIP inputs.
+
+### Stats and market coverage
+
+| Reader category | Verified presentation |
+| --- | --- |
+| MLB moneyline | Pre-matchup completed results, W/L, scoring/allowance, scoring margin, original starter ERA/lineup/bullpen context |
+| MLB total | Actual past game totals and counts versus the selected threshold; original pitching/lineup scoring context; not historical betting results |
+| MLB first inning | Whole-game first-inning NRFI frequency and explicit valid denominators; opening-frame game logs; actual-starter historical team half-innings separately from whole-game NRFI; frozen first-inning ERA/WHIP and top-order OPS only when the original capture marks them available |
+| WNBA moneyline | Original forecast plus actual pre-matchup results, scoring/allowance and recent margin |
+| WNBA total | Original total selection plus actual completed-game total averages and threshold counts |
+| WNBA spread | Original side/line/price plus actual scoring margins, explicitly not an ATS record |
+
+Last5/Last10 controls use only the exact sport/season/team identities, exclude the selected game, and reject starts at/after the original lock. Source result lookups are labeled as retrieved after the game. Missing first-inning observations do not count as zero; `no FI sample` values and marked fallback ERA/WHIP are omitted from Stats while retained literally in Model. WNBA's native key-stat arrays are empty in this archive. No advanced team/player stats or historical injury report is invented, borrowed from NBA, or requested from an inactive subscription.
+
+Market shows both recorded outcomes from the same book, with game spread/total tracking separately below. Full price history opens actual captured observations. MLB's retained quote-context book is not claimed as the unknown original evaluated-book identity. The first-inning view shows the stored NRFI/YRFI board without manufacturing movement. Missing split sources omit their panels. Pre-lock Kalshi-versus-sportsbook comparison curves were not retained in these captures; the archive states that limitation and does not mount a current chart request. Historical archive QA cannot certify the live chart/feed path.
+
+### Validation and evidence
+
+- `node --import tsx scripts/test-reader-offseason-preview.tsx`:21 render checks across3 stored games ×3 categories, literal original fields, selected-market precedence, null price/starter preservation, zero provider/database network calls during loading/rendering, source immutability, correct result orientation/cutoffs and unchanged empty offseason defaults.
+- Browser:108 unique checks =3 games ×3 categories ×Market/Stats/Model ×1280/768/390/320px. Each selected panel is visible and bounded by its viewport, with no page-width overflow. Verified archive/category persistence on reload, Last10 first-inning counts, real expanded price-history rows, date/sport archive links and return to the empty current board. This is viewport QA, not physical-device certification.
+- Existing42-category render, card-output,263-game/35-lock native-site and shared writer/reader immutability checks pass. ESLint and TypeScript are also checked for this change. TypeScript requires an8GB Node heap for the full project; the default4GB attempt exhausted its heap.
+- Ignored evidence lives under `ops-local/learning-lab/reader-design-review-20261220/offseason-*`:original records/games/teams/history captures, pitcher identities, render verification and browser review. Reproduce SELECT-only capture with `scripts/operator/capture-offseason-reader-review.mts` using the canonical environment. Captures and credentials are not tracked.
+- Saved screenshots: `reader-mlb-offseason-desktop.jpg`, `reader-wnba-offseason-desktop.jpg`, `reader-wnba-offseason-phone.jpg` in the thread visualization directory.
+
+The model registry was read and matched against the exported MLB/WNBA release constants before this audit. No model, input, grade policy, writer, lease, refresh job or release identifier changed. This private branch still starts from420b8d28a6498438dda39ff800538b3c9660c4c9; remote main resolved to3862309f85c5574bd955d7b59c39a40292dd5302 during this review. No publication or integration-safety approval is implied: rollout still requires fresh-main integration, concurrent-overlap reconciliation, affected checks, protected PR review and live verification. The owner can inspect these concrete historical layouts without reactivating the feeds. Fresh in-season data/feed coverage remains a separate check when subscriptions resume.

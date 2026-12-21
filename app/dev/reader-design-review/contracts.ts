@@ -44,6 +44,9 @@ export type ReviewSample = {
   historyNotice?: string;
   cfbContext?: CfbCurrentAdvancedState;
   cfbPassingContext?: import("./site/collegePassingStats").CollegePassingContext;
+  archiveMlbRecords?: Record<MarketKey,import("./site/offseasonData").OriginalArchiveRecord>;
+  archivePitchers?:Array<{team:string;name:string;playerId:number;games:Array<{date:string;opponent:string;runsAllowed:number|null}>}>;
+  archivedFinalScore?:{away:number;home:number};
   nhlReaderContext?: import("./site/nhlReaderStats").NhlReaderStats;
   seasonTeamStats?: {source:string;retrievedAt:string;season:number;seasonLabel?:string;rows:Array<{label:string;away:string;home:string}>;additionalGroups?:Array<{title:string;rows:Array<{label:string;away:string;home:string}>}>};
   originalRecords?: Array<{market:string;locked_at:string;snapshot_json:Record<string,unknown>}>;

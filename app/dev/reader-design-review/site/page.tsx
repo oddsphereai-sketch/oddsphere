@@ -11,6 +11,7 @@ export default async function SiteReaderPreviewPage({ searchParams }: { searchPa
   const query = await searchParams;
   const sport = typeof query.sport === "string" ? query.sport : undefined;
   const league = typeof query.league === "string" ? query.league : undefined;
-  const data = await loadSiteReaderData(sport, league);
-  return <div className={styles.shell}><ProductAppFrame><SiteReaderPreview key={`${data.reviewSport}-${league ?? ""}`} data={data} /></ProductAppFrame></div>;
+  const archive=query.archive==="1";
+  const data = await loadSiteReaderData(sport, league,archive,typeof query.date==="string"?query.date:undefined);
+  return <div className={styles.shell}><ProductAppFrame><SiteReaderPreview key={`${data.reviewSport}-${league ?? ""}-${archive}`} data={data} /></ProductAppFrame></div>;
 }

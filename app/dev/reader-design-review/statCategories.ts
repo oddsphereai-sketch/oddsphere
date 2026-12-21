@@ -39,5 +39,5 @@ export function recentCategoryRows(game: DailyEdgeGameDto, sport: ReviewSport, k
     const line = market?.line;
     return [pair("Average completed-game total", rows => fmt(average(rows, g => g.runsFor + g.runsAgainst))), pair(`Above / below / equal ${finite(line) ? line : "unavailable line"}`, rows => !rows.length || !finite(line) ? "—" : `${rows.filter(g => g.runsFor + g.runsAgainst > line).length} / ${rows.filter(g => g.runsFor + g.runsAgainst < line).length} / ${rows.filter(g => g.runsFor + g.runsAgainst === line).length}`, "Each team's past game totals versus the current selected threshold. Historical closing lines are not used.")];
   }
-  return [pair("Average scoring margin", rows => fmt(average(rows, g => g.runsFor - g.runsAgainst)), key === "first_inning" ? "Completed-game margin; not ATS or puck-line coverage." : "Completed-game margin, in this sport's scoring units.")];
+  return [pair("Average scoring margin", rows => fmt(average(rows, g => g.runsFor - g.runsAgainst)), key === "first_inning" ? sport === "wnba" ? "Completed-game scoring margin; not an against-the-spread record." : "Completed-game margin; not ATS or puck-line coverage." : "Completed-game margin, in this sport's scoring units.")];
 }

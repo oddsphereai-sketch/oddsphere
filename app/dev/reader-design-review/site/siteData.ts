@@ -12,6 +12,7 @@ import { nbaSeasonStats } from "./nbaSeasonStats";
 import { collegeSeasonStats } from "./collegeSeasonStats";
 import { collegeEspnAvailability, collegeOfficialAvailability } from "./collegeAvailability";
 import { collegePassingStats, type CollegePassingContext } from "./collegePassingStats";
+import { loadOffseasonSiteData } from "./offseasonData";
 import type { StatsCapture } from "./statSupplements";
 import { REVIEW_SPORTS, type ReviewDataset, type ReviewSample, type ReviewSport } from "../contracts";
 
@@ -26,10 +27,11 @@ export type SiteReaderData = {
   nhlStatsByGame?: Record<string,NhlReaderStats>;
   seasonStatsByGame?: Record<string,NonNullable<ReviewSample["seasonTeamStats"]>>;
   cfbPassingByGame?: Record<string,CollegePassingContext>;
+  archive?:{label:string;sourceSha256:string;providerRequests:0;dates:string[];date:string};
   nflContext?: ReviewSample["nflContext"]; cfbContext?: ReviewSample["cfbContext"];
 };
 const captureDirectory = "ops-local/learning-lab/reader-design-review-20261220";
-export async function loadSiteReaderData(requested?: string, league?: string): Promise<SiteReaderData> {
+export async function loadSiteReaderData(requested?: string, league?: string, archive=false,archiveDate?:string): Promise<SiteReaderData> {
   if (process.env.NODE_ENV !== "development") throw new Error("Local reader captures are development-only");
   const reviewSport: ReviewSport = requested === "soccer" && league === "ucl" ? "ucl" : REVIEW_SPORTS.includes(requested as ReviewSport) ? requested as ReviewSport : "nfl";
   const load = async (name: string) => JSON.parse(await readFile(join(process.cwd(), captureDirectory, name), "utf8"));
@@ -46,6 +48,7 @@ export async function loadSiteReaderData(requested?: string, league?: string): P
     sportActivity: Object.fromEntries(dataset.sports.filter(row => row.sport !== "ucl").map(row => [row.sport, { gameCount: row.gameCount, checkedAt: row.sourceGeneratedAt }])),
     activeSports: dataset.sports.filter(row => row.gameCount > 0).map(row => row.sport === "ucl" ? "soccer" : row.sport).filter((sport, i, all) => all.indexOf(sport) === i),
   };
+  if(archive&&(reviewSport==="mlb"||reviewSport==="wnba"))return loadOffseasonSiteData(reviewSport,data,dataset,archiveDate);
   data.chartsByGame = await loadSiteChartSources(snapshot, reviewSport);
   data.originalHistory = raw.payload.fixture?.history;
   data.originalAvailability = raw.payload.fixture?.availability;

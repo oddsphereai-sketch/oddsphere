@@ -4,11 +4,11 @@ import { publicMarketDisplayedPrice, publicMarketDisplayedSportsbook } from "@/a
 import { SPORT_CONTRACTS, type ReviewSport } from "../contracts";
 import styles from "../review.module.css";
 
-export default function CompactCardBody({ game, marketKey, market, sport, score }: Parameters<DevelopmentCardBody>[0]) {
+export default function CompactCardBody({ game, marketKey, market, sport, score,scoreDecimals=1,finalScore }: Parameters<DevelopmentCardBody>[0]&{scoreDecimals?:number;finalScore?:{away:number;home:number}}) {
   const price = publicMarketDisplayedPrice(market), book = publicMarketDisplayedSportsbook(market);
   const bookLabel = book ? ({fanduel:"FanDuel",draftkings:"DraftKings",betmgm:"BetMGM",betrivers:"BetRivers"}[book] ?? book.replace(/\b\w/g,c=>c.toUpperCase())) : "";
-  const number = (value: number | undefined) => value !== undefined && Number.isFinite(value) ? value.toFixed(1) : "—";
-  const final = game.result?.finalScore;
+  const number = (value: number | undefined) => value !== undefined && Number.isFinite(value) ? value.toFixed(scoreDecimals) : "—";
+  const final = finalScore??game.result?.finalScore;
   const status = game.lockState === "locked" ? "Locked" : game.lockState === "locking" ? "Locking" : game.lockState === "missed" ? "Missed lock" : null;
   const team = (side: "away" | "home") => <div className={styles.scoreboardTeam} title={memberTeamName(game,side,sport)}>
     <TeamLogo src={memberTeamLogo(game,side)} label={side==="away"?game.awayTeam:game.homeTeam} sport={sport} primaryColor={memberTeamColor(game,side,sport)}/>
