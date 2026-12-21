@@ -127,6 +127,29 @@
 .modelPanel details { margin-top:12px; }
 .modelPanel summary { color:#d9bafa; font-size:12px; padding:8px 0; }
 .modelPanel pre { color:#ded2ed; background:#100c17; border:1px solid #493255; border-radius:8px; padding:14px; font-size:12px; line-height:1.65; }
+.statsScope { margin:0 0 18px; color:#c9bdd7; font-size:12px; line-height:1.7; }
+.archiveStats { margin:18px 0; display:grid; gap:12px; }
+.archiveStats > div { padding:14px; border:1px solid #4e3c60; border-radius:10px; background:#17111f; }
+.archiveStats h4 { color:#ddd0ec; font-size:12px; margin-bottom:10px; }
+.archiveStats > div > div { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.archiveStats span { color:#ac9bbe; font-size:11px; }
+.archiveStats strong { display:block; color:#f3eafa; font-size:15px; margin-top:5px; overflow-wrap:anywhere; }
+.originalRecord summary { min-height:44px; display:flex; align-items:center; color:#ccb5ed; font-size:12px; }
+.originalRecord pre { overflow:auto; max-height:500px; font-size:12px; color:#e5d8f0; padding:14px; background:#100c17; border:1px solid #493255; }
+@media(max-width:700px) {
+  .modelPanel table:has(td[data-label]) { min-width:0; display:block; }
+  .modelPanel table:has(td[data-label]) thead { display:none; }
+  .modelPanel table:has(td[data-label]) tbody { display:grid; gap:12px; }
+  .modelPanel table:has(td[data-label]) tr { display:grid; grid-template-columns:1fr 1fr; border:1px solid #4e3c60; border-radius:9px; overflow:hidden; }
+  .modelPanel table td[data-label] { min-width:0; border:0; padding:10px 12px; overflow-wrap:anywhere; }
+  .modelPanel table td[data-label]::before { content:attr(data-label); display:block; margin-bottom:3px; color:#bba4d2; font-size:10px; }
+  .modelPanel table td[data-label="Input"],.modelPanel table td[data-label="Source"] { grid-column:1/-1; }
+  .modelPanel table td[data-label="Input"] { background:#251b30; font-weight:600; }
+  .modelPanel table td[data-label="Source"] { font-size:11px; color:#c3b2d4; }
+  .reader > .body .marketStrip { padding:12px 0; }
+  .reader > .body > .segment { flex-wrap:wrap; }
+  .reader > .body > .segment button { min-height:44px; }
+}
 @media(max-width:700px) {
   .selectedRead { grid-template-columns:1fr; padding:13px 14px; gap:10px; }
   .readHeading { gap:8px; }

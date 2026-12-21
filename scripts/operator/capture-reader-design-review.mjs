@@ -72,7 +72,7 @@ async function history(game, sport, asOf) {
   if (teams.length !== 2 || new Set(teams.map(t => t.abbreviation)).size !== 2) return {};
   const ids = teams.map(t => t.id), byId = new Map(teams.map(t => [t.id, t.abbreviation]));
   const cutoff = new Date(Math.min(Date.parse(asOf), Date.parse(game.gameStartAt ?? asOf), Date.parse(game.lockedAt ?? asOf))).toISOString();
-  const { data: rows, error: gameError } = await db.from("games").select("game_date,home_team_id,away_team_id,home_score,away_score,total_runs,first_inning_runs").eq("sport", storedSport).lt("game_date", cutoff).not("home_score", "is", null).not("away_score", "is", null).or(`home_team_id.in.(${ids.join(",")}),away_team_id.in.(${ids.join(",")})`).order("game_date", { ascending: false }).limit(250);
+  const { data: rows, error: gameError } = await db.from("games").select("game_date,home_team_id,away_team_id,home_score,away_score,total_runs,first_inning_runs").eq("sport", storedSport).eq("status", "final").lt("game_date", cutoff).not("home_score", "is", null).not("away_score", "is", null).or(`home_team_id.in.(${ids.join(",")}),away_team_id.in.(${ids.join(",")})`).order("game_date", { ascending: false }).limit(250);
   if (gameError) throw Error(gameError.message);
   const opponentIds = [...new Set(rows.flatMap(r => [r.home_team_id, r.away_team_id]))].filter(id => !byId.has(id));
   if (opponentIds.length) {
@@ -89,6 +89,23 @@ async function history(game, sport, asOf) {
     result[own].push({ date: row.game_date, opponent: byId.get(row[other + "_team_id"]) ?? `Team ${row[other + "_team_id"]}`, runsFor: pf, runsAgainst: pa, totalRuns: row.total_runs ?? pf + pa, firstInningRuns: row.first_inning_runs, won: pf > pa, drawn: pf === pa });
   }
   return result;
+}
+if(process.argv.includes("--histories-only")){
+  if(!db)throw Error("Historical status verification requires a SELECT connection");
+  const review=await load("review.json");
+  for(const source of review.sports){
+    const original=await load(`${source.sport}-stored.json`);
+    const originalHistory=original.payload.fixture?.history;
+    for(const sample of source.samples){
+      if(["nfl","cbb"].includes(source.sport)||sample.originalRecords)continue;
+      if(originalHistory&&Object.keys(originalHistory).length){sample.history=originalHistory;continue;}
+      sample.history=await history(sample.game,source.sport,sample.asOf);
+      if(sample.game.lockState==="locked")sample.historyNotice="Separate historical lookup from completed stored final scores; these recent-form summaries were not frozen in the original locked DTO and do not replace any stored lock field.";
+    }
+  }
+  await save("review.json",review);
+  console.log("Reverified generic histories against exact team IDs, pre-cutoff dates and final status. Source game payloads preserved.");
+  process.exit(0);
 }
 let nflState;
 if (db) {

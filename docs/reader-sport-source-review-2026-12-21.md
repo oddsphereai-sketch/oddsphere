@@ -1,6 +1,10 @@
 # Reader source and responsive review — December 21
 
 Status: **private reader refinement; no live cutover or model changes**.
+The subsequent [sport/category readiness review](reader-category-readiness-2026-12-21.md)
+records the newer populated WNBA capture, eligible CFB advanced stats, NHL
+availability, and quarantined MLB assembler mismatch. Findings below describe
+the earlier source-review pass and should not override that follow-up.
 The website navigation, slate/game cards and market-selection cards retain their
 design. This pass compacts the selected read, makes Model text readable and
 reviews the native sources needed by each sport. The existing Stats layout stays.

@@ -3,6 +3,8 @@ import type { DailyEdgeGameDto, KeyStatRow, MarketEdgeDto, OddsTrailStopDto } fr
 import type { MarketKey } from "../experience-preview/readerState";
 import type { DailyEdgeGameAvailability } from "@/lib/services/dailyEdge/gameAvailability";
 import type { NflPlayerPropsCurrentSeasonGame, NflPlayerPropsCurrentSeasonStat, NflPlayerPropsCurrentSeasonTeamStat } from "@/lib/services/football/nflPlayerPropsCurrentSeasonState";
+import { isMatchupStat, statCategory } from "./statCategories";
+import type { CfbCurrentAdvancedState } from "@/lib/services/football/cfbCurrentAdvancedState";
 
 export const REVIEW_SPORTS = ["nfl", "cfb", "nba", "cbb", "wnba", "nhl", "mlb", "soccer", "ucl"] as const satisfies readonly Sport[];
 export type ReviewSport = typeof REVIEW_SPORTS[number];
@@ -36,12 +38,24 @@ export type NflStatsContext = {
 export type ReviewHistoryPoint = { date: string | null; opponent: string; runsFor: number; runsAgainst: number; totalRuns: number; firstInningRuns: number | null; won: boolean; drawn?: boolean };
 export type ReviewSample = {
   id: string; label: string; game: DailyEdgeGameDto; asOf: string; sourceKey: string; sourceGeneratedAt: string;
-  payloadSha256: string; history: Record<string, ReviewHistoryPoint[]>; availability: (Omit<DailyEdgeGameAvailability, "source"> & { source: string }) | null;
+  payloadSha256: string; history: Record<string, ReviewHistoryPoint[]>; availability: (Omit<DailyEdgeGameAvailability, "source"> & { source: string; publishedGoalies?:Array<{team:string;name:string;status:"expected"|"confirmed"}> }) | null;
+  availabilityRetrievedAt?:string;
   charts?: Partial<Record<MarketKey, CapturedChart>>; nflContext?: NflStatsContext;
+  historyNotice?: string;
+  cfbContext?: CfbCurrentAdvancedState;
+  originalRecords?: Array<{market:string;locked_at:string;snapshot_json:Record<string,unknown>}>;
 };
 export type ReviewDataset = {
   baseSha: string; capturedAt: string; sports: Array<{ sport: ReviewSport; sourceKey: string; sourceGeneratedAt: string; gameCount: number; samples: ReviewSample[]; gaps: string[] }>;
+  archiveQuarantine?: Array<{sport:ReviewSport;reason:string;records:Array<{game_id:number;market:string;locked_at:string;snapshot_json:Record<string,unknown>}>}>;
 };
+
+export function originalEvaluatedBook(sample: ReviewSample, market: ReviewMarketKey): string | null {
+  const native = market === "first_inning" && sample.game.sport === "wnba" ? "spread" : market;
+  const record = sample.originalRecords?.find(row=>row.market===native && row.locked_at===sample.game.lockedAt);
+  const tuple = record?.snapshot_json.decision_tuple as Record<string,unknown> | undefined;
+  return typeof tuple?.evaluated_sportsbook === "string" ? tuple.evaluated_sportsbook : null;
+}
 
 export function lineKind(sport: ReviewSport, market: MarketKey): "spread" | "total" | null {
   if (market === "total") return "total";
@@ -126,14 +140,14 @@ export function readerMatchupStats(game: DailyEdgeGameDto, sport: ReviewSport, s
     for (const stat of market?.keyStats ?? []) {
       // CBB's source-captured recent-D1 metrics retain their original labels.
       // NHL/soccer computed probability/projection rows belong in Model.
-      if (sport !== "cbb" && stat.source !== "feature_snapshot") continue;
-      if (sport === "nba" && !/Adjusted (net rating|offensive efficiency|defensive efficiency)/i.test(stat.label)) continue;
-      if (/Outcome-model input|Frozen sample|Model projected|Projected goal diff/i.test(stat.label)) continue;
+      if (sport === "mlb" && (key === "first_inning") !== (selected === "first_inning")) continue;
+      if (!isMatchupStat(sport, selected, stat)) continue;
       const identity = JSON.stringify([stat.label, stat.awayValue, stat.homeValue, stat.source]);
       if (seen.has(identity)) continue;
       seen.add(identity);
       result.push({ stat, fromMarket: key });
     }
   }
-  return result;
+  const category = statCategory(sport, selected);
+  return result.sort((a, b) => Number(category.priority.test(b.stat.label)) - Number(category.priority.test(a.stat.label)));
 }
