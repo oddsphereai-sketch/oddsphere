@@ -1,5 +1,5 @@
 import type { Sport } from "@/lib/types/domain/Sport";
-import type { DailyEdgeGameDto, MarketEdgeDto, OddsTrailStopDto } from "@/app/lab/lib/labTypes";
+import type { DailyEdgeGameDto, KeyStatRow, MarketEdgeDto, OddsTrailStopDto } from "@/app/lab/lib/labTypes";
 import type { MarketKey } from "../experience-preview/readerState";
 import type { DailyEdgeGameAvailability } from "@/lib/services/dailyEdge/gameAvailability";
 import type { NflPlayerPropsCurrentSeasonGame, NflPlayerPropsCurrentSeasonStat, NflPlayerPropsCurrentSeasonTeamStat } from "@/lib/services/football/nflPlayerPropsCurrentSeasonState";
@@ -108,4 +108,32 @@ export function ratio<T>(rows: readonly T[], numerator: (row: T) => unknown, den
 export function nativeLineLabel(market: MarketEdgeDto, sport: ReviewSport, key: MarketKey) {
   if (lineKind(sport, key) === "total") return "Game total";
   return (market.pick ?? "Reference side").replace(/\s+[+-]?\d+(?:\.\d+)?$/, "");
+}
+
+export type ReaderMatchupStat = { stat: KeyStatRow; fromMarket: ReviewMarketKey };
+
+/** Matchup context is not a selected-market projection. Preserve exact rows
+ * and native windows, including NBA ratings exposed only on the spread DTO.
+ * This reads display evidence and never becomes a model input or new grade. */
+export function readerMatchupStats(game: DailyEdgeGameDto, sport: ReviewSport, selected: ReviewMarketKey): ReaderMatchupStat[] {
+  if (sport === "nfl" || sport === "cfb") return [];
+  const keys: ReviewMarketKey[] = [selected, ...(["moneyline", "total", "first_inning"] as const).filter(key => key !== selected)];
+  if (game.soccerDoubleChanceMarket && !keys.includes("double_chance")) keys.push("double_chance");
+  const result: ReaderMatchupStat[] = [];
+  const seen = new Set<string>();
+  for (const key of keys) {
+    const market = key === "double_chance" ? game.soccerDoubleChanceMarket : game.markets[key];
+    for (const stat of market?.keyStats ?? []) {
+      // CBB's source-captured recent-D1 metrics retain their original labels.
+      // NHL/soccer computed probability/projection rows belong in Model.
+      if (sport !== "cbb" && stat.source !== "feature_snapshot") continue;
+      if (sport === "nba" && !/Adjusted (net rating|offensive efficiency|defensive efficiency)/i.test(stat.label)) continue;
+      if (/Outcome-model input|Frozen sample|Model projected|Projected goal diff/i.test(stat.label)) continue;
+      const identity = JSON.stringify([stat.label, stat.awayValue, stat.homeValue, stat.source]);
+      if (seen.has(identity)) continue;
+      seen.add(identity);
+      result.push({ stat, fromMarket: key });
+    }
+  }
+  return result;
 }

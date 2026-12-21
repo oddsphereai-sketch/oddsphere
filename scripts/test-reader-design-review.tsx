@@ -4,7 +4,7 @@ import Module from "node:module";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { OddsTrailStopDto } from "../app/lab/lib/labTypes";
-import { average, landmarks, lineKind, pairedObservations, priceMovement, quoteStops, ratio, resolveReviewMarket, REVIEW_SPORTS, SPORT_CONTRACTS, storedHistory, type ReviewDataset } from "../app/dev/reader-design-review/contracts";
+import { average, landmarks, lineKind, pairedObservations, priceMovement, quoteStops, ratio, readerMatchupStats, resolveReviewMarket, REVIEW_SPORTS, SPORT_CONTRACTS, storedHistory, type ReviewDataset } from "../app/dev/reader-design-review/contracts";
 
 // CSS is owned by Next in the actual browser; SSR tests need class names only.
 const extensions = (Module as unknown as { _extensions: Record<string, (m: { exports: unknown }) => void> })._extensions;
@@ -66,6 +66,17 @@ async function main() {
     }
     const stats = renderToStaticMarkup(<StatsPanel sample={sample} sport={source.sport} marketKey="first_inning"/>);
     assert(stats.includes("Injuries &amp; availability"));
+    if (source.sport === "nba" && sample.game.markets.first_inning.keyStats.length) {
+      const shared = readerMatchupStats(sample.game, "nba", "moneyline");
+      assert(shared.some(row => row.stat.label === "Adjusted net rating"), "NBA matchup ratings remain reachable from Moneyline");
+      assert(shared.every(row => Object.values(sample.game.markets).some(market => market.keyStats.includes(row.stat))), "Shared stats reference exact native rows, never recalculated values");
+    }
+    if (source.sport === "nhl" || source.sport === "soccer" || source.sport === "ucl") {
+      assert(readerMatchupStats(sample.game, source.sport, "moneyline").every(row => row.stat.source === "feature_snapshot"), "Computed forecast probabilities cannot masquerade as recent matchup stats");
+    }
+    if (source.sport === "nfl" || source.sport === "cfb") {
+      assert.equal(readerMatchupStats(sample.game, source.sport, "moneyline").length, 0, "Frozen football priors never fill missing current box-score stats");
+    }
     if (source.sport === "cbb") {
       const collision = { ...sample, history: { [sample.game.awayTeam]: [{ date: "2026-01-01", opponent: "Wrong school", runsFor: 999, runsAgainst: 0, totalRuns: 999, firstInningRuns: null, won: true }] } };
       assert(!storedHistory(collision, "away").some(r => r.runsFor === 999), "CBB exact school-ID history beats abbreviation collisions");
