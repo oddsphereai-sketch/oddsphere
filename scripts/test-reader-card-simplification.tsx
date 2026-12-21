@@ -19,6 +19,7 @@ async function main(){
   assert(native===row.html,`${row.sport}: default member markup remains identical`);
   const compact=renderToStaticMarkup(<EdgeBoard {...props} developmentCardBody={CompactCardBody}/>);
   assert(compact.includes("Projected score"));
+  if(row.game.lockState === "locked") assert.equal((compact.match(/data-leading="true"/g)??[]).length,row.game.projected.away===row.game.projected.home?0:1,"Only the higher stored projected score gets the green accent; ties stay neutral");
   assert.equal((compact.match(/data-market=/g)??[]).length,3,"All three market actions remain available");
   assert(!compact.includes("discrete football model"),"Explanatory prose belongs in the opened reader");
   if(row.game.lockState==="locked"){

@@ -7,6 +7,7 @@ import type { NflPlayerPropsCurrentSeasonState } from "@/lib/services/football/n
 import type { Sport } from "@/lib/types/domain/Sport";
 import type { PreviewHistoryByTeam, SoccerCompetitionPreview } from "../../experience-preview/ActualDailyEdgePreview";
 import { loadSiteChartSources, type SiteChartIndex } from "./siteChartSources";
+import type { StatsCapture } from "./statSupplements";
 import { REVIEW_SPORTS, type ReviewDataset, type ReviewSample, type ReviewSport } from "../contracts";
 
 export type SiteReaderData = {
@@ -14,6 +15,9 @@ export type SiteReaderData = {
   sport: Sport; reviewSport: ReviewSport; sourceKey: string; sourceGeneratedAt: string; payloadSha256: string;
   sportActivity: DailyEdgeSportActivityMap; activeSports: Sport[]; destinations: Partial<Record<Sport, string>>; soccerCompetition?: SoccerCompetitionPreview;
   chartsByGame?: SiteChartIndex;
+  statsByGame?: StatsCapture["byGame"]; originalHistory?: PreviewHistoryByTeam;
+  originalAvailability?: Record<string, NonNullable<ReviewSample["availability"]>>;
+  availabilityByGame?: Record<string, {report:NonNullable<ReviewSample["availability"]>;retrievedAt:string}>;
   nflContext?: ReviewSample["nflContext"]; cfbContext?: ReviewSample["cfbContext"];
 };
 const captureDirectory = "ops-local/learning-lab/reader-design-review-20261220";
@@ -35,6 +39,29 @@ export async function loadSiteReaderData(requested?: string, league?: string): P
     activeSports: dataset.sports.filter(row => row.gameCount > 0).map(row => row.sport === "ucl" ? "soccer" : row.sport).filter((sport, i, all) => all.indexOf(sport) === i),
   };
   data.chartsByGame = await loadSiteChartSources(snapshot, reviewSport);
+  data.originalHistory = raw.payload.fixture?.history;
+  data.originalAvailability = raw.payload.fixture?.availability;
+  if (["nba", "nhl", "soccer", "ucl", "cfb"].includes(reviewSport)) {
+    const stats = await load(`site-${reviewSport}-stats.json`) as StatsCapture;
+    data.statsByGame = Object.fromEntries(snapshot.games.flatMap(game => {
+      const item = stats.byGame[game.id];
+      return item?.originalGameSha256 === createHash("sha256").update(JSON.stringify(game)).digest("hex") ? [[game.id, item]] : [];
+    }));
+  }
+  if (reviewSport === "nhl") {
+    data.availabilityByGame = {};
+    for (const date of new Set(snapshot.games.map(game => new Date(game.gameStartAt!).toLocaleDateString("en-CA", {timeZone:"America/New_York"})))) {
+      let capture: {retrievedAt:string;reports:Array<NonNullable<ReviewSample["availability"]>>};
+      try { capture = await load(`nhl-availability-${date}.json`); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") continue; throw error; }
+      for (const game of snapshot.games) {
+        const sameDate = new Date(game.gameStartAt!).toLocaleDateString("en-CA", {timeZone:"America/New_York"}) === date;
+        if (!sameDate || game.lockState === "locked" || Date.parse(capture.retrievedAt) >= Date.parse(game.gameStartAt!)) continue;
+        const reports = capture.reports.filter(report => report.awayTeam === game.awayTeam && report.homeTeam === game.homeTeam);
+        if (reports.length === 1) data.availabilityByGame[game.id] = {report:reports[0],retrievedAt:capture.retrievedAt};
+      }
+    }
+  }
   if (reviewSport === "nfl") {
     const state = await load("nfl-current-season.json") as NflPlayerPropsCurrentSeasonState;
     data.nflContext = { release: state.release, updatedAt: state.updatedAt, completeThroughWeek: state.completeThroughWeek, games: state.games, teamStats: state.teamStats, quarterbacks: state.stats.filter(row => row.passing_attempts > 0) };
