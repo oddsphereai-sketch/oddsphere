@@ -1,10 +1,11 @@
 "use client";
-import { TeamLogo, VerdictBadge, DailyEdgeGameStartTime, memberTeamLogo, memberTeamColor, memberTeamName, type DevelopmentCardBody } from "../../experience-preview/ActualDailyEdgePreview";
+import { TeamLogo, VerdictBadge, memberTeamLogo, memberTeamColor, memberTeamName, type DevelopmentCardBody } from "../../experience-preview/ActualDailyEdgePreview";
 import { publicMarketDisplayedPrice, publicMarketDisplayedSportsbook } from "@/app/lab/lib/publicMarketDisplayTrail";
+import { LocalTime } from "@/app/lab/components/UserTimeZone";
 import { SPORT_CONTRACTS, type ReviewSport } from "../contracts";
 import styles from "../review.module.css";
 
-export default function CompactCardBody({ game, marketKey, market, sport, score,scoreDecimals=1,finalScore }: Parameters<DevelopmentCardBody>[0]&{scoreDecimals?:number;finalScore?:{away:number;home:number}}) {
+export default function CompactCardBody({ game, marketKey, market, sport, score,scoreDecimals=1,finalScore,dateLabel }: Parameters<DevelopmentCardBody>[0]&{dateLabel?:string;scoreDecimals?:number;finalScore?:{away:number;home:number}}) {
   const price = publicMarketDisplayedPrice(market), book = publicMarketDisplayedSportsbook(market);
   const bookLabel = book ? ({fanduel:"FanDuel",draftkings:"DraftKings",betmgm:"BetMGM",betrivers:"BetRivers"}[book] ?? book.replace(/\b\w/g,c=>c.toUpperCase())) : "";
   const number = (value: number | undefined) => value !== undefined && Number.isFinite(value) ? value.toFixed(scoreDecimals) : "—";
@@ -15,7 +16,7 @@ export default function CompactCardBody({ game, marketKey, market, sport, score,
     <strong>{side==="away"?game.awayTeam:game.homeTeam}</strong>
   </div>;
   return <div className={styles.compactCardBody} data-compact-card-body>
-    <header className={styles.matchupCardMeta}><div><DailyEdgeGameStartTime game={game}/>{status ? <span className={styles.cardLockState} data-state={game.lockState}><i aria-hidden="true"/>{status}</span> : null}</div><VerdictBadge market={market}/></header>
+    <header className={styles.matchupCardMeta}><div><LocalTime value={game.gameStartAt} style="date-time" fallback={dateLabel?`${dateLabel} · ${game.gameTime}`:game.gameTime}/>{status ? <span className={styles.cardLockState} data-state={game.lockState}><i aria-hidden="true"/>{status}</span> : null}</div><VerdictBadge market={market}/></header>
     <div className={styles.matchupScoreboard} aria-label={`Projected score: ${game.awayTeam} ${number(score?.away)}, ${game.homeTeam} ${number(score?.home)}`}>
       {team("away")}
       <div className={styles.scoreboardCenter}><span className={styles.scoreboardLabel}>Projected score</span><div className={styles.scoreboardNumbers}><span data-leading={score && score.away > score.home ? true : undefined}>{number(score?.away)}</span><i aria-hidden="true">–</i><span data-leading={score && score.home > score.away ? true : undefined}>{number(score?.home)}</span></div>{final ? <small className={styles.secondaryFinal}>Final · {final.away}–{final.home}</small> : null}</div>

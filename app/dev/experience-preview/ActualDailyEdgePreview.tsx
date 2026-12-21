@@ -217,12 +217,16 @@ export default function ActualDailyEdgePreview({
   developmentCardBody,
   developmentSportActivity,
   developmentDetailEndpoint,
+  developmentReaderHeader,
+  developmentAutoOpen = false,
 }: {
   /** Local reader review only. Ignored in every production build. */
   developmentReaderBody?: DevelopmentReaderBody;
   developmentCardBody?: DevelopmentCardBody;
   developmentSportActivity?: DailyEdgeSportActivityMap;
   developmentDetailEndpoint?: string;
+  developmentReaderHeader?: DevelopmentReaderBody;
+  developmentAutoOpen?: boolean;
   snapshot: DailyEdgeResponse;
   history: PreviewHistoryByTeam;
   pitcherFirstInningHistory: PreviewPitcherFirstInningByGame;
@@ -243,6 +247,8 @@ export default function ActualDailyEdgePreview({
 }) {
   const cardBody = process.env.NODE_ENV === "development" ? developmentCardBody : undefined;
   const readerBody = process.env.NODE_ENV === "development" ? developmentReaderBody : undefined;
+  const readerHeader = process.env.NODE_ENV === "development" ? developmentReaderHeader : undefined;
+  const autoOpen = process.env.NODE_ENV === "development" && developmentAutoOpen;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -296,11 +302,11 @@ export default function ActualDailyEdgePreview({
   const initialMarket = initialReaderRequested || !initialGame ? initialSelection.market : primaryMarket(initialGame);
   const [gameId, setGameId] = useState(initialSelection.gameId);
   const [marketKey, setMarketKey] = useState<MarketKey>(initialMarket);
-  const [readerOpen, setReaderOpen] = useState(initialReaderRequested);
+  const [readerOpen, setReaderOpen] = useState(initialReaderRequested || autoOpen);
   const [deepOpen, setDeepOpen] = useState(false);
   const [deepView, setDeepView] = useState<DeepView>("case");
   const [sample, setSample] = useState<5 | 10>(10);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(initialReaderRequested);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(initialReaderRequested || autoOpen && !embeddedSample);
   const [availability, setAvailability] = useState<PreviewAvailabilityByGame>(initialAvailability);
   const [footballGameDetails, setFootballGameDetails] = useState<Record<string, { game: DailyEdgeGameDto; asOf: string }>>({});
   const footballDetailRequests = useRef(new Map<string, Promise<DailyEdgeGameDto | null>>());
@@ -568,7 +574,7 @@ export default function ActualDailyEdgePreview({
     setDeepOpen(false);
     setDeepView("case");
     if (!embeddedSample) replaceReaderUrl(sport, next.id, nextMarket);
-    if (isMobileViewport()) setMobileSheetOpen(true);
+    if (isMobileViewport() && !(embeddedSample && readerBody)) setMobileSheetOpen(true);
     else scrollReaderIntoView();
     if (!needsDetail) return;
     const detailed = await loadFootballGameDetail(next.id);
@@ -623,8 +629,8 @@ export default function ActualDailyEdgePreview({
     const first = nextGames[0]!;
     setGameId(first.id);
     setMarketKey(primaryMarket(first));
-    setReaderOpen(false);
-    setMobileSheetOpen(false);
+    setReaderOpen(autoOpen);
+    setMobileSheetOpen(autoOpen && !embeddedSample);
     setDeepOpen(false);
   }
 
@@ -635,8 +641,8 @@ export default function ActualDailyEdgePreview({
     setSelectedCbbScheduleId(null);
     setGameId(nextGames[0]?.id ?? "");
     setMarketKey(nextGames[0] ? primaryMarket(nextGames[0]) : "moneyline");
-    setReaderOpen(false);
-    setMobileSheetOpen(false);
+    setReaderOpen(autoOpen);
+    setMobileSheetOpen(autoOpen && !embeddedSample);
     setDeepOpen(false);
     if (!embeddedSample) {
       const params = new URLSearchParams(window.location.search);
@@ -664,20 +670,20 @@ export default function ActualDailyEdgePreview({
 
       {displaySnapshot.uclBoardContinuity ? <p role="status" className="rounded-lg border border-amber-300/15 bg-amber-400/[0.04] px-4 py-3 text-xs text-amber-100/80">Last published {formatTimestamp(displaySnapshot.uclBoardContinuity.capturedAt)} · Forecast and market refresh delayed. Prices and play grades below retain their saved observation times.</p> : null}
 
-      <div ref={readerRef} className={selectedCbbSchedule ? "scroll-mt-4" : "hidden scroll-mt-4 sm:block"}>
+      <div ref={readerRef} className={selectedCbbSchedule || embeddedSample && !!readerBody ? "scroll-mt-4" : "hidden scroll-mt-4 sm:block"}>
         {selectedCbbSchedule ? <CbbScheduledReader game={selectedCbbSchedule} /> : readerOpen ? <div>
-          <ReaderSurface developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onCollapse={collapseReader} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
+          <ReaderSurface developmentReaderHeader={readerHeader} developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onCollapse={collapseReader} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
         </div> : <CollapsedReader game={game} market={market} marketKey={marketKey} sport={sport} onOpen={() => selectGame(game, marketKey)} onOpenMarket={(nextMarket) => selectGame(game, nextMarket)} index={scopedGameIndex} total={scopedGames.length} />}
       </div>
 
-      <EdgeBoard developmentCardBody={cardBody} key={sport === "cbb" ? cbbBoardDate : "current"} games={scopedGames} sport={sport} activeId={selectedCbbScheduleId === null ? game.id : ""} activeMarket={marketKey} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} groupByDay={Boolean(renderedWeeklySlate) || sport === "cbb"} cfbScopeControl={cfbScopeControl} marketingSample={embeddedSample} cbbScheduledGames={cbbDailySchedule?.games} activeCbbScheduledId={selectedCbbScheduleId} selectCbbScheduledGame={selectCbbScheduledGame} />
+      <EdgeBoard developmentCardBody={cardBody} key={sport === "cbb" ? cbbBoardDate : "current"} games={scopedGames} sport={sport} activeId={selectedCbbScheduleId === null ? game.id : ""} activeMarket={marketKey} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} groupByDay={Boolean(renderedWeeklySlate) || sport === "cbb" || !!readerBody && !embeddedSample} cfbScopeControl={cfbScopeControl} marketingSample={embeddedSample} cbbScheduledGames={cbbDailySchedule?.games} activeCbbScheduledId={selectedCbbScheduleId} selectCbbScheduledGame={selectCbbScheduledGame} />
 
       {sport === "nba" && displaySnapshot.nbaRollingSchedule?.games.length ? (
         <BasketballRollingSchedule schedule={displaySnapshot.nbaRollingSchedule} sport="nba" />
       ) : null}
 
       {mobileSheetOpen ? (
-        <MobileReaderSheet developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onClose={collapseReader} onSportChange={switchSport} onSportPrefetch={prefetchSport} activePreviewSports={activePreviewSports} sportActivity={sportActivity} soccerCompetition={soccerCompetition} onPrev={scopedGameIndex > 0 ? () => selectAdjacentGame(-1) : null} onNext={scopedGameIndex < scopedGames.length - 1 ? () => selectAdjacentGame(1) : null} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
+        <MobileReaderSheet developmentReaderHeader={readerHeader} developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onClose={collapseReader} onSportChange={switchSport} onSportPrefetch={prefetchSport} activePreviewSports={activePreviewSports} sportActivity={sportActivity} soccerCompetition={soccerCompetition} onPrev={scopedGameIndex > 0 ? () => selectAdjacentGame(-1) : null} onNext={scopedGameIndex < scopedGames.length - 1 ? () => selectAdjacentGame(1) : null} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
       ) : null}
 
       {reviewMode ? <p className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-700">
@@ -727,6 +733,7 @@ function normalizeSoccerSide(pick: string | null): string | null {
 }
 
 type ReaderSurfaceProps = {
+  developmentReaderHeader?: DevelopmentReaderBody;
   developmentReaderBody?: DevelopmentReaderBody;
   game: DailyEdgeGameDto;
   market: MarketEdgeDto;
@@ -867,12 +874,13 @@ function ReaderDetailPending({ state, onRetry }: { state: "loading" | "failed"; 
   </div>;
 }
 
-function ReaderSurface({ game, market, marketKey, sport, history, pitcherFirstInningHistory, availability, sample, setSample, deepOpen, setDeepOpen, deepView, setDeepView, setMarket, onCollapse, index, total, illustrativeSample, detailState, onRetryDetail, developmentReaderBody }: ReaderSurfaceProps) {
+function ReaderSurface({ game, market, marketKey, sport, history, pitcherFirstInningHistory, availability, sample, setSample, deepOpen, setDeepOpen, deepView, setDeepView, setMarket, onCollapse, index, total, illustrativeSample, detailState, onRetryDetail, developmentReaderBody, developmentReaderHeader }: ReaderSurfaceProps) {
   return (
     <section className="overflow-hidden rounded-2xl border border-violet-400/30 bg-[#100e18] shadow-[0_0_0_1px_rgba(124,58,237,0.10),0_24px_90px_-48px_rgba(124,58,237,0.95)]">
       {isUclGame(game) ? <MatchupColorAccent game={game} sport={sport} /> : null}
       <ReaderHeader game={game} market={market} sport={sport} onCollapse={onCollapse} index={index} total={total} />
-      <MarketStrip game={game} sport={sport} active={marketKey} setActive={setMarket} />
+      {developmentReaderHeader?.({game,marketKey,sport,variant:"desktop"})}
+      <MarketStrip game={game} sport={sport} active={marketKey} setActive={setMarket} gradeLabels={!!developmentReaderBody} />
       {detailState ? <ReaderDetailPending state={detailState} onRetry={onRetryDetail} /> : developmentReaderBody ? developmentReaderBody({ game, marketKey, sport, variant: "desktop" }) : <>
       <ReaderEvidence game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability} sample={sample} illustrativeSample={illustrativeSample} />
       <DeepResearchToggle open={deepOpen} setOpen={setDeepOpen} market={market} marketKey={marketKey} game={game} illustrativeSample={illustrativeSample} />
@@ -987,7 +995,8 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
             <button type="button" onClick={onNext ?? undefined} disabled={onNext === null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">Next →</button>
           </div>
         </div>
-        <div className="shrink-0"><MarketStrip game={reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
+        {reader.developmentReaderHeader?.({game:reader.game,marketKey:reader.marketKey,sport:reader.sport,variant:"mobile"})}
+        <div className="shrink-0"><MarketStrip gradeLabels={!!reader.developmentReaderBody} game={reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" data-reader-scroll-body>
           {reader.detailState ? <ReaderDetailPending state={reader.detailState} onRetry={reader.onRetryDetail} /> : reader.developmentReaderBody ? reader.developmentReaderBody({ game: reader.game, marketKey: reader.marketKey, sport: reader.sport, variant: "mobile" }) : <>
           <ReaderEvidence game={reader.game} market={reader.market} marketKey={reader.marketKey} sport={reader.sport} history={reader.history} pitcherFirstInningHistory={reader.pitcherFirstInningHistory} availability={reader.availability} sample={reader.sample} illustrativeSample={reader.illustrativeSample} />
@@ -1104,7 +1113,7 @@ function soccerCompetitionContextLabel(context: NonNullable<DailyEdgeGameDto["so
   return `${stage}${leg}${aggregate}${neutral}`;
 }
 
-function MarketStrip({ game, sport, active, setActive }: { game: DailyEdgeGameDto; sport: Sport; active: MarketKey; setActive: (key: MarketKey) => void }) {
+function MarketStrip({ game, sport, active, setActive, gradeLabels = false }: { gradeLabels?: boolean; game: DailyEdgeGameDto; sport: Sport; active: MarketKey; setActive: (key: MarketKey) => void }) {
   const keys: MarketKey[] = ["moneyline", "total", "first_inning"];
   return (
     <div role="tablist" aria-label="Prediction category" className="grid grid-cols-3 gap-1.5 border-b border-white/[0.07] bg-black/15 p-2 sm:gap-2 sm:p-4">
@@ -1123,7 +1132,7 @@ function MarketStrip({ game, sport, active, setActive }: { game: DailyEdgeGameDt
           <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} className={`min-w-0 rounded-lg border px-2 py-2.5 text-left transition sm:rounded-xl sm:px-4 sm:py-3 ${selected ? "border-violet-400/55 bg-gradient-to-br from-violet-500/25 to-violet-900/10 shadow-[0_0_22px_-12px_rgba(124,58,237,0.9)]" : "border-white/[0.07] bg-white/[0.025] hover:border-violet-400/25"}`}>
             <div className="flex min-w-0 items-center justify-between gap-1"><span className={`truncate text-[7px] font-black uppercase tracking-[0.08em] sm:text-[9px] sm:tracking-[0.15em] ${selected ? "text-violet-200" : "text-gray-600"}`}>{marketLabelFor(key, sport)}</span><span className="shrink-0 text-[8px] font-black text-gray-500 sm:text-[9px]">{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span></div>
             <div className="mt-1.5 flex min-w-0 items-center justify-between gap-1 sm:mt-2 sm:gap-2"><span className="truncate text-xs font-black text-white sm:text-base">{predictionLabel}</span><VerdictGlyph market={market} /></div>
-            <p className={`mt-1 hidden truncate text-[9px] sm:block ${selected ? "text-violet-200/65" : "text-gray-700"}`}>{predictionContext}</p>
+            <p className={`mt-1 truncate text-[9px] ${process.env.NODE_ENV === "development" && gradeLabels ? "block text-violet-200/80" : `hidden sm:block ${selected ? "text-violet-200/65" : "text-gray-700"}`}`}>{process.env.NODE_ENV === "development" && gradeLabels ? verdict.label : predictionContext}</p>
           </button>
         );
       })}

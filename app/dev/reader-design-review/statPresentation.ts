@@ -10,7 +10,7 @@ export const availableComparisons=(rows:readonly StatComparison[])=>rows.filter(
 /** Round display-only artifacts; Model retains the exact native strings. */
 export function matchupDisplayValue(label:string,value:string|null|undefined):string {
  if(/^Rest \(days\)$/.test(label)&&value?.trim()&&Number.isFinite(Number(value)))return Number(value).toFixed(1);
- return value??"";
+ return value?.replace(/^([+-]?\d+(?:\.\d+)?) (?:pts|scored|allowed) \/ 100$/, "$1")??"";
 }
 export const splitPercent=(value:number)=>`${Number(value.toFixed(1))}%`;
 export function hasReaderStats(sample:ReviewSample,sport:ReviewSport,key:ReviewMarketKey){

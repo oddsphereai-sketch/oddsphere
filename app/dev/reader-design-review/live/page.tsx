@@ -10,6 +10,8 @@ export const metadata = { title: "OddSphere · Live reader preview", robots: { i
 export default async function LiveReaderPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
   if (process.env.NODE_ENV !== "development") notFound();
   await connection();
-  const board = await withReadOnlyPreview(() => CandidateDailyEdgePage({searchParams, developmentReader: LiveReaderServer}));
+  const query=await searchParams;
+  const effectiveQuery=query.sport==="soccer"&&!query.league?{...query,league:"epl"}:query;
+  const board = await withReadOnlyPreview(() => CandidateDailyEdgePage({searchParams:Promise.resolve(effectiveQuery), developmentReader: LiveReaderServer}));
   return <div className={styles.shell}><ProductAppFrame>{board}</ProductAppFrame></div>;
 }

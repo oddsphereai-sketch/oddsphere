@@ -13,6 +13,7 @@ import { availableComparisons, hasStatValue, hasReaderStats, matchupDisplayValue
 import { recentCategoryRows, statCategory } from "./statCategories";
 import { cfbMetric, cfbStatsGames } from "./cfbStats";
 import { nflPlayerPropsSettlementTeamKey as nflTeamKey } from "@/lib/services/football/nflPlayerPropsSettlementIdentity";
+import { categoryProjection } from "./readerProjectionValues";
 import ComparisonHistory from "./ComparisonHistory";
 import OriginalLockReview from "./OriginalLockReview";
 import { outcomeTapes, type OutcomeTape } from "./marketTracking";
@@ -79,7 +80,7 @@ export default function ReaderDesignReview({ dataset }: { dataset: ReviewDataset
 }
 
 export function SelectedRead({ sample, marketKey, onOpenModel }: { sample: ReviewSample; marketKey: ReviewMarketKey; onOpenModel?: () => void }) {
-  const g = sample.game, m = getMarket(sample, marketKey);
+  const m = getMarket(sample, marketKey), projection = categoryProjection(sample, marketKey);
   const selection = dailyEdgeExactPriceSelectionLabel({ market: m, marketKey: nativeKey(marketKey) });
   return <section className={styles.selectedRead}>
     <div className={styles.readSummary}>
@@ -88,9 +89,9 @@ export function SelectedRead({ sample, marketKey, onOpenModel }: { sample: Revie
       <p className={styles.risk}>Watch-out: {m.recommendationDecision?.renderedRiskCopy || m.recommendationDecision?.riskNote || m.riskLine || m.guidedWatchOut || "Risk note not recorded."}</p>
     </div>
     <div className={styles.quote}>
-      <div className={styles.quoteMain}><div className={styles.priceValue}><span>Evaluated price</span><strong>{american(m.gradePriceAmerican ?? m.priceAmerican)}</strong></div><div className={styles.projection}><span>Stored projected score</span><b>{g.awayTeam} {numeric(g.projected.away)} <i>–</i> {numeric(g.projected.home)} {g.homeTeam}</b></div></div>
-      <p className={styles.quoteCaption}>{pct(m.modelProb)} exact-price model</p>
-      <p className={styles.quoteCaption}>Captured {american(m.currentPriceAmerican)} · {bookName(m.currentPriceSportsbook)}</p>
+      <div className={styles.categoryProjection}><span>{projection.label}</span><strong>{projection.value}</strong>{projection.label.startsWith("Score-implied")?<small>{projection.note}</small>:null}</div>
+      <p className={styles.quoteCaption}>Evaluated price <b>{american(m.gradePriceAmerican ?? m.priceAmerican)}</b> · {pct(m.modelProb)} model</p>
+      {finite(m.currentPriceAmerican)?<p className={styles.quoteCaption}>Captured {american(m.currentPriceAmerican)}{m.currentPriceSportsbook?` · ${bookName(m.currentPriceSportsbook)}`:""}</p>:null}
     </div>
   </section>;
 }
@@ -169,21 +170,19 @@ function CollegePassingStats({sample}:{sample:ReviewSample}) {
 function SeasonStats({sample}:{sample:ReviewSample}) {
  const season=sample.seasonTeamStats;if(!season)return null;
  const groups=season.additionalGroups?.filter(group=>availableComparisons(group.rows).length)??[];
- return <><StatGroup game={sample.game} title="Season team stats" note={`${season.source} · ${season.seasonLabel??`${season.season}–${String(season.season+1).slice(-2)}`} · retrieved ${timestamp(season.retrievedAt)}`} rows={season.rows}/>{groups.length?<details className={styles.moreStats}><summary>More season stats<span>{groups.length} {groups.length===1?"section":"sections"}</span></summary><div className={styles.availableStatsGrid}>{groups.map(group=><StatGroup key={group.title} game={sample.game} title={group.title} rows={group.rows}/>)}</div></details>:null}</>;
+ return <><StatGroup game={sample.game} title="Season team stats" note={`${season.source} · ${season.seasonLabel??`${season.season}–${String(season.season+1).slice(-2)}`} · retrieved ${timestamp(season.retrievedAt)}`} rows={season.rows}/>{groups.length?<details className={styles.moreStats}><summary>More season stats<span>{groups.length} {groups.length===1?"section":"sections"}</span></summary><div className={styles.seasonGroups}>{groups.map(group=><StatGroup key={group.title} game={sample.game} title={group.title} rows={group.rows}/>)}</div></details>:null}</>;
 }
 function RecentCategory({ sample, sport, marketKey, rows }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey; rows: ReturnType<typeof storedHistory>[] }) {
   if (!availableComparisons(recentCategoryRows(sample.game,sport,marketKey,rows)).length) return null;
   return <section className={styles.card} aria-label="Selected category recent context"><h4>{marketTitle(sport, marketKey)} · recent context</h4><ComparisonRows game={sample.game} rows={recentCategoryRows(sample.game, sport, marketKey, rows)}/><p className={styles.muted}>Actual completed-game sample · {rows[0].length} {sample.game.awayTeam}, {rows[1].length} {sample.game.homeTeam}. Descriptive history does not change the stored forecast or grade.</p></section>;
 }
-function ComparisonRows({ game, rows }: { game: DailyEdgeGameDto; rows: StatComparison[] }) {
+export function ComparisonRows({ game, rows }: { game: DailyEdgeGameDto; rows: StatComparison[] }) {
   const present=availableComparisons(rows);
   if (!present.length) return null;
-  const paired=present.some(row=>hasStatValue(row.away)&&hasStatValue(row.home));
-  return <div className={styles.comparisons}>{paired?<div className={styles.compareTeams}><Identity game={game} side="away" compact/><span>Matchup</span><Identity game={game} side="home" compact/></div>:null}{present.map((row,i)=>{
-    const away=hasStatValue(row.away),home=hasStatValue(row.home);
-    if(!away||!home)return <div className={styles.singleStatRow} key={i}><span>{row.label}<small>{away?game.awayTeam:game.homeTeam}{row.note?` · ${row.note}`:""}</small></span><strong>{away?row.away:row.home}</strong></div>;
-    return <div className={styles.compareRow} key={i}><strong>{row.away}</strong><span>{row.label}{row.note ? <small>{row.note}</small> : null}</span><strong>{row.home}</strong>{/^[+-]?\d+(?:\.\d+)?%?$/.test(row.away) && /^[+-]?\d+(?:\.\d+)?%?$/.test(row.home) ? <div className={styles.compareMeter} aria-hidden="true">{[row.away,row.home].map((value,side)=><span key={side}><i style={{width:`${Math.abs(parseFloat(value))/Math.max(Math.abs(parseFloat(row.away)),Math.abs(parseFloat(row.home)),1)*100}%`}}/></span>)}</div>:null}</div>;
-  })}</div>;
+  return <div className={styles.statComparison} role="table" aria-label="Team statistics comparison">
+    <div className={styles.statTableHeader} role="row"><span role="columnheader">Metric</span><span role="columnheader"><Identity game={game} side="away" compact/></span><span role="columnheader"><Identity game={game} side="home" compact/></span></div>
+    {present.map((row,i)=>!hasStatValue(row.away)||!hasStatValue(row.home)?<div className={styles.statSingleRow} role="row" key={i}><span role="rowheader">{row.label}<small>{hasStatValue(row.away)?game.awayTeam:game.homeTeam}{row.note?` · ${row.note}`:""}</small></span><strong role="cell" aria-colspan={2}>{hasStatValue(row.away)?row.away:row.home}</strong></div>:<div className={styles.statTableRow} role="row" key={i}><span role="rowheader">{row.label}{row.note?<small>{row.note}</small>:null}</span><strong role="cell">{row.away}</strong><strong role="cell">{row.home}</strong></div>)}
+  </div>;
 }
 function StatGroup({game,title,rows,note}:{game:DailyEdgeGameDto;title:string;rows:StatComparison[];note?:string}) {
   if(!availableComparisons(rows).length)return null;
@@ -213,7 +212,7 @@ function SportStats({sample,sport,marketKey,count}:{sample:ReviewSample;sport:Re
  }
  return <>{hasHistory?<><RecentCards sample={sample} rows={rows}/><RecentCategory sample={sample} sport={sport} marketKey={marketKey} rows={rows}/><p className={styles.muted}>Completed games before this matchup · {rows[0].length} {sample.game.awayTeam}, {rows[1].length} {sample.game.homeTeam}. Team metrics keep their original sample windows.</p></>:null}{sport==="nhl"?<GoalieContext sample={sample}/>:null}{qb?<StatGroup game={sample.game} title="Upcoming quarterback context" rows={[{label:qb.label,away:qb.awayValue??"",home:qb.homeValue??""}]}/>:null}
  {sport==="mlb"?<div className={styles.availableStatsGrid}>{(["away","home"] as const).map(side=>{const starter=side==="away"?sample.game.awayStarter:sample.game.homeStarter;return starter?.name&&hasStatValue(starter.name)?<section className={styles.card} key={side}><h4>{sample.game[`${side}Team`]} starter</h4><strong>{starter.name}</strong></section>:null})}</div>:null}
- <StatGroup game={sample.game} title={sport==="nba"?"Team efficiency":sport==="cbb"?"Scoring & possession":sport==="nhl"?"Team & special teams":sport==="soccer"||sport==="ucl"?"Attack & defense":"Matchup context"} note="Stored team metrics · original sample windows." rows={stats.map(({stat,fromMarket})=>({label:stat.label,away:matchupDisplayValue(stat.label,stat.awayValue),home:matchupDisplayValue(stat.label,stat.homeValue),note:fromMarket!==marketKey?`${marketTitle(sport,fromMarket)} · shared team context`:undefined}))}/>
+ <StatGroup game={sample.game} title={sport==="nba"?"Team efficiency":sport==="cbb"?"Scoring & possession":sport==="nhl"?"Team & special teams":sport==="soccer"||sport==="ucl"?"Attack & defense":"Matchup context"} note="Stored team metrics · original sample windows." rows={stats.map(({stat,fromMarket})=>({label:stat.label,away:matchupDisplayValue(stat.label,stat.awayValue),home:matchupDisplayValue(stat.label,stat.homeValue),note:[/rating|efficiency/i.test(stat.label)&&/\/ 100/.test(`${stat.awayValue} ${stat.homeValue}`)?"Per 100 possessions":null,fromMarket!==marketKey?`${marketTitle(sport,fromMarket)} · shared team context`:null].filter(Boolean).join(" · ")||undefined}))}/>
  {sample.nhlReaderContext?.teamRows.length ? <StatGroup game={sample.game} title="Season scoring & special teams" note={`BALLDONTLIE · ${sample.nhlReaderContext.season}–${String(sample.nhlReaderContext.season+1).slice(-2)} regular season · retrieved ${timestamp(sample.nhlReaderContext.retrievedAt)}`} rows={sample.nhlReaderContext.teamRows}/> : null}
  <GameLogs sample={sample} rows={rows}/></>;
 }

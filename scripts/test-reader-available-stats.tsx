@@ -23,7 +23,7 @@ async function main(){
  assert.equal(renderToStaticMarkup(<StatsPanel sample={missing} sport="nba" marketKey="moneyline"/>),"","An unsupported Stats panel should not reserve an empty layout");
  missing.game.markets.moneyline.keyStats=[{label:"Adjusted offensive efficiency",source:"feature_snapshot",awayValue:"0.0",homeValue:null}];
  const one=renderToStaticMarkup(<StatsPanel sample={missing} sport="nba" marketKey="moneyline"/>);
- assert(one.includes("0.0")&&one.includes("singleStatRow"),"One-sided real data, including zero, gets its own fact row");
+ assert(one.includes("0.0")&&one.includes('aria-colspan="2"'),"One-sided real data, including zero, gets its own fact row");
  assert(!one.includes("—")&&!one.includes("Injuries &amp; availability")&&!/not attached|not available|not reported/i.test(one));
  missing.availability={eventId:String(missing.game.external_id),awayTeam:missing.game.awayTeam,homeTeam:missing.game.homeTeam,source:"ESPN",sourceLabel:"ESPN",sourceUrl:null,reportUpdatedAt:null,teams:[{abbreviation:missing.game.awayTeam,teamName:missing.game.awayTeam,players:[]},{abbreviation:missing.game.homeTeam,teamName:missing.game.homeTeam,players:[]}]};
  const absent=renderToStaticMarkup(<StatsPanel sample={missing} sport="nba" marketKey="moneyline"/>);assert(!absent.includes("Reported player status"),"An empty source list is not an injury report or an all-clear");

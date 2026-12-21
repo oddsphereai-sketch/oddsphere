@@ -381,3 +381,53 @@
 .goalieProfile dt { font-size:10px; line-height:1.5; color:#aa9bbd; }
 .goalieProfile dd { margin-top:3px; font-size:19px; font-weight:700; font-variant-numeric:tabular-nums; }
 .goalieProfile small { display:block; margin-top:3px; color:#9d8eaf; font-size:9px; }
+
+/* Reader hierarchy: matchup, score, markets, selected category, evidence. */
+.readerScoreline { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 20px; padding:12px 18px; border-bottom:1px solid #ffffff12; background:#15101e; color:#eee7f8; }
+.readerScoreline > span { font-size:10px; color:#baaccb; font-weight:650; }
+.readerScoreline > div { display:flex; align-items:center; gap:12px; }
+.readerScoreline strong { font-size:11px; color:#c6b9d6; }
+.readerScoreline b { font-size:24px; line-height:1.15; font-variant-numeric:tabular-nums; letter-spacing:-.6px; }
+.readerScoreline i { font-style:normal; color:#726581; }
+.readerScoreline small { color:#a797b9; font-size:10px; }
+.categoryProjection > span { display:block; font-size:10px; color:#b6a5c9; }
+.categoryProjection > strong { display:block; margin-top:5px; font-size:23px; line-height:1.2; color:#e9ddfa; font-variant-numeric:tabular-nums; }
+.categoryProjection > small { display:block; margin-top:5px; color:#ac9cbd; font-size:10px; line-height:1.5; }
+.siteReaderBody .tabs { display:flex; gap:8px; padding-top:9px; padding-bottom:9px; border-top:1px solid #614971; border-bottom:1px solid #614971; }
+.siteReaderBody .tabs button { flex:1; display:flex; justify-content:center; align-items:center; gap:8px; min-height:44px; padding:10px 14px; border:1px solid #716080; border-radius:8px; background:#201a2a; font-size:13px; font-weight:700; color:#cbbddc; cursor:pointer; }
+.siteReaderBody .tabs button:hover { background:#32223f; border-color:#b69bd1; }
+.siteReaderBody .tabs button[aria-selected=true] { background:#543274; border-color:#c7a6ee; color:#fff; box-shadow:inset 0 0 0 1px #c7a6ee20; }
+.siteReaderBody .tabs button:focus-visible { outline:2px solid #d2b6fa; outline-offset:3px; }
+.tabIcon { width:15px; height:15px; opacity:.85; }
+.statComparison { margin-top:16px; border:1px solid #ffffff13; border-radius:9px; overflow:hidden; }
+.statTableHeader,.statTableRow { display:grid; grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)); align-items:center; gap:12px; padding:12px 14px; }
+.statTableHeader { background:#ffffff04; border-bottom:1px solid #ffffff18; font-size:10px; color:#ae9cbe; }
+.statTableHeader > span:not(:first-child) { justify-self:end; }
+.statTableHeader .compactIdentity strong { font-size:11px; }
+.statTableHeader .logo { width:24px; height:24px; }
+.statTableRow { border-bottom:1px solid #ffffff0c; }
+.statTableRow:last-child { border-bottom:0; }
+.statTableRow:nth-child(odd) { background:#ffffff02; }
+.statTableRow > span { color:#d0c4db; font-size:12px; line-height:1.5; }
+.statTableRow strong { font-size:14px; line-height:1.5; font-weight:700; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.statTableRow strong:nth-child(2) { color:#9fd7e9; }
+.statTableRow strong:nth-child(3) { color:#c5adea; }
+.statTableRow small,.statSingleRow small { display:block; font-size:10px; color:#9f8eaf; margin-top:4px; }
+.statSingleRow { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,2fr); gap:12px; padding:12px 14px; border-bottom:1px solid #ffffff0c; color:#d0c4db; font-size:12px; }
+.statSingleRow strong { text-align:right; color:#c5adea; }
+.seasonGroups { display:grid; gap:14px; margin-top:14px; }
+@media(max-width:600px) {
+ .readerScoreline { padding:9px 12px; gap:4px 14px; }
+ .readerScoreline b { font-size:21px; }
+ .readerScoreline > div { gap:8px; }
+ .readerScoreline > span { font-size:9px; }
+ .siteReaderBody .quote { display:block; }
+ .categoryProjection > strong { font-size:21px; }
+ .siteReaderBody .quote .quoteCaption:last-child { text-align:left; }
+ .siteReaderBody .tabs { gap:6px; }
+ .siteReaderBody .tabs button { gap:6px; padding:10px 6px; font-size:12px; }
+ .statTableHeader,.statTableRow { grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr)); gap:7px; padding:11px 10px; }
+ .statTableRow > span { font-size:11px; }
+ .statTableRow strong { font-size:12px; }
+ .statTableHeader .logo { display:none; }
+}

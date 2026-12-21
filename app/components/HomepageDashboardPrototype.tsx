@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { MarketingDailyEdgePreviewSurface } from "../lab/components/daily-edge/DailyEdgeShell";
 
 type MarketingMoneylineGame = {
@@ -183,7 +183,7 @@ function SplitPreview({ label, money, tickets }: { label: string; money: number;
   return <div className="mt-3"><div className="flex items-center justify-between text-[9px]"><strong className="text-gray-300">{label}</strong><span className="text-gray-500">Money {money}% · Tickets {tickets}%</span></div><div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-gray-800"><span className="h-full bg-emerald-400" style={{ width: `${money}%` }} /><span className="h-full flex-1 bg-violet-400/35" /></div></div>;
 }
 
-export function HomepageDashboardPrototype() {
+export function HomepageDashboardPrototype({developmentPreview}:{developmentPreview?:ReactNode}) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -233,7 +233,7 @@ export function HomepageDashboardPrototype() {
                 Close
               </button>
             </div>
-            <MarketingDailyEdgePreviewSurface />
+            {process.env.NODE_ENV === "development" && developmentPreview ? developmentPreview : <MarketingDailyEdgePreviewSurface />}
           </div>
         </div>
       ) : null}

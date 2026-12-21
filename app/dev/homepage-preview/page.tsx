@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { HomePageContent } from "@/app/page";
+import { HomePageContent } from "@/app/components/HomePageContent";
 import { isProductExperiencePreviewAvailable } from "@/lib/config/productExperience";
 
 export const metadata = {
