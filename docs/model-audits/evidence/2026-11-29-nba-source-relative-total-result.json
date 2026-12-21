@@ -1,0 +1,55 @@
+{
+  "createdAt": "2026-11-29T14:22:42.864Z",
+  "release": "nba_source_relative_total_2026_11_29_r1_original_pinnacle_residual",
+  "headHash": "7385d975e037d76e50519e84617afe63a5c7dc1780bcbbd53ad26b6f0c6fb2bb",
+  "frozenAt": "2026-11-29T14:20:46.258Z",
+  "inputSha256": "08f4ade9a3941d6ef1e4acb8b610e470272eeefd8b745ad376e975c8aa68bbfb",
+  "labels": {
+    "development": "opened_R38_original_locks",
+    "replication": "opened_R39_original_locks",
+    "untouched": false,
+    "pointForecastsOnly": true,
+    "pricedWagersEvaluated": false
+  },
+  "development": {
+    "games": 30,
+    "eligible": 30,
+    "maePublished": 19.641979789933085,
+    "maeCandidate": 18.691355596819758,
+    "maeGain": 0.9506241931133275,
+    "biasPublished": 3.246394625497272,
+    "biasCandidate": 3.259083210866721,
+    "rmsePublished": 23.828947577243625,
+    "rmseCandidate": 23.042435517608613,
+    "marginChanges": 0
+  },
+  "replication": {
+    "games": 30,
+    "eligible": 30,
+    "maePublished": 15.245027970157135,
+    "maeCandidate": 15.283419352719132,
+    "maeGain": -0.03839138256199893,
+    "biasPublished": 9.708638755260328,
+    "biasCandidate": 9.811340861909038,
+    "rmsePublished": 19.34886436313614,
+    "rmseCandidate": 19.66378677007308,
+    "marginChanges": 0
+  },
+  "weekBootstrap": {
+    "seed": 20261129,
+    "draws": 1000,
+    "independentDevelopmentWeeks": 2,
+    "maeGain95CI": [
+      0.9070523641817606,
+      1.0704467226751362
+    ]
+  },
+  "developmentGatePassed": true,
+  "replicationGatePassed": false,
+  "mayAdvanceToNextValidationStage": false,
+  "productionPromotionEligible": false,
+  "sourceHashBefore": "2d95d48db72157aaa16f81227b67ef22acb20663d7e4161eb6bdaad7657e3f98",
+  "sourceHashAfter": "2d95d48db72157aaa16f81227b67ef22acb20663d7e4161eb6bdaad7657e3f98",
+  "providerRequests": 0,
+  "productionWrites": 0
+}

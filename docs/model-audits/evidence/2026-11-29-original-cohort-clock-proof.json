@@ -1,0 +1,251 @@
+{
+  "nba": {
+    "records": 90,
+    "prestartRecords": 90,
+    "lateRecords": [],
+    "markets": {
+      "moneyline": {
+        "rows": 30,
+        "results": {
+          "win": 16,
+          "loss": 14
+        },
+        "actionable": {
+          "loss": 7,
+          "win": 5
+        }
+      },
+      "spread": {
+        "rows": 30,
+        "results": {
+          "loss": 19,
+          "win": 11
+        },
+        "actionable": {
+          "loss": 4,
+          "win": 5
+        }
+      },
+      "total": {
+        "rows": 30,
+        "results": {
+          "loss": 14,
+          "win": 15,
+          "push": 1
+        },
+        "actionable": {
+          "win": 4,
+          "loss": 2
+        }
+      }
+    },
+    "slates": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-27",
+      "2026-11-28"
+    ]
+  },
+  "cbb": {
+    "records": 1566,
+    "prestartRecords": 1566,
+    "lateRecords": [],
+    "markets": {
+      "moneyline": {
+        "rows": 522,
+        "results": {
+          "win": 371,
+          "loss": 148,
+          "void": 2,
+          "pending": 1
+        },
+        "actionable": {
+          "win": 141,
+          "loss": 87,
+          "void": 2
+        }
+      },
+      "spread": {
+        "rows": 522,
+        "results": {
+          "loss": 266,
+          "win": 253,
+          "void": 2,
+          "pending": 1
+        },
+        "actionable": {
+          "win": 97,
+          "loss": 100,
+          "void": 1
+        }
+      },
+      "total": {
+        "rows": 522,
+        "results": {
+          "loss": 241,
+          "win": 278,
+          "void": 2,
+          "pending": 1
+        },
+        "actionable": {
+          "loss": 8,
+          "win": 4
+        }
+      }
+    },
+    "slates": [
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28"
+    ]
+  },
+  "cfb": {
+    "records": 1210,
+    "prestartRecords": 1210,
+    "lateRecords": [],
+    "markets": {
+      "moneyline": {
+        "rows": 404,
+        "results": {
+          "win": 277,
+          "loss": 127
+        },
+        "actionable": {
+          "win": 16,
+          "loss": 9
+        }
+      },
+      "spread": {
+        "rows": 403,
+        "results": {
+          "win": 194,
+          "loss": 205,
+          "push": 4
+        },
+        "actionable": {
+          "loss": 115,
+          "win": 137,
+          "push": 1
+        }
+      },
+      "total": {
+        "rows": 403,
+        "results": {
+          "loss": 212,
+          "win": 191
+        },
+        "actionable": {
+          "loss": 113,
+          "win": 107
+        }
+      }
+    },
+    "slates": [
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-24",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28"
+    ]
+  },
+  "nfl": {
+    "records": 60,
+    "prestartRecords": 57,
+    "lateRecords": [
+      {
+        "id": 602096,
+        "modelUsed": "nfl_v1_daily_edge_model_2026_11_06_r57_exact_player_availability_continuity",
+        "source": "nfl_owner_published_forecast_recovery",
+        "lockedAt": "2026-11-16T13:40:46.926+00:00",
+        "startAt": "2026-11-15T21:05:00+00:00"
+      },
+      {
+        "id": 602097,
+        "modelUsed": "nfl_v1_daily_edge_model_2026_11_06_r57_exact_player_availability_continuity",
+        "source": "nfl_owner_published_forecast_recovery",
+        "lockedAt": "2026-11-16T13:40:46.926+00:00",
+        "startAt": "2026-11-15T21:05:00+00:00"
+      },
+      {
+        "id": 602098,
+        "modelUsed": "nfl_v1_daily_edge_model_2026_11_06_r57_exact_player_availability_continuity",
+        "source": "nfl_owner_published_forecast_recovery",
+        "lockedAt": "2026-11-16T13:40:46.926+00:00",
+        "startAt": "2026-11-15T21:05:00+00:00"
+      }
+    ],
+    "markets": {
+      "moneyline": {
+        "rows": 19,
+        "results": {
+          "loss": 9,
+          "win": 10
+        },
+        "actionable": {
+          "loss": 3,
+          "win": 2
+        }
+      },
+      "spread": {
+        "rows": 19,
+        "results": {
+          "loss": 9,
+          "win": 9,
+          "push": 1
+        },
+        "actionable": {
+          "loss": 4,
+          "win": 4,
+          "push": 1
+        }
+      },
+      "total": {
+        "rows": 19,
+        "results": {
+          "win": 9,
+          "loss": 9,
+          "push": 1
+        },
+        "actionable": {
+          "win": 4,
+          "loss": 8,
+          "push": 1
+        }
+      }
+    },
+    "slates": [
+      "2026-11-16",
+      "2026-11-19",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27"
+    ],
+    "originalPrestartPointMetrics": {
+      "margin": 8.368650369414851,
+      "total": 12.690327879141927
+    }
+  }
+}
