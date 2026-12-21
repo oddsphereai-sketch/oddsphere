@@ -9,6 +9,8 @@ const PRODUCT_SHELL_EXACT_ROUTES = new Set([
   "/dev/premier-league-preview",
   "/dev/relaunch-review",
   "/dev/device-review",
+  "/dev/reader-design-review",
+  "/dev/reader-design-review/site",
 ]);
 
 export function usesProductShell(pathname: string): boolean {
