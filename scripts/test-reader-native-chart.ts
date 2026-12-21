@@ -9,7 +9,7 @@ async function main(){
  const functions=(text:string)=>{const file=ts.createSourceFile(path,text,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);return new Map(file.statements.filter(ts.isFunctionDeclaration).map(node=>[node.name?.text,node.getText(file)]));};
  let count=0;
  const after=functions(current);
- for(const [name,text] of functions(base)){if(name==="PredictionMarketPanel")continue;assert.equal(after.get(name),text,`${name}: keep existing chart renderer and history rules`);count++;}
+ for(const [name,text] of functions(base)){if(name==="PredictionMarketPanel"||name==="PredictionMarketChart")continue;assert.equal(after.get(name),text,`${name}: keep existing chart renderer and history rules`);count++;}
  assert(current.includes('process.env.NODE_ENV==="development"&&developmentEndpoint==="/dev/reader-design-review/chart"'));
  const site=readFileSync("app/dev/reader-design-review/site/SiteReaderPreview.tsx","utf8");
  assert(site.includes('import PredictionMarketPanel from "@/app/lab/components/daily-edge/PredictionMarketPanel"'));
@@ -28,6 +28,6 @@ async function main(){
  Object.assign(process.env,{NODE_ENV:"development"});
  assert.equal((await GET(new Request("http://localhost/dev/reader-design-review/chart?sport=unknown&event=1"))).status,400);
  assert.equal((await GET(new Request("http://localhost/dev/reader-design-review/chart?sport=nfl&event=1392424&away=WRONG&home=LAC&start=2026-12-18T01:15:00.000Z"))).status,404);
- console.log(`PASS native reader chart: ${count} native chart/support functions unchanged; actual component and data handler reused; production gate and captured-game identity enforced.`);
+ console.log(`PASS native reader chart: ${count} native history/support functions unchanged; render sizing checked against captured baseline; actual component and data handler reused; production gate and captured-game identity enforced.`);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

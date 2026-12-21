@@ -193,7 +193,7 @@ const MLB_TEAM_ACCENT: Record<string, string> = {
 
 export type DevelopmentReaderBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; sport: Sport; variant: "desktop" | "mobile" }) => ReactNode;
 
-export type DevelopmentCardBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; sport: Sport; score: {away: number; home: number} | null }) => ReactNode;
+export type DevelopmentCardBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; market: MarketEdgeDto; sport: Sport; score: {away: number; home: number} | null }) => ReactNode;
 
 export default function ActualDailyEdgePreview({
   snapshot,
@@ -2971,7 +2971,7 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
     >
       <MatchupColorAccent game={game} sport={sport} />
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="grid gap-3">
+        {!compactBody ? <div className="grid gap-3">
           <CompactMatchupIdentity game={game} sport={sport} />
           <div className="flex min-h-8 flex-wrap items-center gap-2">
             <VerdictBadge market={headline} large />
@@ -2979,8 +2979,8 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
             {finalScore ? <span className="rounded-full border border-white/[0.10] bg-white/[0.05] px-2 py-1 text-[9px] font-black uppercase tracking-wider text-gray-300">Final · {game.awayTeam} {finalScore.away}–{finalScore.home} {game.homeTeam}</span> : <DailyEdgeGameStartTime game={game} className="text-[10px] text-gray-500" />}
             <LockBadge lockState={game.lockState} lockedAt={game.lockedAt} scheduledLockAt={game.scheduledLockAt} className="font-black uppercase tracking-wider text-emerald-300" />
           </div>
-        </div>
-        {compactBody ? compactBody({ game, marketKey: headlineKey, sport, score: game.lockState === "locked" ? game.projected : projectionIsUnavailable(game) || soccerMoneylineScoreRefreshing ? null : { away: footballExpectedAway ?? soccerScore?.displayedScore.away ?? game.projected.away, home: footballExpectedHome ?? soccerScore?.displayedScore.home ?? game.projected.home } }) : <>
+        </div> : null}
+        {compactBody ? compactBody({ game, marketKey: headlineKey, market: headline, sport, score: game.lockState === "locked" ? game.projected : projectionIsUnavailable(game) || soccerMoneylineScoreRefreshing ? null : { away: footballExpectedAway ?? soccerScore?.displayedScore.away ?? game.projected.away, home: footballExpectedHome ?? soccerScore?.displayedScore.home ?? game.projected.home } }) : <>
         <div className="mt-5 flex flex-wrap items-baseline gap-2">
           <span className="text-[30px] font-black leading-none tracking-tight text-white sm:text-[34px]">{footballOutcome?.winner ?? dailyEdgeOutcomeForecastLabel({ game, market: headline, marketKey: headlineKey, sport })}</span>
           <span className="text-[10px] font-black uppercase tracking-wider text-gray-500">{footballOutcome ? "Outcome forecast" : marketLabelFor(headlineKey, sport)}</span>
@@ -3007,10 +3007,10 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
               const item = game.markets[key];
               const itemVerdict = dailyEdgePresentationVerdict(item);
               const selected = active && activeMarket === key;
-              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`${compactBody ? "min-h-[76px] rounded-lg border px-2 py-2.5 text-left transition" : "min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5"} ${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}><span className={`block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className={compactBody ? "mt-1.5 block break-words text-[12px] font-black leading-tight text-gray-100" : "mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]"}>{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span>{compactBody ? <span className={`mt-1 block text-[9px] font-bold ${boardVerdictText(itemVerdict.key)}`}>{itemVerdict.label}</span> : null}</button>;
+              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`${compactBody ? "min-h-[76px] rounded-lg border px-2 py-2.5 text-left transition" : "min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5"} ${compactBody ? selected ? "border-violet-400/50 bg-violet-500/[0.09]" : "border-white/[0.08] bg-white/[0.02] hover:border-violet-400/30" : `${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}`}><span className={compactBody ? "block text-[8.5px] font-bold uppercase tracking-[0.1em] text-gray-400" : `block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className={compactBody ? "mt-1.5 block break-words text-[12px] font-black leading-tight text-gray-100" : "mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]"}>{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span>{compactBody ? <span className={`mt-1 block text-[9px] font-bold ${boardVerdictText(itemVerdict.key)}`}>{itemVerdict.label}</span> : null}</button>;
             })}
           </div>
-          <div className="mt-2 flex min-h-3 justify-end"><span className={`text-[8px] font-black uppercase tracking-[0.1em] ${active ? "text-gray-300" : "text-violet-200/60"}`}>{active ? "Open in reader ↑" : "View breakdown ↑"}</span></div>
+          {!compactBody ? <div className="mt-2 flex min-h-3 justify-end"><span className={`text-[8px] font-black uppercase tracking-[0.1em] ${active ? "text-gray-300" : "text-violet-200/60"}`}>{active ? "Open in reader ↑" : "View breakdown ↑"}</span></div> : null}
         </div>
       </div>
     </article>
@@ -3787,3 +3787,6 @@ function verdictSymbol(key: string): string {
 
 // Export the actual member Quick Read for end-to-end fixture rendering.
 export {QuickRead,CompactOddsMovement,KeyStats};
+
+// Reuse the member identity and grade surfaces in the private card layout.
+export { TeamLogo, VerdictBadge, DailyEdgeGameStartTime, memberTeamLogo, memberTeamColor, memberTeamName };

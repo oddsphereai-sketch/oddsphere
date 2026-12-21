@@ -8,10 +8,12 @@ import { unifiedPredictionMarketHistory, UNIFIED_PREDICTION_MARKET_DISPLAY_RELEA
 
 const clock = (at: number) => new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-export function UnifiedPredictionMarketChart({ row, book, context, bookLabel, kind, now, range = "all", onRangeChange }: {
+export function UnifiedPredictionMarketChart({ row, book, context, bookLabel, kind, now, range = "all", onRangeChange, developmentHeight }: {
   row: ReaderOutcome | null; book: PredictionMarketBookTrail | null; context: ReaderMarketMatch["context"];
-  bookLabel: string; kind: string | null; now: number; range?: "all" | "24h"; onRangeChange?: (range: "all" | "24h") => void;
+  bookLabel: string; kind: string | null; now: number; range?: "all" | "24h"; onRangeChange?: (range: "all" | "24h") => void; developmentHeight?: number;
 }) {
+  // Private layout review only; default coordinates and source history stay native.
+  const heightOffset = process.env.NODE_ENV === "development" && developmentHeight ? Math.max(135, Math.min(360, developmentHeight)) - 135 : 0;
   const ref = useRef<HTMLDivElement>(null), id = useId();
   const [width, setWidth] = useState(300), [at, setAt] = useState<number | null>(null), [lineAt, setLineAt] = useState<number | null>(null);
   useEffect(() => {
@@ -30,13 +32,13 @@ export function UnifiedPredictionMarketChart({ row, book, context, bookLabel, ki
   const kalshiGuide = predictionMarketGuidePoints(kalshi, start, end), priceGuide = predictionMarketGuidePoints(prices, start, end);
   const hasLines = (kind === "spread" || kind === "total") && lines.length > 0;
   const [low, high] = predictionMarketChartDomain([...kalshi, ...prices]);
-  const left = 38, right = width - 34, bottom = 108;
+  const left = 38, right = width - 34, bottom = 108 + heightOffset;
   const x = (t: number) => start === end ? right : left + (t - start) / Math.max(1, end - start) * (right - left);
-  const y = (p: number) => bottom - (p * 100 - low) / Math.max(.01, high - low) * 96;
+  const y = (p: number) => bottom - (p * 100 - low) / Math.max(.01, high - low) * (96 + heightOffset);
   const lineX = (t: number) => history.lineEnd === lineStart ? right : left + (t - lineStart) / Math.max(1, history.lineEnd - lineStart) * (right - left);
   const curve = (points: ReadonlyArray<readonly [number, number, ...unknown[]]>, valueY = y) => predictionMarketCurve(predictionMarketGuidePoints(points, start, end), x, valueY).line;
   const lineMin = hasLines ? Math.min(...lines.map(p => p[2])) : 0, lineMax = hasLines ? Math.max(...lines.map(p => p[2])) : 0;
-  const lineY = (v: number) => lineMin === lineMax ? 151 : 166 - (v - lineMin) / (lineMax - lineMin) * 24;
+  const lineY = (v: number) => (lineMin === lineMax ? 151 : 166 - (v - lineMin) / (lineMax - lineMin) * 24) + heightOffset;
   const labelForLine = (line: number | null) => line === null ? bookLabel : /^(Over|Under) /.test(bookLabel) ? bookLabel.replace(/\d+(?:\.\d+)?$/, String(line)) : bookLabel.replace(/(?:[+−-]?\d+(?:\.\d+)?|PK)$/i, formatContractLine(line));
   const lineText = (line: number) => kind === "total" ? String(line) : formatContractLine(line);
   const activeKalshi = at === null ? null : predictionMarketObservationAt(kalshi, at), activePrice = at === null ? null : predictionMarketObservationAt(prices, at), activeLine = (lineAt ?? at) === null ? null : predictionMarketObservationAt(lines, (lineAt ?? at)!);
@@ -51,14 +53,14 @@ export function UnifiedPredictionMarketChart({ row, book, context, bookLabel, ki
   const title = `${row ? "Kalshi " + row.label + ". " : "Sportsbook history. "}${book ? book.sportsbook + " " + bookLabel + ". " : ""}${context?.method === "nearby" ? "Different labeled thresholds; not identical wagers. " : ""}Both price traces use the same beginning and ending. Original quote times and original handicaps. Sportsbook price segments break when the quoted wager changes. Full line history uses the separate lower axis. Single quotes are points, not historical curves.`;
   const inspect = (clientX: number, clientY: number, rect: DOMRect) => {
     const fraction = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const lower = hasLines && (clientY - rect.top) / rect.height * 183 > 126;
+    const lower = hasLines && (clientY - rect.top) / rect.height * (183 + heightOffset) > 126 + heightOffset;
     setAt(lower ? null : start + fraction * (end - start));
     setLineAt(lower ? lineStart + fraction * (history.lineEnd - lineStart) : null);
   };
   return <div ref={ref} className="relative min-w-0" data-unified-market-history={UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE}>
-    <svg width="100%" height={hasLines ? 209 : 135} viewBox={`0 0 ${width} ${hasLines ? 209 : 135}`} role="img" aria-labelledby={id} data-comparison-start={start} data-comparison-cutoff={end} data-chart-mode={row ? "comparison" : "sportsbook-only"}>
+    <svg width="100%" height={(hasLines ? 209 : 135) + heightOffset} viewBox={`0 0 ${width} ${(hasLines ? 209 : 135) + heightOffset}`} role="img" aria-labelledby={id} data-comparison-start={start} data-comparison-cutoff={end} data-chart-mode={row ? "comparison" : "sportsbook-only"}>
       <title id={id}>{title}</title>
-      <defs><clipPath id={`${id}-clip`}><rect x={left - 3} y="0" width={right - left + 6} height={hasLines ? 183 : 112}/></clipPath></defs>
+      <defs><clipPath id={`${id}-clip`}><rect x={left - 3} y="0" width={right - left + 6} height={(hasLines ? 183 : 112) + heightOffset}/></clipPath></defs>
       {[low, (low + high) / 2, high].map(tick => <g key={tick}><line x1={left} x2={right} y1={y(tick / 100)} y2={y(tick / 100)} stroke="#ffffff12"/><text x="0" y={y(tick / 100) + 3} fill="#ac9dbd" fontSize="10">{tick.toFixed(1)}%</text></g>)}
       <g clipPath={`url(#${id}-clip)`}>
         {kalshiGuide.length > 1 ? <path data-kalshi-line d={curve(kalshi)} fill="none" stroke="#7de3c1" strokeWidth="2"/> : null}
@@ -67,12 +69,12 @@ export function UnifiedPredictionMarketChart({ row, book, context, bookLabel, ki
         {prices.filter(p => p[0] >= start).map((p, i, all) => <circle key={p[0]} data-book-odds={p[2]} data-quoted-line={history.quotes.find(q => q[0] === p[0])?.[2]} data-observed-at={p[0]} cx={x(p[0])} cy={y(p[1])} r={i === all.length - 1 || history.quotes.findIndex(q => q[0] === p[0]) === 0 || history.quotes.some((q,j) => q[0] === p[0] && j > 0 && q[2] !== history.quotes[j-1][2]) ? 3 : 0} fill="#b7a0f4"/>)}
         {kalshiGuide.at(-1) ? <circle data-kalshi-end cx={x(kalshiGuide.at(-1)![0])} cy={y(kalshiGuide.at(-1)![1])} r="3" fill="#7de3c1"/> : null}
         {priceGuide.at(-1) ? <circle data-sportsbook-end cx={x(priceGuide.at(-1)![0])} cy={y(priceGuide.at(-1)![1])} r="3" fill="#b7a0f4"/> : null}
-        {hasLines ? <><line x1={left} x2={right} y1="126" y2="126" stroke="#ffffff12"/><path data-point-line-history d={predictionMarketCurve(lines.map(p => [p[0], p[2]]), lineX, lineY).line} fill="none" stroke="#b7a0f4" strokeWidth="1.5"/>{changedLines.map(p => <circle key={p[0]} data-handicap={p[2]} data-handicap-observed-at={p[0]} cx={lineX(p[0])} cy={lineY(p[2])} r="2" fill="#d8ccec"/>)}</> : null}
+        {hasLines ? <><line x1={left} x2={right} y1={126 + heightOffset} y2={126 + heightOffset} stroke="#ffffff12"/><path data-point-line-history d={predictionMarketCurve(lines.map(p => [p[0], p[2]]), lineX, lineY).line} fill="none" stroke="#b7a0f4" strokeWidth="1.5"/>{changedLines.map(p => <circle key={p[0]} data-handicap={p[2]} data-handicap-observed-at={p[0]} cx={lineX(p[0])} cy={lineY(p[2])} r="2" fill="#d8ccec"/>)}</> : null}
       </g>
-      {hasLines ? <><text x={left} y="137" fill="#ac9dbd" fontSize="9">{kind === "total" ? "Total history" : "Spread history"}</text><text x={right + 4} y="146" fill="#d8ccec" fontSize="9">{lineText(lineMax)}</text>{lineMin !== lineMax ? <text x={right + 4} y="168" fill="#d8ccec" fontSize="9">{lineText(lineMin)}</text> : null}</> : null}
-      <text x={left} y="121" fill="#ac9dbd" fontSize="9">{clock(start)}</text><text x={right} y="121" textAnchor="end" fill="#ac9dbd" fontSize="9">{clock(end)}</text>
-      {hasLines ? <><text x={left} y="198" fill="#ac9dbd" fontSize="9">{clock(lineStart)}</text><text x={right} y="198" textAnchor="end" fill="#ac9dbd" fontSize="9">{clock(history.lineEnd)}</text></> : null}
-      <rect x={left} y="0" width={right - left} height={hasLines ? 183 : 112} fill="transparent" tabIndex={0} role="button" aria-label="Inspect Kalshi, sportsbook price and line movement at original times"
+      {hasLines ? <><text x={left} y={137 + heightOffset} fill="#ac9dbd" fontSize="9">{kind === "total" ? "Total history" : "Spread history"}</text><text x={right + 4} y={146 + heightOffset} fill="#d8ccec" fontSize="9">{lineText(lineMax)}</text>{lineMin !== lineMax ? <text x={right + 4} y={168 + heightOffset} fill="#d8ccec" fontSize="9">{lineText(lineMin)}</text> : null}</> : null}
+      <text x={left} y={121 + heightOffset} fill="#ac9dbd" fontSize="9">{clock(start)}</text><text x={right} y={121 + heightOffset} textAnchor="end" fill="#ac9dbd" fontSize="9">{clock(end)}</text>
+      {hasLines ? <><text x={left} y={198 + heightOffset} fill="#ac9dbd" fontSize="9">{clock(lineStart)}</text><text x={right} y={198 + heightOffset} textAnchor="end" fill="#ac9dbd" fontSize="9">{clock(history.lineEnd)}</text></> : null}
+      <rect x={left} y="0" width={right - left} height={(hasLines ? 183 : 112) + heightOffset} fill="transparent" tabIndex={0} role="button" aria-label="Inspect Kalshi, sportsbook price and line movement at original times"
         onPointerMove={e => inspect(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())} onPointerDown={e => inspect(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())} onPointerLeave={() => { setAt(null); setLineAt(null); }} onBlur={() => { setAt(null); setLineAt(null); }}
         onKeyDown={e => { if (e.key === "Escape") { setAt(null); setLineAt(null); return; } if (!["Home", "End", "ArrowLeft", "ArrowRight"].includes(e.key)) return; e.preventDefault(); const times = [...new Set([...kalshi, ...prices, ...lines].map(p => p[0]).filter(t => t >= start))].sort((a, b) => a - b); setAt(e.key === "Home" ? start : e.key === "End" ? end : e.key === "ArrowLeft" ? [...times].reverse().find(t => t < (at ?? end)) ?? start : times.find(t => t > (at ?? start)) ?? end); }}/>
     </svg>

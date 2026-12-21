@@ -49,11 +49,14 @@ function labelAtBookLine(label:string,line:number|null|undefined):string {
     label.replace(/(?:[+−-]?\d+(?:\.\d+)?|PK)$/i,formatContractLine(line));
 }
 
-export default function PredictionMarketPanel({game,marketKey,variant,illustrativeSample=false,developmentEndpoint}:{
+export default function PredictionMarketPanel({game,marketKey,variant,illustrativeSample=false,developmentEndpoint,developmentLayout}:{
   game:DailyEdgeGameDto;marketKey:keyof DailyEdgeGameDto["markets"];variant:"mobile"|"desktop";illustrativeSample?:boolean;
   /** Private local review only; production keeps its existing endpoint. */
   developmentEndpoint?:string;
+  /** Private composition review; normal member layout stays unchanged. */
+  developmentLayout?:"reader";
 }) {
+  const readerLayout=process.env.NODE_ENV==="development"&&developmentLayout==="reader";
   const [receipt,setReceipt]=useState<Receipt&{key:string;checkedAt:number}|null>(null);
   const [range,setRange]=useState<"all"|"24h">("all");
   const [observedAt,setObservedAt]=useState(()=>Date.now());
@@ -152,34 +155,35 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   const kalshiStart=kalshiOpening?.point??comparison.points[0];
   const bookStart=!frozen&&book?.opening?{kind:"provider_opening" as const,point:book.opening.point}:comparedBook?predictionMarketBookStart(selectedMarket,marketKey==="moneyline"?outcome.label:selectedMarket.pick??"",comparedBook,selection?.line??null,plotted.cutoff??lockedAt??current.checkedAt):null;
   const changes=windowBook?.points.reduce((count,point,index)=>count+Number(index>0&&point[2]!==windowBook.points[index-1][2]),0)??0;
-  const legend=<div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#b9acc7] sm:pl-[26px]">
+  const legend=<div className={readerLayout?"col-span-2 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#b9acc7]":"mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#b9acc7] sm:pl-[26px]"}>
     <span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#7de3c1]"/>Kalshi{context?.method==="push_adjusted"?" · push-adjusted":context?.method==="nearby"?" · nearby line":""}</span>
     {plottedBook||separateBookHistory?<span className="inline-flex items-center gap-1"><i className="h-0.5 w-2.5 bg-[#b7a0f4]"/>{bookName} {!frozen&&(kind==="spread"||kind==="total")?`${kind} market`:bookLabel}{separateBookHistory?" · history below":""}</span>:<span>{book?"Sportsbook history awaiting overlap":"Sportsbook quote unavailable"}</span>}
   </div>;
   return withHistorical(<section aria-label={`Prediction market · ${context?.kind??"game winner"}`} data-prediction-market={variant} data-prediction-market-kind={context?.kind??"moneyline"} data-contract-method={context?.method??"exact"} data-history-display-release={frozen?PREDICTION_MARKET_HISTORY_DISPLAY_RELEASE:UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE} data-chart-locked-at={frozen&&Number.isFinite(lockedAt)?lockedAt:undefined} data-prelock-captured-at={current.prelockCapturedAt}
-    className={variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:grid grid-cols-[minmax(170px,.9fr)_minmax(0,1.7fr)_minmax(150px,.85fr)] items-center gap-x-5 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>
-    <div className="min-w-0">
+    data-reader-chart-layout={readerLayout?"expanded":undefined}
+    className={readerLayout?(variant==="mobile"?"sm:hidden flex flex-col gap-4 bg-[#0d0b13] p-4":"hidden sm:flex flex-col gap-4 bg-[#0d0b13] p-5"):variant==="mobile"?"sm:hidden rounded-lg border border-white/[0.07] bg-[#0d0b13] p-3":"hidden sm:grid grid-cols-[minmax(170px,.9fr)_minmax(0,1.7fr)_minmax(150px,.85fr)] items-center gap-x-5 border-y border-white/[0.07] bg-[#0d0b13] px-5 py-3"}>
+    <div className={readerLayout?"grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3":"min-w-0"}>
       <div className="flex flex-wrap items-center gap-1.5">
         <span aria-hidden="true" className="inline-flex h-[19px] w-[19px] items-center justify-center rounded bg-[#7de3c1]/15 text-[11px] font-bold text-[#a8e7d3]">K</span>
         <h4 className="text-[11px] font-bold text-[#d9d1e4]">Prediction market</h4>
-        <span className="ml-auto text-[10px] text-[#ac9bbd] sm:ml-0 sm:w-full sm:pl-[26px]">{context?.kind==="spread"?(game.sport==="nhl"?"Puck line":"Spread"):context?.kind==="total"?"Total":context?.kind==="btts"?"Both teams to score":"Game winner"}{game.sport==="soccer"?" · 90 minutes":""}</span>
+        <span className={readerLayout?"w-full pl-[26px] text-[10px] text-[#ac9bbd]":"ml-auto text-[10px] text-[#ac9bbd] sm:ml-0 sm:w-full sm:pl-[26px]"}>{context?.kind==="spread"?(game.sport==="nhl"?"Puck line":"Spread"):context?.kind==="total"?"Total":context?.kind==="btts"?"Both teams to score":"Game winner"}{game.sport==="soccer"?" · 90 minutes":""}</span>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-1 sm:block sm:pl-[26px]">
+      <div className={readerLayout?"text-right":"mt-2 flex flex-wrap items-center justify-between gap-1 sm:block sm:pl-[26px]"}>
         <strong className="text-[17px] font-bold tracking-tight text-[#e9e2f3]">{outcome.label} {(comparisonOutcome.probability*100).toFixed(1)}%</strong>
         <span className="block text-[10px] text-[#b2cbbc]">{delta===null?"History building":(delta>0?"↑ ":delta<0?"↓ ":"↔ ")+Math.abs(delta).toFixed(1)+" pp · chart window"}</span>
       </div>
       {legend}
-      {context?.note?<p className="mt-1 text-[9px] leading-relaxed text-[#ac9bbd] sm:pl-[26px]">{context.note}</p>:null}
-      {differentBookLine?<p className="mt-1 text-[9px] text-[#ac9bbd] sm:pl-[26px]">{game.lockState==="locked"?"Stored book line":"Book line moved"} · {bookLabel}, not {context?.requestedLabel}</p>:null}
+      {context?.note?<p className={readerLayout?"col-span-2 mt-2 text-[11px] leading-relaxed text-[#ac9bbd]":"mt-1 text-[9px] leading-relaxed text-[#ac9bbd] sm:pl-[26px]"}>{context.note}</p>:null}
+      {differentBookLine?<p className={readerLayout?"col-span-2 mt-1 text-[11px] text-[#ac9bbd]":"mt-1 text-[9px] text-[#ac9bbd] sm:pl-[26px]"}>{game.lockState==="locked"?"Stored book line":"Book line moved"} · {bookLabel}, not {context?.requestedLabel}</p>:null}
     </div>
     <div data-market-chart-view="comparison" className="mt-1 min-w-0 sm:mt-0">
       {/* One shared chart keeps the Kalshi trace visible and the full number
           history below it. The range controls never change either source. */}
-      {frozen?<PredictionMarketChart row={outcome} book={plottedBook} context={context} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange}/>:<UnifiedPredictionMarketChart row={outcome} book={book} context={context} bookLabel={bookLabel} kind={kind} now={current.checkedAt} range={range} onRangeChange={setRange}/>}
+      {frozen?<PredictionMarketChart row={outcome} book={plottedBook} context={context} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange} developmentHeight={readerLayout?(variant==="mobile"?200:240):undefined}/>:<UnifiedPredictionMarketChart row={outcome} book={book} context={context} bookLabel={bookLabel} kind={kind} now={current.checkedAt} range={range} onRangeChange={setRange} developmentHeight={readerLayout?(variant==="mobile"?200:240):undefined}/>}
       {separateBookHistory?<RecordedSportsbookHistory book={book!} label={bookLabel} lockedAt={lockedAt}/>:null}
       {!frozen&&recordedReference?<details><summary className="text-[10px] text-[#ac9bbd]">Earlier {bookTitle(recordedReference.sportsbook)} history</summary><RecordedSportsbookHistory book={recordedReference} label={labelAtBookLine(selection?.label??selectedMarket.pick??bookLabel,recordedReference.line)} referenceFor={selectedMarket.currentPriceSportsbook??null}/></details>:null}
     </div>
-    <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-white/[0.04] pt-2 text-[10px] text-[#b1a1bf] sm:mt-0 sm:block sm:space-y-2 sm:border-0 sm:pt-0">
+    <div className={readerLayout?"grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/[0.07] pt-3 text-[10px] leading-relaxed text-[#b1a1bf]":"mt-1 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-white/[0.04] pt-2 text-[10px] text-[#b1a1bf] sm:mt-0 sm:block sm:space-y-2 sm:border-0 sm:pt-0"}>
       <p data-kalshi-start data-start-kind={kalshiOpening?.kind??"first_available"} data-start-at={kalshiStart[0]} className="min-w-0"><span className="font-semibold text-[#d9d1e4]">Kalshi {kalshiOpening?.kind==="opening_minute"?"opening minute":"first quoted"} · {(kalshiStart[1]*100).toFixed(1)}%</span><span className="block text-[#ac9bbd]">{time(kalshiStart[0],true)}</span><span className="block text-[#9d92ae]">{outcome.historyFrom?"History checked from market open":"Opening history pending"}{kalshiOpening?.kind==="first_available"?" · opening quote unavailable":""}</span></p>
       {comparedBook&&windowBook&&firstBook&&lastBook?<p className="min-w-0" data-book-movement={comparedBook.sportsbook} data-book-start data-start-kind={bookStart?.kind} data-start-at={bookStart?.point[0]}>
         <span className="font-semibold text-[#d9d1e4]">{bookName} {predictionMarketBookPricePath(windowBook.points,!frozen||archivedBook?4:3)}{changes>0?"":windowBook.points.length===1?" · one quote":" · unchanged"}</span>
@@ -298,7 +302,10 @@ function LegacyBookLineHistory({book,kind,start,end}:{book:PredictionMarketBookT
   return <div className="col-span-2 min-w-0" data-book-line-history={book.sportsbook}><p className="text-[10px] text-[#ac9bbd]">{kind==="total"?"Total":"Spread"} line {lineText(first[2])} → {lineText(last[2])}</p><svg role="img" aria-label={`${bookTitle(book.sportsbook)} same-book ${kind} line movement`} width="100%" height="24" viewBox="0 0 180 28" preserveAspectRatio="none"><title>{title}</title><path d={predictionMarketCurve(points,x,y).line} fill="none" stroke="#b7a0f4" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></div>;
 }
 
-export function PredictionMarketChart({row,book,context,bookLabel,lockedAt,range="all",onRangeChange}:{row:ReaderOutcome|null;book:PredictionMarketBookTrail|null;context:ReaderMarketMatch["context"];bookLabel:string;lockedAt?:number;range?:"all"|"24h";onRangeChange?:(range:"all"|"24h")=>void}) {
+export function PredictionMarketChart({row,book,context,bookLabel,lockedAt,range="all",onRangeChange,developmentHeight}:{row:ReaderOutcome|null;book:PredictionMarketBookTrail|null;context:ReaderMarketMatch["context"];bookLabel:string;lockedAt?:number;range?:"all"|"24h";onRangeChange?:(range:"all"|"24h")=>void;developmentHeight?:number}) {
+  // Resize the drawing surface only; source observations and windows stay native.
+  const chartHeight=process.env.NODE_ENV==="development"&&developmentHeight?Math.max(128,Math.min(360,developmentHeight)):128;
+  const heightOffset=chartHeight-128;
   const ref=useRef<HTMLDivElement>(null);
   const [width,setWidth]=useState(300);
   const [focus,setFocus]=useState<{at:number;pinned:boolean}|null>(null);
@@ -316,7 +323,7 @@ export function PredictionMarketChart({row,book,context,bookLabel,lockedAt,range
   const plotPoints=predictionMarketGuidePoints(points,first,last);
   const plotBook=predictionMarketGuidePoints(bookPoints,first,last);
   const [low,high]=predictionMarketChartDomain([...plotPoints,...plotBook]);
-  const left=36,right=Math.max(left+10,width-40),top=10,bottom=96;
+  const left=36,right=Math.max(left+10,width-40),top=10,bottom=96+heightOffset;
   const x=(at:number)=>first===last?right:left+(at-first)/(last-first)*(right-left);
   const y=(p:number)=>bottom-(p*100-low)/Math.max(.5,high-low)*(bottom-top);
   // Both sources share one continuous bounded guide treatment. Guide edges
@@ -336,7 +343,7 @@ export function PredictionMarketChart({row,book,context,bookLabel,lockedAt,range
   const earlierDay=new Date(first).toLocaleDateString()!==new Date(last).toLocaleDateString();
   const chartTitle=`${row?row.team+" "+(context?.method==="push_adjusted"?"push-adjusted from surrounding Kalshi contracts":"recorded quotes")+". Mint: Kalshi. ":"Sportsbook history only; no Kalshi trend is plotted. "}${book?bookTitle(book.sportsbook)+" "+bookLabel+" in violet, with sportsbook margin. ":""}${context?.method==="nearby"?"Nearby line: not the identical sportsbook wager. ":""}${row&&book?"Both sources share the same covered time window. ":row?"Kalshi-only history; sportsbook overlap is not yet verified. ":""}Curves are bounded guides between recorded quotes, not additional observations. Boundary edges hold an already recorded value without changing its timestamp. Inspect for exact original prices and times.`;
   return <div ref={ref} className="relative min-w-0">
-    <svg width="100%" height="128" viewBox={"0 0 "+width+" 128"} role="img" aria-labelledby={id} data-comparison-start={first} data-comparison-cutoff={cutoff} data-lock-boundary={lockedAt} data-chart-treatment="shared-continuous-guides" data-chart-mode={row?"comparison":"sportsbook-only"}>
+    <svg width="100%" height={chartHeight} viewBox={"0 0 "+width+" "+chartHeight} role="img" aria-labelledby={id} data-comparison-start={first} data-comparison-cutoff={cutoff} data-lock-boundary={lockedAt} data-chart-treatment="shared-continuous-guides" data-chart-mode={row?"comparison":"sportsbook-only"}>
       <title id={id}>{chartTitle}</title>
       <defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7de3c1" stopOpacity=".12"/><stop offset="1" stopColor="#7de3c1" stopOpacity="0"/></linearGradient><linearGradient id={bookFillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b7a0f4" stopOpacity=".1"/><stop offset="1" stopColor="#b7a0f4" stopOpacity="0"/></linearGradient><clipPath id={clipId}><rect x={left-3} y={top-4} width={right-left+6} height={bottom-top+8}/></clipPath></defs>
       {[low,(low+high)/2,high].map(tick=><g key={tick}><line x1={left} x2={right} y1={y(tick/100)} y2={y(tick/100)} stroke="rgba(255,255,255,.05)"/><text x="0" y={y(tick/100)+4} fill="#ac9dbd" fontSize="11">{tick.toFixed(tick%1?1:0)}%</text></g>)}
@@ -352,7 +359,7 @@ export function PredictionMarketChart({row,book,context,bookLabel,lockedAt,range
       </g>
       {plotBook.at(-1)?<text x={right+7} y={y(plotBook.at(-1)![1])+4} fill="#d8ccec" fontSize="10">{(plotBook.at(-1)![1]*100).toFixed(1)}%</text>:null}
       {plotPoints.at(-1)&&(!plotBook.length||Math.abs(y(plotPoints.at(-1)![1])-y(plotBook.at(-1)![1]))>=13)?<text x={right+7} y={y(plotPoints.at(-1)![1])+4} fill="#d8e9e3" fontSize="10">{(plotPoints.at(-1)![1]*100).toFixed(1)}%</text>:null}
-      <text x={left} y="120" fill="#ac9dbd" fontSize="10">{time(first,earlierDay)}</text><text x={right} y="120" textAnchor="end" fill="#ac9dbd" fontSize="10">{time(last)}</text>
+      <text x={left} y={120+heightOffset} fill="#ac9dbd" fontSize="10">{time(first,earlierDay)}</text><text x={right} y={120+heightOffset} textAnchor="end" fill="#ac9dbd" fontSize="10">{time(last)}</text>
       {at!==null?<g clipPath={`url(#${clipId})`}><line x1={x(at)} x2={x(at)} y1={top} y2={bottom} stroke="#ffffff35"/>{active?<circle cx={x(active[0])} cy={y(active[1])} r="3" fill="#7de3c1"/>:null}{activeBook?<circle cx={x(activeBook[0])} cy={y(activeBook[1])} r="3" fill="#b7a0f4"/>:null}</g>:null}
       <rect x={left} y={top} width={right-left} height={bottom-top} fill="transparent" tabIndex={0} role="button" aria-label={`Inspect recorded ${row&&book?"Kalshi and sportsbook":row?"Kalshi":"sportsbook"} quotes. Tap to pin; arrow keys inspect observations.`}
         onPointerMove={event=>{if(!focus?.pinned)setFocus({at:cursorAt(event),pinned:false});}}

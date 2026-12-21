@@ -322,21 +322,29 @@
 @media(pointer:coarse) {
   .siteReaderBody .readHeading .explanationLink { min-height:44px; }
 }
-/* Same game-card shell; projected score leads, explanations stay in the reader. */
-.compactCardBody { margin-top:18px; color:#f4effa; }
-.scoreLabel { color:#bfb0cf; font-size:10px; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
-.cardScore { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; margin-top:7px; padding:12px 0; }
-.cardScore > div { min-width:0; }
-.cardScore > div:last-child { text-align:right; }
-.cardScore > div > span { color:#ae9ebd; font-size:10px; font-weight:700; }
-.cardScore strong { display:block; margin-top:2px; font-size:36px; font-weight:850; line-height:1.1; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
-.cardScore > span { color:#796a88; font-size:22px; }
-.cardPrice { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; padding-top:10px; border-top:1px solid #ffffff10; font-size:11px; }
-.cardPrice > span { color:#b6a5c6; margin-right:auto; }
-.cardPrice > strong { color:#d9c3f4; font-size:14px; font-weight:750; }
-.cardPrice small { color:#a28eb5; font-size:10px; }
-.noScore { color:#c6b5d6; font-size:14px; padding:20px 0; }
-@media(max-width:600px) { .cardScore strong { font-size:34px; }.compactCardBody { margin-top:14px; } }
+/* Matchup cards: team identity and its projected score share one row. */
+.compactCardBody { color:#f0ecf6; }
+.matchupCardMeta { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; }
+.matchupCardMeta > div { display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; min-width:0; color:#a89ab9; font-size:10px; }
+.matchupCardMeta > span { flex-shrink:0; }
+.cardLockState { display:inline-flex; align-items:center; gap:4px; color:#97b6ab; font-size:9px; }
+.cardLockState i { width:4px; height:4px; border-radius:50%; background:#79bba3; }
+.cardLockState[data-state='missed'],.cardLockState[data-state='locking'] { color:#d6bb83; }
+.cardLockState[data-state='missed'] i,.cardLockState[data-state='locking'] i { background:#d6bb83; }
+.scoreColumns { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; color:#8e809f; font-size:9px; letter-spacing:.07em; text-transform:uppercase; font-weight:650; }
+.scoreColumns > span:last-child { text-align:right; }
+.matchupScoreboard { display:grid; }
+.scoreTeamRow { display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:11px; align-items:center; min-height:53px; }
+.scoreTeamRow + .scoreTeamRow { border-top:1px solid #ffffff08; }
+.scoreTeamName { font-size:15px; font-weight:650; line-height:1.35; color:#e5deed; min-width:0; overflow-wrap:anywhere; }
+.projectedTeamScore { font-size:25px; font-weight:750; line-height:1.1; letter-spacing:-.5px; font-variant-numeric:tabular-nums; color:#faf6ff; text-align:right; min-width:52px; }
+.cardPrice { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; margin-top:12px; padding-top:12px; border-top:1px solid #ffffff10; font-size:10px; }
+.cardPrice > span { color:#a699b6; margin-right:auto; }
+.cardPrice > strong { color:#d2c1e7; font-size:13px; font-weight:700; }
+.cardPrice small { color:#9d8eaf; font-size:10px; }
+.secondaryFinal { margin-top:8px; color:#9e91ae; font-size:10px; }
+@media(max-width:600px) { .matchupCardMeta { margin-bottom:16px; }.scoreTeamName { font-size:14px; }.projectedTeamScore { font-size:24px; } }
+
 /* Frame the existing site chart without changing its SVG, axes or geometry. */
 .nativeChart { overflow:hidden; border:1px solid #584367; border-radius:12px; background:#0d0b13; }
 .nativeChart { font-size:1rem; line-height:1.5; }

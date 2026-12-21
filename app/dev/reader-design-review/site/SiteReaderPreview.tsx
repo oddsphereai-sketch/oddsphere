@@ -23,7 +23,7 @@ function ReaderBody({ sample, sport, marketKey, variant }: { variant: "desktop" 
       setTab(tabs[next]);
       event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
     }}>{(["Market", "Stats", "Model"] as const).map(value => <button type="button" role="tab" id={`${id}-${value}`} aria-controls={`${id}-panel`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} key={value} onClick={() => setTab(value)}>{value}</button>)}</nav>
-    <div className={styles.body} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} key={tab}>{tab === "Market" ? <MarketPanel sample={sample} sport={sport} marketKey={marketKey} history={<section className={styles.nativeChart} data-native-chart aria-label="Prediction market and sportsbook"><PredictionMarketPanel game={sample.game} marketKey={marketKey} variant={variant} developmentEndpoint="/dev/reader-design-review/chart" /></section>} /> : tab === "Stats" ? <StatsPanel sample={sample} sport={sport} marketKey={marketKey} /> : <ModelPanel sample={sample} sport={sport} marketKey={marketKey} />}</div>
+    <div className={styles.body} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} key={tab}>{tab === "Market" ? <MarketPanel sample={sample} sport={sport} marketKey={marketKey} history={<section className={styles.nativeChart} data-native-chart aria-label="Prediction market and sportsbook"><PredictionMarketPanel game={sample.game} marketKey={marketKey} variant={variant} developmentEndpoint="/dev/reader-design-review/chart" developmentLayout="reader" /></section>} /> : tab === "Stats" ? <StatsPanel sample={sample} sport={sport} marketKey={marketKey} /> : <ModelPanel sample={sample} sport={sport} marketKey={marketKey} />}</div>
   </div>;
 }
 
