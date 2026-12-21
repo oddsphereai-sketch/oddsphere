@@ -12,7 +12,8 @@ import { CFB_V1_DECISION_RELEASE } from "../lib/services/football/cfbV1Decision"
 // Fully synthetic fixture exported with the unmodified R63 runtime at 90343bc.
 // The expected DTO and records are literal old-runtime outputs, not new-head retags.
 async function main() {
-const fixture = JSON.parse(gunzipSync(readFileSync("scripts/fixtures/cfb/r63-original-native-total-lock.json.gz")).toString());
+for (const originalRelease of ["r63", "r64"]) {
+const fixture = JSON.parse(gunzipSync(readFileSync(`scripts/fixtures/cfb/${originalRelease}-original-native-total-lock.json.gz`)).toString());
 const row = fixture.row as CfbForwardStoredEvidence;
 const bytes = JSON.stringify(row);
 assert.equal(hashCfbForwardEvidencePayload(row.payload), row.payloadSha256);
@@ -37,6 +38,7 @@ const snapshotClient={from(table:string){assert.equal(table,"lab_response_snapsh
 const originalSnapshot=await readCfbForwardMemberSnapshot({client:snapshotClient,season:2026,now:fixture.asOf});
 assert.deepEqual(originalSnapshot,fixture.expectedSnapshot,"the stored R64 envelope is returned literally during release handoff");
 assert.equal(JSON.stringify(row),bytes);
-console.log("CFB original compact R64 stored snapshot: exact legacy fallback passed.");
+console.log(`CFB ${originalRelease}: exact original native Total DTO, records, lock planning and stored snapshot passed.`);
+}
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

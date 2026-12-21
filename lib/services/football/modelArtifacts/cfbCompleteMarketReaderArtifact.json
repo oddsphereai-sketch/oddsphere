@@ -1,5 +1,5 @@
 {
-  "release": "cfb_market_reader_artifact_2026_11_05_r7_professional_pressure_reaction",
+  "release": "cfb_market_reader_artifact_2026_12_21_r8_resolved_margin_prices",
   "trainedThrough": "2026-11-04",
   "games": 0,
   "selectionProtocol": "source_relative_causal_innovation_without_level_blending",
@@ -8,6 +8,7 @@
     "maximumAgeMinutes": 120,
     "publicSplitAuthority": 0,
     "maximumInnovationsPerAxis": 1,
-    "conflictPolicy": "preserve_independent_axis"
+    "conflictPolicy": "preserve_independent_axis",
+    "marginPriceProbability": "conditional_on_no_push"
   }
 }

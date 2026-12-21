@@ -24,7 +24,7 @@ export const CFB_MARKET_SHARP_AWARE_SHADOW_RELEASE =
 export const CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE =
   "cfb_market_sharp_aware_production_2026_11_05_r43_professional_pressure_reaction" as const;
 export const CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE =
-  "cfb_market_sharp_aware_production_2026_12_20_r46_sequential_total" as const;
+  "cfb_market_sharp_aware_production_2026_12_21_r47_resolved_margin_prices" as const;
 export const CFB_MARKET_SHARP_AWARE_PRESSURE_REACTION_PREVIOUS_PRODUCTION_RELEASE =
   "cfb_market_sharp_aware_production_2026_11_04_r42_causal_relative_innovation" as const;
 export const CFB_MARKET_SHARP_AWARE_PMF_COHERENCE_PREVIOUS_PRODUCTION_RELEASE =

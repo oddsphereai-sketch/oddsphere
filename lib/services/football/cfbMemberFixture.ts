@@ -1,7 +1,7 @@
 import { cfbPublicationUsesPrimaryPriceIntegrity, trustedCfbSourceHistory } from "./cfbPrimaryPriceIntegrity";
 import { CFB_CONDITIONAL_TOTAL_RELEASE, CFB_CONDITIONAL_TOTAL_RUNTIME_HEAD_SHA256, CFB_CONDITIONAL_TOTAL_SCIENTIFIC_HEAD_SHA256 } from "./cfbConditionalTotal";
 import { CFB_V1_MODEL_CONDITIONAL_TOTAL_PREVIOUS_RELEASE, CFB_V1_DISTRIBUTION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE, CFB_V1_PROBABILITY_CONDITIONAL_TOTAL_PREVIOUS_RELEASE, CFB_V1_SCORE_ARTIFACT_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "./cfbV1Decision";
-import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE, CFB_TOTAL_LEARNING_RELEASE, CFB_TOTAL_R4_FAMILY } from "./cfbConditionalTotalVersion";
+import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE, CFB_TOTAL_LEARNING_RELEASE, CFB_TOTAL_R4_FAMILY, CFB_TOTAL_R5_FAMILY, cfbLegacyTotalFamily } from "./cfbConditionalTotalVersion";
 import { CFB_TOTAL_LEARNING_SEED_OBSERVATIONS, cfbTotalLearningFeatures, cfbTotalPredictiveProbability } from "./cfbTotalSequentialLearning";
 import { CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE } from "./cfbV1Decision";
 import { CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE } from "./cfbMarketSharpAwareShadow";
@@ -162,9 +162,9 @@ import { CFB_PUBLIC_SCORE_DIRECTION_TOLERANCE_POINTS } from "./footballCrossMark
 import { isCurrentMarketCycleOpening } from "../dailyEdge/marketCycleOpening";
 
 export const CFB_MEMBER_FIXTURE_RELEASE =
-  "cfb_v1_member_fixture_2026_12_20_r106_sequential_total" as const;
+  "cfb_v1_member_fixture_2026_12_21_r107_locked_member_continuity" as const;
 export const CFB_PUBLIC_OUTCOME_CONTRACT_RELEASE =
-  "cfb_market_sharp_public_outcome_contract_2026_12_20_r85_sequential_total" as const;
+  "cfb_market_sharp_public_outcome_contract_2026_12_21_r86_resolved_margin_prices" as const;
 export const CFB_MEMBER_GAME_LIFECYCLE_RELEASE =
   "cfb_member_game_lifecycle_2026_10_14_r3_precutoff_card_lock_recovery" as const;
 export const CFB_CONTEXT_ONLY_QUOTE_CAPTURE_SKEW_MS = 5_000 as const;
@@ -207,7 +207,7 @@ export type CfbMemberFixture = {
   history: PreviewHistoryByTeam;
   availability: Record<string, DailyEdgeGameAvailability>;
   week: { label: string };
-  provenance: { availabilityEvidenceRelease?: typeof CFB_MEMBER_AVAILABILITY_RELEASE; sourceChecksum: string; openingCoverageGames: number; splitCoverageGames: number; sharpSplitCoverageGames: number; quarterbackCoverageGames: number; currentOddsGames: number };
+  provenance: { lockedMemberContinuity?: { release: string; retained: Array<{ providerGameId: string; lockedAt: string; dtoSha256: string }> }; availabilityEvidenceRelease?: typeof CFB_MEMBER_AVAILABILITY_RELEASE; sourceChecksum: string; openingCoverageGames: number; splitCoverageGames: number; sharpSplitCoverageGames: number; quarterbackCoverageGames: number; currentOddsGames: number };
   tracking: { trackingEligible: boolean; reason: string };
 };
 
@@ -1152,6 +1152,8 @@ function selectCfbMemberEvidenceWave(
   const conditionalTotalPrevious = completeRowsForRelease(conditionalTotalPreviousRows, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE);
   const sequentialTotalPreviousRows = rows.filter(row => String(row.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision);
   const sequentialTotalPrevious = completeRowsForRelease(sequentialTotalPreviousRows, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_TOTAL_R4_FAMILY.decision);
+  const resolvedMarginPreviousRows = rows.filter(row => String(row.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision);
+  const resolvedMarginPrevious = completeRowsForRelease(resolvedMarginPreviousRows, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_TOTAL_R5_FAMILY.decision);
   const currentDecisionRows = rows.filter((row) =>
     row.payload.decisions.decisionRelease === CFB_V1_DECISION_RELEASE);
   const current = completeRowsForRelease(currentDecisionRows, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_V1_DECISION_RELEASE);
@@ -1161,7 +1163,7 @@ function selectCfbMemberEvidenceWave(
   const newWave = latestValidRowsForRelease(currentDecisionRows, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_V1_DECISION_RELEASE);
   if (newWave && newWave.values.length < newWave.expected) {
     const merged = new Map(newWave.values.map(row => [row.providerGameId,row]));
-    for (const row of [...conditionalTotalPreviousRows, ...sequentialTotalPreviousRows]) {
+    for (const row of [...conditionalTotalPreviousRows, ...sequentialTotalPreviousRows, ...resolvedMarginPreviousRows]) {
       if (row.payload.slateGameCount !== newWave.expected || row.payload.season !== newWave.values[0]?.payload.season || !isValidImmutableBoundaryT60(row)) continue;
       if (!matchesCfbForwardEvidencePayloadHash(row.payload,row.payloadSha256) || !latestValidRowsForRelease([row], CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, String(row.payload.decisions.decisionRelease))) continue;
       merged.set(row.providerGameId,row);
@@ -1194,7 +1196,7 @@ function selectCfbMemberEvidenceWave(
   const resistancePrevious = completeRowsForRelease(resistancePreviousRows, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE) ??
     (resistancePriorAuthority ? immutableBoundaryTransitionRows(resistancePreviousRows, now, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE, resistancePriorAuthority) ??
       immutableLockOverlayRows(resistancePreviousRows, CFB_FORWARD_EVIDENCE_SCHEMA_RELEASE, CFB_FORWARD_MEMBER_RELEASE, CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE, resistancePriorAuthority) : null);
-  const coordinatorIntegrationPreviousAuthority = sequentialTotalPrevious ?? conditionalTotalPrevious ?? priceBoundaryPrevious ?? pressureReactionPrevious ?? resistancePrevious ?? marketEvidencePrevious ?? priceContextPrevious ?? normalizedPmfPrevious ?? owlsGradePrevious ?? pmfCoherencePrevious ?? parlayLeanPrevious ?? coordinatorIntegrationPrevious ?? finalWinnerPrevious ??
+  const coordinatorIntegrationPreviousAuthority = resolvedMarginPrevious ?? sequentialTotalPrevious ?? conditionalTotalPrevious ?? priceBoundaryPrevious ?? pressureReactionPrevious ?? resistancePrevious ?? marketEvidencePrevious ?? priceContextPrevious ?? normalizedPmfPrevious ?? owlsGradePrevious ?? pmfCoherencePrevious ?? parlayLeanPrevious ?? coordinatorIntegrationPrevious ?? finalWinnerPrevious ??
     exactPriceActionabilityPrevious ?? marketReaderPreviousAuthority;
   const immutableBoundaryTransition = coordinatorIntegrationPreviousAuthority
     ? immutableBoundaryTransitionRows(
@@ -1207,6 +1209,7 @@ function selectCfbMemberEvidenceWave(
       )
     : null;
   if (immutableBoundaryTransition) return immutableBoundaryTransition;
+  if (resolvedMarginPrevious) return resolvedMarginPrevious;
   if (sequentialTotalPrevious) return sequentialTotalPrevious;
   if (conditionalTotalPrevious) return conditionalTotalPrevious;
   if (priceBoundaryPrevious) return priceBoundaryPrevious;
@@ -1404,8 +1407,8 @@ function latestValidRowsForRelease(
   const pmfCoherencePrevious = decisionRelease === CFB_V1_PMF_COHERENCE_PREVIOUS_DECISION_RELEASE;
   const priorCompatibilityFamily = pmfCoherencePrevious ||
     decisionRelease === CFB_V1_PARLAY_LEAN_PREVIOUS_DECISION_RELEASE;
-  const r4 = decisionRelease === CFB_TOTAL_R4_FAMILY.decision;
-  const expectedProductionRelease = r4 ? CFB_TOTAL_R4_FAMILY.production : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE : decisionRelease===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE?CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE:priorCompatibilityFamily
+  const legacyTotal = cfbLegacyTotalFamily(decisionRelease);
+  const expectedProductionRelease = legacyTotal ? legacyTotal.production : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE : decisionRelease===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE?CFB_MARKET_SHARP_AWARE_PRICE_BOUNDARY_PREVIOUS_PRODUCTION_RELEASE:priorCompatibilityFamily
     ? CFB_MARKET_SHARP_AWARE_PMF_COHERENCE_PREVIOUS_PRODUCTION_RELEASE
     : coordinatorIntegrationPrevious
     ? CFB_MARKET_SHARP_AWARE_COORDINATOR_INTEGRATION_PREVIOUS_PRODUCTION_RELEASE
@@ -1418,19 +1421,19 @@ function latestValidRowsForRelease(
           : decisionRelease === CFB_V1_DECISION_RELEASE ? CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE : CFB_MARKET_SHARP_AWARE_CONDITIONAL_TOTAL_PREVIOUS_PRODUCTION_RELEASE;
   const expectedPolicyRelease = decisionRelease===CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE?CFB_V1_PRICE_BOUNDARY_PREVIOUS_GRADE_POLICY_RELEASE:exactPricePrevious
     ? CFB_V1_EXACT_PRICE_ACTIONABILITY_PREVIOUS_GRADE_POLICY_RELEASE
-    : r4 || decisionRelease === CFB_V1_DECISION_RELEASE || decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_GRADE_POLICY_RELEASE
+    : legacyTotal || decisionRelease === CFB_V1_DECISION_RELEASE || decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_GRADE_POLICY_RELEASE
     : decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE ? CFB_V1_PRESSURE_REACTION_PREVIOUS_GRADE_POLICY_RELEASE
     : decisionRelease === CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE || decisionRelease === CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE
       ? CFB_V1_RESISTANCE_PREVIOUS_GRADE_POLICY_RELEASE : CFB_V1_PRICE_CONTEXT_PREVIOUS_GRADE_POLICY_RELEASE;
-  const expectedModelRelease = r4 ? CFB_TOTAL_R4_FAMILY.model : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_MODEL_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : priorCompatibilityFamily
+  const expectedModelRelease = legacyTotal ? legacyTotal.model : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_MODEL_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : priorCompatibilityFamily
     ? CFB_V1_PMF_COHERENCE_PREVIOUS_MODEL_RELEASE
     : decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE
       ? CFB_V1_PRESSURE_REACTION_PREVIOUS_MODEL_RELEASE : decisionRelease === CFB_V1_DECISION_RELEASE ? CFB_V1_MODEL_RELEASE : CFB_V1_MODEL_CONDITIONAL_TOTAL_PREVIOUS_RELEASE;
-  const expectedDistributionRelease = r4 ? CFB_TOTAL_R4_FAMILY.distribution : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_DISTRIBUTION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : priorCompatibilityFamily
+  const expectedDistributionRelease = legacyTotal ? legacyTotal.distribution : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_DISTRIBUTION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : priorCompatibilityFamily
     ? CFB_V1_PMF_COHERENCE_PREVIOUS_DISTRIBUTION_RELEASE
     : decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE
       ? CFB_V1_PRESSURE_REACTION_PREVIOUS_DISTRIBUTION_RELEASE : decisionRelease === CFB_V1_DECISION_RELEASE ? CFB_V1_DISTRIBUTION_RELEASE : CFB_V1_DISTRIBUTION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE;
-  const expectedProbabilityRelease = r4 ? CFB_TOTAL_R4_FAMILY.probability : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_PROBABILITY_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : priorCompatibilityFamily
+  const expectedProbabilityRelease = legacyTotal ? legacyTotal.probability : decisionRelease === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE ? CFB_V1_PROBABILITY_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : priorCompatibilityFamily
     ? CFB_V1_PMF_COHERENCE_PREVIOUS_PROBABILITY_RELEASE
     : decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE
       ? CFB_V1_PRESSURE_REACTION_PREVIOUS_PROBABILITY_RELEASE : decisionRelease === CFB_V1_DECISION_RELEASE ? CFB_V1_PROBABILITY_RELEASE : CFB_V1_PROBABILITY_CONDITIONAL_TOTAL_PREVIOUS_RELEASE;
@@ -1441,7 +1444,7 @@ function latestValidRowsForRelease(
     : decisionRelease === CFB_V1_MARKET_EVIDENCE_PREVIOUS_DECISION_RELEASE ? CFB_V1_MARKET_EVIDENCE_PREVIOUS_CALIBRATION_RELEASE
     : decisionRelease === CFB_V1_RESISTANCE_PREVIOUS_DECISION_RELEASE ? CFB_V1_RESISTANCE_PREVIOUS_CALIBRATION_RELEASE
     : decisionRelease === CFB_V1_PRESSURE_REACTION_PREVIOUS_DECISION_RELEASE ? CFB_V1_PRESSURE_REACTION_PREVIOUS_CALIBRATION_RELEASE
-    : r4 || decisionRelease === CFB_V1_DECISION_RELEASE || String(decisionRelease) === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE || decisionRelease === CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE ? CFB_V1_CALIBRATION_RELEASE : CFB_V1_OWLS_PREVIOUS_CALIBRATION_RELEASE;
+    : legacyTotal || decisionRelease === CFB_V1_DECISION_RELEASE || String(decisionRelease) === CFB_V1_DECISION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE || decisionRelease === CFB_V1_PRICE_BOUNDARY_PREVIOUS_DECISION_RELEASE ? CFB_V1_CALIBRATION_RELEASE : CFB_V1_OWLS_PREVIOUS_CALIBRATION_RELEASE;
   const latest = new Map<string, CfbForwardStoredEvidence>();
   for (const row of rows) {
     if (row.payload.schemaRelease !== schemaRelease || row.payload.memberRelease !== memberRelease) continue;
@@ -1470,7 +1473,7 @@ function latestValidRowsForRelease(
         decision.modelRelease !== expectedModelRelease ||
         decision.distributionRelease !== expectedDistributionRelease ||
         decision.probabilityRelease !== expectedProbabilityRelease ||
-        decision.calibrationRelease !== (decision.market === "total" && row.payload.authoritativeForecast?.conditionalTotalReceipt?.applied && (r4 || decisionRelease === CFB_V1_DECISION_RELEASE) ? r4 ? CFB_TOTAL_R4_FAMILY.calibration : CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE : expectedCalibrationRelease) ||
+        decision.calibrationRelease !== (decision.market === "total" && row.payload.authoritativeForecast?.conditionalTotalReceipt?.applied && (legacyTotal || decisionRelease === CFB_V1_DECISION_RELEASE) ? legacyTotal ? legacyTotal.calibration : CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE : expectedCalibrationRelease) ||
         decision.policyRelease !== expectedPolicyRelease ||
         decision.gradeAdjustment?.release !== expectedProductionRelease
       )
@@ -1589,10 +1592,10 @@ function buildGame(row: CfbForwardStoredEvidence, movementRows: CfbForwardMarket
       expectedHomePoints: primaryForecast.expectedHomePoints,
       representativeScore: primaryForecast.representativeScore,
       interval80: primaryForecast.interval80,
-      modelRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.model : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_MODEL_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_MODEL_RELEASE,
-      distributionRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.distribution : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_DISTRIBUTION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_DISTRIBUTION_RELEASE,
-      probabilityRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.probability : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_PROBABILITY_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_PROBABILITY_RELEASE,
-      artifactRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.artifact : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_SCORE_ARTIFACT_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_SCORE_ARTIFACT_RELEASE,
+      modelRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.model : String(payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.model : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_MODEL_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_MODEL_RELEASE,
+      distributionRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.distribution : String(payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.distribution : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_DISTRIBUTION_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_DISTRIBUTION_RELEASE,
+      probabilityRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.probability : String(payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.probability : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_PROBABILITY_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_PROBABILITY_RELEASE,
+      artifactRelease: String(payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY.artifact : String(payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY.artifact : String(payload.decisions.decisionRelease) !== CFB_V1_DECISION_RELEASE ? CFB_V1_SCORE_ARTIFACT_CONDITIONAL_TOTAL_PREVIOUS_RELEASE : CFB_V1_SCORE_ARTIFACT_RELEASE,
     },
     footballOnlyProjection: independentForecast ? {
       awayWinProbability: 1 - independentForecast.homeWinProbability,
@@ -1670,7 +1673,8 @@ function assertCfbPublicPredictionCoherence(args: {
     }
     const totalReceipt = args.payload.authoritativeForecast?.conditionalTotalReceipt;
     const originalR4 = String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R4_FAMILY.decision;
-    if (market === "total" && (String(args.payload.decisions.decisionRelease) === CFB_V1_DECISION_RELEASE || originalR4) && totalReceipt?.applied) {
+    const originalR5 = String(args.payload.decisions.decisionRelease) === CFB_TOTAL_R5_FAMILY.decision;
+    if (market === "total" && (String(args.payload.decisions.decisionRelease) === CFB_V1_DECISION_RELEASE || originalR4 || originalR5) && totalReceipt?.applied) {
       if (!originalR4) {
         const learning = totalReceipt.learning;
         if (!learning || learning.release !== CFB_TOTAL_LEARNING_RELEASE || !/^[a-f0-9]{64}$/.test(learning.stateSha256) || !Number.isFinite(Date.parse(learning.asOf)) || Date.parse(learning.asOf) > Date.parse(args.payload.capturedAt) || !Number.isInteger(learning.observationCount) || learning.observationCount < CFB_TOTAL_LEARNING_SEED_OBSERVATIONS || !Array.isArray(learning.features) || learning.features.length !== 7 || !learning.features.every(Number.isFinite) || learning.features[0] !== 1 || !Number.isFinite(totalReceipt.targetConditionalOver) || !Number.isFinite(learning.logitMean) || !(learning.logitVariance > 0) || !Number.isFinite(learning.logitVariance) || Math.abs(cfbTotalPredictiveProbability(learning.logitMean, learning.logitVariance) - totalReceipt.targetConditionalOver!) > 1e-9 || Math.abs(learning.conditionalOver - totalReceipt.targetConditionalOver!) > 1e-9) {
