@@ -2,6 +2,13 @@
 
 Status: **private design review; not approved for member rollout**.
 
+December 21 visual refinement: the scope remains the opened game reader. The
+site navigation, game/slate cards and market-selection cards retain their prior
+design. The Stats card structure is preserved. Clearer boundaries, restrained
+surface contrast and spacing distinguish the selected read and Market evidence
+groups. A reader-only interactive copy is available directly in the chat, so
+reviewing this styling does not depend on a running localhost link.
+
 Starting production base: `d9c4386b284cb5717848fda6a720a95915b8cf76`.
 Task branch: `codex/reader-design-review-20261220`.
 Isolated worktree: `/private/tmp/oddsphere-reader-design-review-20261220`.

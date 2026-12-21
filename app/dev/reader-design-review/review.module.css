@@ -46,3 +46,51 @@
   .shell > header > div > div:first-child { flex-wrap:wrap; height:auto; row-gap:8px; padding-top:10px; padding-bottom:10px; }
   .shell > header > div > div:first-child > nav { order:3; flex-basis:100%; width:100%; }
 }
+
+/* Major evidence groups have visible boundaries; rows and quantitative marks
+   stay quiet so the hierarchy reads at a glance. Review-only presentation. */
+.reader { --section-border:#51405f; --surface-raised:#1b1524; }
+.reader { background:#100d17; border-color:#695080; box-shadow:0 18px 70px -55px #8b5cf670; }
+.selectedRead { margin:0 24px 22px; padding:22px 24px; background:#23192f; border:1px solid #70538a; border-left:3px solid #b99cf4; border-radius:12px; }
+.quote { border-left-color:#614972; }
+.tabs { background:#1c1527; border-color:#5a426d; gap:12px; }
+.tabs button { padding:14px 16px; color:#c4b7d4; font-size:14px; }
+.tabs button[aria-pressed=true] { background:#342244; color:#f1e8ff; border-bottom-color:#d1adff; }
+.body:has([data-review-chart]) { background:#100d17; }
+.body:has([data-review-chart]) > * + * { margin-top:24px; }
+.body:has([data-review-chart]) > .sectionTitle { border-left:3px solid #aa82d0; padding-left:12px; }
+.sectionTitle h3 { color:#f4eefb; }
+.tracker { background:#1a1523; border:1px solid var(--section-border); border-radius:12px; overflow:hidden; }
+.trackerHeading { padding:14px 18px; border-bottom:1px solid #44334f; }
+.trackerHeading h4 { color:#e5d4f5; font-size:14px; }
+.trackerHeading span { color:#b3a5c1; }
+.oddsHeader { background:#292032; color:#c7b5d7; padding:10px 18px; }
+.oddsRow { padding:16px 18px; border-top-color:#41304d; }
+.lineTracker { background:#14222d; border:1px solid #476270; border-left:3px solid #70d0ef; border-radius:12px; }
+.lineTracker h4 { color:#a8e3f7; font-size:14px; }
+.lineTracker p,.lineTracker > small { color:#b5c4d0; }
+.history { padding:0 14px; background:#1b1524; border:1px solid #493750; border-radius:10px; }
+.history summary { padding:12px 0; color:#d6b8f4; }
+.splitCard { background:#241a30; border-color:#795990; box-shadow:none; }
+.splitCard > h4 { color:#d6b9f7; font-size:15px; }
+.splitSource { color:#b5a4c6; }
+.chart { background:#1a1623; border:1px solid #5a466b; border-radius:12px; padding:22px; }
+.legend { color:#c5b9d2; }
+.plot text { fill:#c2b6ce; }
+.sourceFooter { background:#16111e; border-top-color:#4a365b; color:#b2a2c0; }
+@media(max-width:700px) {
+  .selectedRead { margin:0 12px 18px; padding:16px; }
+  .quote { border-left:0; border-top-color:#614972; }
+  .tabs { padding:0 12px; gap:6px; }
+  .tabs button { padding:13px 12px; font-size:13px; }
+  .body:has([data-review-chart]) { padding:20px 12px; }
+  .body:has([data-review-chart]) > * + * { margin-top:18px; }
+  .trackerHeading { padding:12px 10px; gap:8px; }
+  .trackerHeading h4 { font-size:12px; }
+  .oddsHeader { padding:10px 8px; }
+  .oddsRow { padding:13px 8px; }
+  .splitCard { padding:14px 10px; }
+  .splitCard > h4 { font-size:11px; }
+  .chart { padding:16px 12px; }
+  .history { padding:0 10px; }
+}
