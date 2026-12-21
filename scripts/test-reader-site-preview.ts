@@ -51,7 +51,7 @@ async function main() {
     const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     return new Map(file.statements.filter(ts.isFunctionDeclaration).map(node => [node.name?.text, node.getText(file)]));
   };
-  const allowed = new Set(["ActualDailyEdgePreview", "ReaderSurface", "MobileReaderSheet", "SlateHeader", "SoccerCompetitionBar"]);
+  const allowed = new Set(["ActualDailyEdgePreview", "ReaderSurface", "MobileReaderSheet", "SlateHeader", "SoccerCompetitionBar", "EdgeBoard", "BoardGameCard"]);
   const after = functions(current);
   let unchanged = 0;
   for (const [name, text] of functions(base)) {

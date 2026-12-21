@@ -49,8 +49,10 @@ function labelAtBookLine(label:string,line:number|null|undefined):string {
     label.replace(/(?:[+−-]?\d+(?:\.\d+)?|PK)$/i,formatContractLine(line));
 }
 
-export default function PredictionMarketPanel({game,marketKey,variant,illustrativeSample=false}:{
+export default function PredictionMarketPanel({game,marketKey,variant,illustrativeSample=false,developmentEndpoint}:{
   game:DailyEdgeGameDto;marketKey:keyof DailyEdgeGameDto["markets"];variant:"mobile"|"desktop";illustrativeSample?:boolean;
+  /** Private local review only; production keeps its existing endpoint. */
+  developmentEndpoint?:string;
 }) {
   const [receipt,setReceipt]=useState<Receipt&{key:string;checkedAt:number}|null>(null);
   const [range,setRange]=useState<"all"|"24h">("all");
@@ -76,7 +78,8 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
   }
   if(game.awayTeamDisplayName)query.set("awayName",game.awayTeamDisplayName);
   if(game.homeTeamDisplayName)query.set("homeName",game.homeTeamDisplayName);
-  const key="/api/lab/prediction-market?"+query;
+  const endpoint=process.env.NODE_ENV==="development"&&developmentEndpoint==="/dev/reader-design-review/chart"?developmentEndpoint:"/api/lab/prediction-market";
+  const key=endpoint+"?"+query;
   const coveredCompetition=game.sport!=="soccer"||game.id.startsWith("soccer-epl-")||game.id.startsWith("soccer-ucl-")||["english_premier_league","uefa_champions_league"].includes(game.soccerCompetitionContext?.competition??"");
   const enabled=!illustrativeSample&&!!game.gameStartAt&&coveredCompetition;
   useEffect(()=>{

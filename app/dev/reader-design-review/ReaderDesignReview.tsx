@@ -99,7 +99,7 @@ function OutcomeName({ sample, tape }: { sample: ReviewSample; tape: OutcomeTape
   const side = tape.side === "away" || tape.label.toUpperCase().startsWith(g.awayTeam.toUpperCase()) ? "away" : tape.side === "home" || tape.label.toUpperCase().startsWith(g.homeTeam.toUpperCase()) ? "home" : null;
   return side ? <Identity game={g} side={side} compact/> : <strong className={styles.outcomeName}>{tape.label}</strong>;
 }
-export function MarketPanel({ sample, sport, marketKey }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey }) {
+export function MarketPanel({ sample, sport, marketKey, history }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey; history?: React.ReactNode }) {
   const m = getMarket(sample, marketKey), tapes = outcomeTapes(m, sample, marketKey), kind = lineKind(sport, nativeKey(marketKey));
   const selected = tapes.find(t => t.label === m.pick || t.side === "selected") ?? tapes[0];
   const book = selected?.stops.at(-1)?.sportsbook ?? null;
@@ -136,7 +136,7 @@ export function MarketPanel({ sample, sport, marketKey }: { sample: ReviewSample
     </section>
     <section className={styles.splitSection} aria-label="Betting splits"><div className={styles.splitHeading}><h3>Betting splits</h3><span>Money and tickets</span></div><div className={styles.splits}><SplitCard title="Public consensus" section={consensus}/><SplitCard title="Sharp book splits" section={sharp}/></div></section>
     {m.marketInterpretation?.detail?.length ? <p className={styles.marketNote}>{m.marketInterpretation.detail.join(" ")}</p> : null}
-    <ComparisonHistory sample={sample} marketKey={marketKey}/>
+    {history ?? <ComparisonHistory sample={sample} marketKey={marketKey}/>}
   </div>;
 }
 function PriceHistory({ tapes, kind }: { tapes: OutcomeTape[]; kind: "spread" | "total" | null }) {

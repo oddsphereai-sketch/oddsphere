@@ -1,13 +1,13 @@
-.review { color:#f1eff8; font-size:14px; line-height:1.5; --muted:#a6a0b5; --cyan:#70d0ef; --violet:#b99cf4; }
-.review * { box-sizing:border-box; min-width:0; }
-.review button, .review summary { cursor:pointer; }
-.review button:focus-visible, .review summary:focus-visible { outline:2px solid var(--cyan); outline-offset:4px; }
-.review h1,.review h2,.review h3,.review h4,.review p { margin:0; }
-.review small { display:block; color:var(--muted); font-size:11px; font-weight:400; }
-.review table { border-collapse:collapse; width:100%; text-align:left; font-variant-numeric:tabular-nums; }
-.review th { color:#b5a9c9; font-size:11px; font-weight:600; padding:12px; }
-.review td { padding:12px; border-top:1px solid #ffffff0c; vertical-align:top; }
-.review pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; color:#aaa3bd; max-height:480px; overflow:auto; }
+.review:not(:where([data-native-chart] *)) { color:#f1eff8; font-size:14px; line-height:1.5; --muted:#a6a0b5; --cyan:#70d0ef; --violet:#b99cf4; }
+.review *:not(:where([data-native-chart] *)) { box-sizing:border-box; min-width:0; }
+.review button:not(:where([data-native-chart] *)), .review summary:not(:where([data-native-chart] *)) { cursor:pointer; }
+.review button:focus-visible:not(:where([data-native-chart] *)), .review summary:focus-visible:not(:where([data-native-chart] *)) { outline:2px solid var(--cyan); outline-offset:4px; }
+.review h1:not(:where([data-native-chart] *)), .review h2:not(:where([data-native-chart] *)), .review h3:not(:where([data-native-chart] *)), .review h4:not(:where([data-native-chart] *)), .review p:not(:where([data-native-chart] *)) { margin:0; }
+.review small:not(:where([data-native-chart] *)) { display:block; color:var(--muted); font-size:11px; font-weight:400; }
+.review table:not(:where([data-native-chart] *)) { border-collapse:collapse; width:100%; text-align:left; font-variant-numeric:tabular-nums; }
+.review th:not(:where([data-native-chart] *)) { color:#b5a9c9; font-size:11px; font-weight:600; padding:12px; }
+.review td:not(:where([data-native-chart] *)) { padding:12px; border-top:1px solid #ffffff0c; vertical-align:top; }
+.review pre:not(:where([data-native-chart] *)) { white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; color:#aaa3bd; max-height:480px; overflow:auto; }
 .reviewNotice { border:1px solid #a78bfa32; border-radius:12px; background:#181321; padding:12px 16px; display:flex; gap:8px 18px; flex-wrap:wrap; align-items:center; color:#cbb6f6; font-size:12px; }
 .reviewNotice > span { color:var(--muted); }.reviewNotice details { flex-basis:100%; }.reviewNotice summary { color:#b9b1c7; }.coverage { padding:12px 0; overflow-x:auto; }.coverage table { min-width:620px; }.coverage p { margin:8px 0; }
 .boardHeader { display:flex; justify-content:space-between; align-items:center; gap:20px; margin:28px 0 20px; }.boardHeader h1 { font-size:32px; line-height:1.25; font-weight:850; letter-spacing:-1px; margin:4px 0; }.boardHeader p:not(.eyebrow) { color:var(--muted); }
@@ -322,3 +322,23 @@
 @media(pointer:coarse) {
   .siteReaderBody .readHeading .explanationLink { min-height:44px; }
 }
+/* Same game-card shell; projected score leads, explanations stay in the reader. */
+.compactCardBody { margin-top:18px; color:#f4effa; }
+.scoreLabel { color:#bfb0cf; font-size:10px; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+.cardScore { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; margin-top:7px; padding:12px 0; }
+.cardScore > div { min-width:0; }
+.cardScore > div:last-child { text-align:right; }
+.cardScore > div > span { color:#ae9ebd; font-size:10px; font-weight:700; }
+.cardScore strong { display:block; margin-top:2px; font-size:36px; font-weight:850; line-height:1.1; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+.cardScore > span { color:#796a88; font-size:22px; }
+.cardPrice { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; padding-top:10px; border-top:1px solid #ffffff10; font-size:11px; }
+.cardPrice > span { color:#b6a5c6; margin-right:auto; }
+.cardPrice > strong { color:#d9c3f4; font-size:14px; font-weight:750; }
+.cardPrice small { color:#a28eb5; font-size:10px; }
+.noScore { color:#c6b5d6; font-size:14px; padding:20px 0; }
+@media(max-width:600px) { .cardScore strong { font-size:34px; }.compactCardBody { margin-top:14px; } }
+/* Frame the existing site chart without changing its SVG, axes or geometry. */
+.nativeChart { overflow:hidden; border:1px solid #584367; border-radius:12px; background:#0d0b13; }
+.nativeChart { font-size:1rem; line-height:1.5; }
+.siteReaderBody .selectedRead { background:#191421; border-color:#584367; border-left-width:2px; border-left-color:#b99cf4; }
+.siteReaderBody .tabs { background:#15111c; border-color:#45354f; }

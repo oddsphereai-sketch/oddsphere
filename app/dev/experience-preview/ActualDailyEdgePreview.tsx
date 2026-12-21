@@ -191,7 +191,9 @@ const MLB_TEAM_ACCENT: Record<string, string> = {
   SF: "#FF6A2A", STL: "#E33852", TB: "#8FBCE6", TEX: "#F03A4F", TOR: "#4F8DE3", WSH: "#E23B47",
 };
 
-export type DevelopmentReaderBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; sport: Sport }) => ReactNode;
+export type DevelopmentReaderBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; sport: Sport; variant: "desktop" | "mobile" }) => ReactNode;
+
+export type DevelopmentCardBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; sport: Sport; score: {away: number; home: number} | null }) => ReactNode;
 
 export default function ActualDailyEdgePreview({
   snapshot,
@@ -212,10 +214,12 @@ export default function ActualDailyEdgePreview({
   sportSwitchDestinations,
   onEmbeddedSportChange,
   developmentReaderBody,
+  developmentCardBody,
   developmentSportActivity,
 }: {
   /** Local reader review only. Ignored in every production build. */
   developmentReaderBody?: DevelopmentReaderBody;
+  developmentCardBody?: DevelopmentCardBody;
   developmentSportActivity?: DailyEdgeSportActivityMap;
   snapshot: DailyEdgeResponse;
   history: PreviewHistoryByTeam;
@@ -235,6 +239,7 @@ export default function ActualDailyEdgePreview({
   sportSwitchDestinations?: Partial<Record<Sport, string>>;
   onEmbeddedSportChange?: (sport: Sport) => void;
 }) {
+  const cardBody = process.env.NODE_ENV === "development" ? developmentCardBody : undefined;
   const readerBody = process.env.NODE_ENV === "development" ? developmentReaderBody : undefined;
   const router = useRouter();
   const pathname = usePathname();
@@ -661,7 +666,7 @@ export default function ActualDailyEdgePreview({
         </div> : <CollapsedReader game={game} market={market} marketKey={marketKey} sport={sport} onOpen={() => selectGame(game, marketKey)} onOpenMarket={(nextMarket) => selectGame(game, nextMarket)} index={scopedGameIndex} total={scopedGames.length} />}
       </div>
 
-      <EdgeBoard key={sport === "cbb" ? cbbBoardDate : "current"} games={scopedGames} sport={sport} activeId={selectedCbbScheduleId === null ? game.id : ""} activeMarket={marketKey} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} groupByDay={Boolean(renderedWeeklySlate) || sport === "cbb"} cfbScopeControl={cfbScopeControl} marketingSample={embeddedSample} cbbScheduledGames={cbbDailySchedule?.games} activeCbbScheduledId={selectedCbbScheduleId} selectCbbScheduledGame={selectCbbScheduledGame} />
+      <EdgeBoard developmentCardBody={cardBody} key={sport === "cbb" ? cbbBoardDate : "current"} games={scopedGames} sport={sport} activeId={selectedCbbScheduleId === null ? game.id : ""} activeMarket={marketKey} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} groupByDay={Boolean(renderedWeeklySlate) || sport === "cbb"} cfbScopeControl={cfbScopeControl} marketingSample={embeddedSample} cbbScheduledGames={cbbDailySchedule?.games} activeCbbScheduledId={selectedCbbScheduleId} selectCbbScheduledGame={selectCbbScheduledGame} />
 
       {sport === "nba" && displaySnapshot.nbaRollingSchedule?.games.length ? (
         <BasketballRollingSchedule schedule={displaySnapshot.nbaRollingSchedule} sport="nba" />
@@ -864,7 +869,7 @@ function ReaderSurface({ game, market, marketKey, sport, history, pitcherFirstIn
       {isUclGame(game) ? <MatchupColorAccent game={game} sport={sport} /> : null}
       <ReaderHeader game={game} market={market} sport={sport} onCollapse={onCollapse} index={index} total={total} />
       <MarketStrip game={game} sport={sport} active={marketKey} setActive={setMarket} />
-      {detailState ? <ReaderDetailPending state={detailState} onRetry={onRetryDetail} /> : developmentReaderBody ? developmentReaderBody({ game, marketKey, sport }) : <>
+      {detailState ? <ReaderDetailPending state={detailState} onRetry={onRetryDetail} /> : developmentReaderBody ? developmentReaderBody({ game, marketKey, sport, variant: "desktop" }) : <>
       <ReaderEvidence game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability} sample={sample} illustrativeSample={illustrativeSample} />
       <DeepResearchToggle open={deepOpen} setOpen={setDeepOpen} market={market} marketKey={marketKey} game={game} illustrativeSample={illustrativeSample} />
       {deepOpen ? <DeepResearch game={game} market={market} marketKey={marketKey} sport={sport} history={history} sample={sample} setSample={setSample} view={deepView} setView={setDeepView} illustrativeSample={illustrativeSample} /> : null}
@@ -980,7 +985,7 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
         </div>
         <div className="shrink-0"><MarketStrip game={reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" data-reader-scroll-body>
-          {reader.detailState ? <ReaderDetailPending state={reader.detailState} onRetry={reader.onRetryDetail} /> : reader.developmentReaderBody ? reader.developmentReaderBody({ game: reader.game, marketKey: reader.marketKey, sport: reader.sport }) : <>
+          {reader.detailState ? <ReaderDetailPending state={reader.detailState} onRetry={reader.onRetryDetail} /> : reader.developmentReaderBody ? reader.developmentReaderBody({ game: reader.game, marketKey: reader.marketKey, sport: reader.sport, variant: "mobile" }) : <>
           <ReaderEvidence game={reader.game} market={reader.market} marketKey={reader.marketKey} sport={reader.sport} history={reader.history} pitcherFirstInningHistory={reader.pitcherFirstInningHistory} availability={reader.availability} sample={reader.sample} illustrativeSample={reader.illustrativeSample} />
           <DeepResearchToggle open={reader.deepOpen} setOpen={reader.setDeepOpen} market={reader.market} marketKey={reader.marketKey} game={reader.game} illustrativeSample={reader.illustrativeSample} />
           {reader.deepOpen ? <DeepResearch game={reader.game} market={reader.market} marketKey={reader.marketKey} sport={reader.sport} history={reader.history} sample={reader.sample} setSample={reader.setSample} view={reader.deepView} setView={reader.setDeepView} illustrativeSample={reader.illustrativeSample} /> : null}
@@ -2734,7 +2739,7 @@ export function cbbBoardEntriesForFilter(analyzed: DailyEdgeGameDto[], pending: 
   return cbbChronologicalBoardEntries(analyzed, filter === "all" ? pending : []);
 }
 
-export function EdgeBoard({ games, sport, activeId, activeMarket, selectGame, prefetchGameDetail, groupByDay = false, cfbScopeControl, marketingSample = false, cbbScheduledGames = [], activeCbbScheduledId = null, selectCbbScheduledGame }: { games: DailyEdgeGameDto[]; sport: Sport; activeId: string; activeMarket: MarketKey; selectGame: (game: DailyEdgeGameDto, market?: MarketKey) => void | Promise<void>; prefetchGameDetail: (game: DailyEdgeGameDto) => void; groupByDay?: boolean; cfbScopeControl?: { active: CfbBoardScope; fbsCount: number; divisionICount: number; onChange: (scope: CfbBoardScope) => void }; marketingSample?: boolean; cbbScheduledGames?: CbbRollingScheduleDto["games"]; activeCbbScheduledId?: number | null; selectCbbScheduledGame?: (game: CbbRollingScheduleDto["games"][number]) => void }) {
+export function EdgeBoard({ games, sport, activeId, activeMarket, selectGame, prefetchGameDetail, groupByDay = false, cfbScopeControl, marketingSample = false, cbbScheduledGames = [], activeCbbScheduledId = null, selectCbbScheduledGame, developmentCardBody }: { developmentCardBody?: DevelopmentCardBody; games: DailyEdgeGameDto[]; sport: Sport; activeId: string; activeMarket: MarketKey; selectGame: (game: DailyEdgeGameDto, market?: MarketKey) => void | Promise<void>; prefetchGameDetail: (game: DailyEdgeGameDto) => void; groupByDay?: boolean; cfbScopeControl?: { active: CfbBoardScope; fbsCount: number; divisionICount: number; onChange: (scope: CfbBoardScope) => void }; marketingSample?: boolean; cbbScheduledGames?: CbbRollingScheduleDto["games"]; activeCbbScheduledId?: number | null; selectCbbScheduledGame?: (game: CbbRollingScheduleDto["games"][number]) => void }) {
   const [filter, setFilter] = useState<BoardFilter>("all");
   const [focus, setFocus] = useState<MarketKey | null>(null);
   const [cfbSearch, setCfbSearch] = useState("");
@@ -2903,7 +2908,7 @@ export function EdgeBoard({ games, sport, activeId, activeMarket, selectGame, pr
           return <section key={date || "slate"}>
             {date ? <div className="mb-3 flex items-center gap-3 border-b border-white/[0.07] pb-2"><span className="rounded-lg border border-violet-400/25 bg-violet-500/[0.08] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-violet-100">{date === "Unscheduled" ? "Date TBD" : boardDateLabel(rows[0]?.game.gameStartAt, groupingTimeZone)}</span><span className="text-[9px] font-bold text-gray-600">{rows.length} {rows.length === 1 ? "match" : "matches"}</span></div> : null}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map((entry) => entry.kind === "analyzed"
-              ? <BoardGameCard key={entry.game.id} game={entry.game} sport={sport} headlineMarket={headlineMarketFor(entry.game)} active={activeId === entry.game.id} activeMarket={activeId === entry.game.id ? activeMarket : null} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} illustrativeSample={marketingSample} />
+              ? <BoardGameCard developmentCardBody={process.env.NODE_ENV === "development" ? developmentCardBody : undefined} key={entry.game.id} game={entry.game} sport={sport} headlineMarket={headlineMarketFor(entry.game)} active={activeId === entry.game.id} activeMarket={activeId === entry.game.id ? activeMarket : null} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} illustrativeSample={marketingSample} />
               : selectCbbScheduledGame ? <CbbScheduledCard key={entry.game.id} game={entry.game} active={activeCbbScheduledId === entry.game.externalId} onSelect={selectCbbScheduledGame} /> : null)}</div>
           </section>;
         })}
@@ -2920,7 +2925,8 @@ function cfbGameMatchesSearch(game: Pick<DailyEdgeGameDto, "awayTeam" | "homeTea
     .some((value) => value?.toLowerCase().replace(/[^a-z0-9]/g, "").includes(needle));
 }
 
-function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, selectGame, prefetchGameDetail, illustrativeSample = false }: { game: DailyEdgeGameDto; sport: Sport; headlineMarket: MarketKey; active: boolean; activeMarket: MarketKey | null; selectGame: (game: DailyEdgeGameDto, market?: MarketKey) => void | Promise<void>; prefetchGameDetail: (game: DailyEdgeGameDto) => void; illustrativeSample?: boolean }) {
+function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, selectGame, prefetchGameDetail, illustrativeSample = false, developmentCardBody }: { developmentCardBody?: DevelopmentCardBody; game: DailyEdgeGameDto; sport: Sport; headlineMarket: MarketKey; active: boolean; activeMarket: MarketKey | null; selectGame: (game: DailyEdgeGameDto, market?: MarketKey) => void | Promise<void>; prefetchGameDetail: (game: DailyEdgeGameDto) => void; illustrativeSample?: boolean }) {
+  const compactBody = process.env.NODE_ENV === "development" ? developmentCardBody : undefined;
   const finalScore = game.result?.finalScore ?? null;
   const headlineKey = headlineMarket;
   const headlineMarketData = game.markets[headlineKey];
@@ -2974,6 +2980,7 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
             <LockBadge lockState={game.lockState} lockedAt={game.lockedAt} scheduledLockAt={game.scheduledLockAt} className="font-black uppercase tracking-wider text-emerald-300" />
           </div>
         </div>
+        {compactBody ? compactBody({ game, marketKey: headlineKey, sport, score: game.lockState === "locked" ? game.projected : projectionIsUnavailable(game) || soccerMoneylineScoreRefreshing ? null : { away: footballExpectedAway ?? soccerScore?.displayedScore.away ?? game.projected.away, home: footballExpectedHome ?? soccerScore?.displayedScore.home ?? game.projected.home } }) : <>
         <div className="mt-5 flex flex-wrap items-baseline gap-2">
           <span className="text-[30px] font-black leading-none tracking-tight text-white sm:text-[34px]">{footballOutcome?.winner ?? dailyEdgeOutcomeForecastLabel({ game, market: headline, marketKey: headlineKey, sport })}</span>
           <span className="text-[10px] font-black uppercase tracking-wider text-gray-500">{footballOutcome ? "Outcome forecast" : marketLabelFor(headlineKey, sport)}</span>
@@ -2986,20 +2993,21 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
           <span className="text-[9px] font-black uppercase tracking-wider text-gray-600">{soccerScore ? boardScoreMarketKey === "moneyline" ? "Result score outlook" : "Goal outlook" : sport === "nfl" || sport === "cfb" || illustrativeSample ? "Expected score" : "Proj"}</span>
           {projectionIsUnavailable(game) ? <span className="text-[12px] font-bold text-amber-200/75">No model score available</span> : soccerMoneylineScoreRefreshing ? <span className="text-[12px] font-bold text-amber-200/75">Refreshing · conflicting goals context withheld</span> : <span className="text-[12px] text-gray-400">{game.awayTeam} <strong className="text-[13px] text-white">{footballExpectedAway === null ? formatNumber(soccerScore?.displayedScore.away ?? game.projected.away) : footballExpectedAway.toFixed(1)}</strong> <span className="mx-1 text-gray-700">·</span> {game.homeTeam} <strong className="text-[13px] text-white">{footballExpectedHome === null ? formatNumber(soccerScore?.displayedScore.home ?? game.projected.home) : footballExpectedHome.toFixed(1)}</strong>{(sport === "nfl" || sport === "cfb") && footballExpectedAway !== null && footballExpectedHome !== null ? <span className="ml-2 text-[9px] text-gray-600">Representative {game.projected.away}–{game.projected.home}</span> : representativeScore ? <span className="ml-2 text-[9px] text-gray-600">Representative {representativeScore.away}–{representativeScore.home}</span> : soccerScore?.scenario ? <span className="ml-2 text-[9px] text-gray-600">{soccerPublishedScorePresentation(game) ? "Illustration" : boardScoreMarketKey === "moneyline" ? "Mode" : "Illustration"} {soccerScore.scenario.away}–{soccerScore.scenario.home}</span> : null}</span>}
         </div>
+        </>}
         <div className="mt-auto pt-3">
-          <div className="flex items-center justify-between gap-1 overflow-hidden text-[9px] font-black uppercase tracking-[0.06em]">
+          {!compactBody ? <div className="flex items-center justify-between gap-1 overflow-hidden text-[9px] font-black uppercase tracking-[0.06em]">
             {marketKeys.map((key, index) => {
               const item = game.markets[key];
               const itemVerdict = dailyEdgePresentationVerdict(item);
               return <span key={key} className="inline-flex min-w-0 items-center gap-1">{index > 0 ? <span className="mr-1 text-gray-700">·</span> : null}<span className="text-gray-600">{marketShortLabelFor(key, sport)}</span><span className={boardVerdictText(itemVerdict.key)}>{verdictSymbol(itemVerdict.key)} {itemVerdict.label}</span></span>;
             })}
-          </div>
+          </div> : null}
           <div className="mt-4 grid grid-cols-3 gap-2">
             {marketKeys.map((key) => {
               const item = game.markets[key];
               const itemVerdict = dailyEdgePresentationVerdict(item);
               const selected = active && activeMarket === key;
-              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5 ${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}><span className={`block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className="mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]">{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span></button>;
+              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`${compactBody ? "min-h-[76px] rounded-lg border px-2 py-2.5 text-left transition" : "min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5"} ${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}><span className={`block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className={compactBody ? "mt-1.5 block break-words text-[12px] font-black leading-tight text-gray-100" : "mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]"}>{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span>{compactBody ? <span className={`mt-1 block text-[9px] font-bold ${boardVerdictText(itemVerdict.key)}`}>{itemVerdict.label}</span> : null}</button>;
             })}
           </div>
           <div className="mt-2 flex min-h-3 justify-end"><span className={`text-[8px] font-black uppercase tracking-[0.1em] ${active ? "text-gray-300" : "text-violet-200/60"}`}>{active ? "Open in reader ↑" : "View breakdown ↑"}</span></div>
