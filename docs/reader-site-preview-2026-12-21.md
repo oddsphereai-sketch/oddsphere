@@ -2,6 +2,8 @@
 
 Status: local review only; no reader cutover, publication, model change or locked-record correction.
 
+Current Playbook credential status: the owner-supplied key is saved in the ignored canonical local `.env.local`; authentication is verified. College injury responses remain unresolved source coverage, not a credential failure. The December 21 credential verification at the end supersedes the earlier credential-blocked checkpoint.
+
 Starting base: `420b8d28a6498438dda39ff800538b3c9660c4c9`.
 Worktree: `/private/tmp/oddsphere-reader-site-preview-20261221`.
 Branch: `codex/reader-site-preview-20261221`.
@@ -118,3 +120,21 @@ College verification status is **credential-blocked / coverage not established**
 Primary documentation also confirms the availability of NHL goalie-stat and injury endpoints, while the current BALLDONTLIE college API indexes do not list a college injury endpoint. That is not evidence that the owner's other paid providers lack college injuries. Source references: https://nhl.balldontlie.io/#player-season-stats, https://nhl.balldontlie.io/#player-injuries, https://nhl.balldontlie.io/#get-projected-lineups, https://ncaaf.balldontlie.io/, https://ncaab.balldontlie.io/, https://docs.playbook-api.com/.
 
 Validation: source-to-render assertions for all five matchups / ten named goalie profiles / 15 NHL market views; exact percentages and GAA; no roster-order confirmation; wrong-team, wrong-season, post-start and locked-game rejection; unchanged original Model rows and source objects. All 817 sport/category Stats renders, 263-game/35-lock checks and 42 original market/lock checks pass. TypeScript and targeted ESLint pass. Browser verification covers both desktop and 390px mobile, including actual paid injury rows and no horizontal overflow. Screenshots: `reader-nhl-goalie-stats-desktop.jpg`, `reader-nhl-injuries-phone.jpg` in the thread visualization directory. Local evidence: `paid-provider-coverage.json`, `college-injury-access.json`, `nhl-paid-*.json`, `nhl-stored-goalie-stats.json`. The NHL preview is concrete and reviewable; college credential verification remains open. Nothing was published.
+
+
+## December 21: owner-supplied Playbook credential verified
+
+The owner supplied the working Playbook key. It is saved only in the canonical ignored local secret file, `/Users/danielmengel/Projects/oddsphere/.env.local`, with mode 0600. The private review worktree already symlinks that file, so both local contexts resolve the same credential. No key value belongs in this document, tracked files, command arguments or audit output. No deployment secret was changed.
+
+The previous check used a stale July cached deployment environment. That cache is not the authority for current credentials and must not be silently substituted for the canonical local configuration. Run provider probes with `node --env-file=.env.local --import tsx scripts/operator/probe-reader-college-injuries.mts` from the private worktree. An invalid cached credential must be classified separately from missing provider data or denied endpoint access.
+
+Four read-only Playbook checks with the supplied credential returned:
+
+- Account `/v1/me`: HTTP 200; active Builder subscription. Only allowlisted status/plan fields were retained; the account response can contain a key and must never be dumped wholesale.
+- NBA injuries: HTTP 200; 26 team reports and 99 player entries. This positively verifies authenticated injury-feed access.
+- College football injuries, documented league `CFB`: HTTP 404, “No injury data found for league CFB,” with null report date.
+- College basketball injuries, `NCAAB`: HTTP 404, “No injury data found for league NCAAB,” with null report date. The general league convention page does not list college basketball; the response alone does not establish entitlement, supported alias or a permanently unavailable feed.
+
+These results resolve the Playbook authentication blocker. They do not establish that college injury coverage is absent from the subscription, that an empty report means healthy players, or that the current college reader should display a fabricated injury panel. No college report was attached because neither request returned an actual report. The SportsDataIO CFB credential remains absent from the checked local configuration; no request was made with a guessed or unrelated credential.
+
+Official references: https://docs.playbook-api.com/me-26179673e0, https://docs.playbook-api.com/injuries-26141956e0, https://docs.playbook-api.com/league-sportkey-conventions-1894379m0. Ignored evidence: `playbook-auth-verification.json`, `college-injury-access.json`, `paid-nba-injuries.json`. The key is never included in those audit summaries. This step changes local secret configuration and audit documentation only; reader code, model inputs and locked records remain unchanged, and nothing was published.
