@@ -7,6 +7,7 @@ import type { NflPlayerPropsCurrentSeasonState } from "@/lib/services/football/n
 import type { Sport } from "@/lib/types/domain/Sport";
 import type { PreviewHistoryByTeam, SoccerCompetitionPreview } from "../../experience-preview/ActualDailyEdgePreview";
 import { loadSiteChartSources, type SiteChartIndex } from "./siteChartSources";
+import { nhlReaderStats, type NhlReaderStats } from "./nhlReaderStats";
 import { nbaSeasonStats } from "./nbaSeasonStats";
 import type { StatsCapture } from "./statSupplements";
 import { REVIEW_SPORTS, type ReviewDataset, type ReviewSample, type ReviewSport } from "../contracts";
@@ -19,6 +20,7 @@ export type SiteReaderData = {
   statsByGame?: StatsCapture["byGame"]; originalHistory?: PreviewHistoryByTeam;
   originalAvailability?: Record<string, NonNullable<ReviewSample["availability"]>>;
   availabilityByGame?: Record<string, {report:NonNullable<ReviewSample["availability"]>;retrievedAt:string}>;
+  nhlStatsByGame?: Record<string,NhlReaderStats>;
   seasonStatsByGame?: Record<string,NonNullable<ReviewSample["seasonTeamStats"]>>;
   nflContext?: ReviewSample["nflContext"]; cfbContext?: ReviewSample["cfbContext"];
 };
@@ -52,6 +54,8 @@ export async function loadSiteReaderData(requested?: string, league?: string): P
   }
   if (reviewSport === "nhl") {
     data.availabilityByGame = {};
+    const [goalies,injuries,teamMetrics,moneyPuck] = await Promise.all([load("nhl-paid-goalie-profiles.json"),load("nhl-paid-injuries.json"),load("nhl-paid-team-metrics.json"),load("nhl-stored-goalie-stats.json")]);
+    data.nhlStatsByGame = Object.fromEntries(snapshot.games.flatMap(game=>{const context=nhlReaderStats(game,goalies,injuries,teamMetrics,moneyPuck);return context?[[game.id,context]]:[]}));
     for (const date of new Set(snapshot.games.map(game => new Date(game.gameStartAt!).toLocaleDateString("en-CA", {timeZone:"America/New_York"})))) {
       let capture: {retrievedAt:string;reports:Array<NonNullable<ReviewSample["availability"]>>};
       try { capture = await load(`nhl-availability-${date}.json`); }

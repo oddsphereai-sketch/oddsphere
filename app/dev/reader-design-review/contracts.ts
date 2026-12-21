@@ -43,6 +43,7 @@ export type ReviewSample = {
   charts?: Partial<Record<MarketKey, CapturedChart>>; nflContext?: NflStatsContext;
   historyNotice?: string;
   cfbContext?: CfbCurrentAdvancedState;
+  nhlReaderContext?: import("./site/nhlReaderStats").NhlReaderStats;
   seasonTeamStats?: {source:string;retrievedAt:string;season:number;rows:Array<{label:string;away:string;home:string}>};
   originalRecords?: Array<{market:string;locked_at:string;snapshot_json:Record<string,unknown>}>;
 };

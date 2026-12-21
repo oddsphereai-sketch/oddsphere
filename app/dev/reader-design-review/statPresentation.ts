@@ -9,10 +9,11 @@ export function hasStatValue(value:unknown):value is string {
 export const availableComparisons=(rows:readonly StatComparison[])=>rows.filter(row=>hasStatValue(row.away)||hasStatValue(row.home));
 export function hasReaderStats(sample:ReviewSample,sport:ReviewSport,key:ReviewMarketKey){
  const cutoff=Math.min(Date.parse(sample.asOf),Date.parse(sample.game.gameStartAt??sample.asOf),Date.parse(sample.game.lockedAt??sample.asOf));
+ const report=sample.nhlReaderContext?.availability??sample.availability;
  const nfl=sample.nflContext?.games.some(row=>Date.parse(row.scheduledStart)<cutoff&&row.gameId!==String(sample.game.external_id)&&[sample.game.awayTeam,sample.game.homeTeam].some(team=>[row.awayTeam,row.homeTeam].some(t=>nflTeamKey(t)===nflTeamKey(team))));
- return !!sample.seasonTeamStats?.rows.some(row=>hasStatValue(row.away)||hasStatValue(row.home)) || !!nfl || !!(sport==="cfb"&&sample.cfbContext&&["away","home"].some(side=>cfbStatsGames(sample,sample.cfbContext!,side as "away"|"home",5).length)) ||
+ return !!sample.nhlReaderContext?.goalies.length || !!sample.nhlReaderContext?.teamRows.length || !!sample.seasonTeamStats?.rows.some(row=>hasStatValue(row.away)||hasStatValue(row.home)) || !!nfl || !!(sport==="cfb"&&sample.cfbContext&&["away","home"].some(side=>cfbStatsGames(sample,sample.cfbContext!,side as "away"|"home",5).length)) ||
   (sport==="cfb"&&sample.game.markets[key==="double_chance"?"moneyline":key].keyStats.some(stat=>/Expected quarterback/i.test(stat.label)&&(hasStatValue(stat.awayValue)||hasStatValue(stat.homeValue)))) ||
   ["away","home"].some(side=>storedHistory(sample,side as "away"|"home").length) ||
   readerMatchupStats(sample.game,sport,key).some(({stat})=>hasStatValue(stat.awayValue)||hasStatValue(stat.homeValue)) ||
-  !!sample.availability?.teams.some(team=>team.players.length||sample.availability?.verifiedClear);
+  !!report?.teams.some(team=>team.players.length||report.verifiedClear);
 }

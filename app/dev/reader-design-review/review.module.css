@@ -360,3 +360,12 @@
 .singleStatRow strong { color:#b99cf4; font-variant-numeric:tabular-nums; }
 
 .availableStatsGrid:empty { display:none; }
+
+.goalieProfile { padding:16px; border:1px solid #ffffff12; border-radius:10px; background:#ffffff02; }
+.goalieProfile h4 { margin:4px 0 8px; font-size:17px; }
+.goalieStatus { display:inline-block; padding:4px 8px; border:1px solid #76cbd044; border-radius:5px; color:#9fd7dc; font-size:10px; }
+.goalieProfile dl { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; margin-top:18px; }
+.goalieProfile dl > div:last-child:nth-child(odd) { grid-column:1/-1; }
+.goalieProfile dt { font-size:10px; line-height:1.5; color:#aa9bbd; }
+.goalieProfile dd { margin-top:3px; font-size:19px; font-weight:700; font-variant-numeric:tabular-nums; }
+.goalieProfile small { display:block; margin-top:3px; color:#9d8eaf; font-size:9px; }
