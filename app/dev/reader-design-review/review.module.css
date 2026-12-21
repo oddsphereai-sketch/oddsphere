@@ -128,6 +128,15 @@
 .modelPanel summary { color:#d9bafa; font-size:12px; padding:8px 0; }
 .modelPanel pre { color:#ded2ed; background:#100c17; border:1px solid #493255; border-radius:8px; padding:14px; font-size:12px; line-height:1.65; }
 .statsScope { margin:0 0 18px; color:#c9bdd7; font-size:12px; line-height:1.7; }
+.moreStats { border:1px solid #493750; background:#15121c; border-radius:12px; overflow:hidden; }
+.moreStats > summary { min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 18px; color:#e4d4f6; font-size:13px; font-weight:650; }
+.moreStats > summary::after { content:'＋'; color:#bb9fdb; }
+.moreStats[open] > summary::after { content:'−'; }
+.moreStats > summary > span { margin-left:auto; color:#b6a5c7; font-size:11px; font-weight:400; }
+.moreStats[open] > summary { border-bottom:1px solid #493750; }
+.moreStats > div { padding:12px; }
+.card > .moreStats { margin-top:16px; }
+@media(max-width:700px) { .moreStats > summary { padding:12px; font-size:12px; }.moreStats > summary > span { font-size:10px; }.moreStats > div { grid-template-columns:1fr; padding:8px; } }
 .archiveStats { margin:18px 0; display:grid; gap:12px; }
 .archiveStats > div { padding:14px; border:1px solid #4e3c60; border-radius:10px; background:#17111f; }
 .archiveStats h4 { color:#ddd0ec; font-size:12px; margin-bottom:10px; }

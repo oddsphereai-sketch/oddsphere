@@ -25,5 +25,6 @@ export function siteReviewSample(data: SiteReaderData, gameId: DailyEdgeGameDto[
     ...(data.seasonStatsByGame?.[original.id] ? {seasonTeamStats:data.seasonStatsByGame[original.id]} : {}),
     ...(data.nflContext ? { nflContext: data.nflContext } : {}),
     ...(data.cfbContext ? { cfbContext: data.cfbContext } : {}),
+    ...(data.cfbPassingByGame?.[original.id] ? {cfbPassingContext:data.cfbPassingByGame[original.id]} : {}),
   };
 }

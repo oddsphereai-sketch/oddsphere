@@ -9,6 +9,9 @@ import type { PreviewHistoryByTeam, SoccerCompetitionPreview } from "../../exper
 import { loadSiteChartSources, type SiteChartIndex } from "./siteChartSources";
 import { nhlReaderStats, type NhlReaderStats } from "./nhlReaderStats";
 import { nbaSeasonStats } from "./nbaSeasonStats";
+import { collegeSeasonStats } from "./collegeSeasonStats";
+import { collegeEspnAvailability, collegeOfficialAvailability } from "./collegeAvailability";
+import { collegePassingStats, type CollegePassingContext } from "./collegePassingStats";
 import type { StatsCapture } from "./statSupplements";
 import { REVIEW_SPORTS, type ReviewDataset, type ReviewSample, type ReviewSport } from "../contracts";
 
@@ -22,6 +25,7 @@ export type SiteReaderData = {
   availabilityByGame?: Record<string, {report:NonNullable<ReviewSample["availability"]>;retrievedAt:string}>;
   nhlStatsByGame?: Record<string,NhlReaderStats>;
   seasonStatsByGame?: Record<string,NonNullable<ReviewSample["seasonTeamStats"]>>;
+  cfbPassingByGame?: Record<string,CollegePassingContext>;
   nflContext?: ReviewSample["nflContext"]; cfbContext?: ReviewSample["cfbContext"];
 };
 const captureDirectory = "ops-local/learning-lab/reader-design-review-20261220";
@@ -72,6 +76,20 @@ export async function loadSiteReaderData(requested?: string, league?: string): P
     const source = await load("nba-season-advanced-display.json");
     data.seasonStatsByGame = Object.fromEntries(snapshot.games.flatMap(game=>{const rows=nbaSeasonStats(game,source);return rows?[[game.id,rows]]:[]}));
   }
+  if (reviewSport === "cfb" || reviewSport === "cbb") {
+    const source = await load(`college-${reviewSport}-season-stats.json`);
+    data.seasonStatsByGame = Object.fromEntries(snapshot.games.flatMap(game=>{const rows=collegeSeasonStats(game,source);return rows?[[game.id,rows]]:[]}));
+    data.availabilityByGame = {};
+    const publicFeeds = await load("college-public-injury-review.json");
+    const feed = publicFeeds.captures.find((row:{source:string;sport:string;status:number})=>row.source==="ESPN"&&row.sport===reviewSport&&row.status===200);
+    const official = reviewSport === "cfb" ? await load("college-cfb-official-conference.json") : null;
+    const officialMatchesOriginal = official?.originalGamesSha256 === createHash("sha256").update(JSON.stringify(snapshot.games)).digest("hex");
+    for(const game of snapshot.games){
+      const report = officialMatchesOriginal ? collegeOfficialAvailability(game,official) : null;
+      const supplemental = report ?? (feed ? collegeEspnAvailability(game,{retrievedAt:publicFeeds.retrievedAt,body:feed.body}) : null);
+      if(supplemental)data.availabilityByGame[game.id]={report:supplemental,retrievedAt:report?official.retrievedAt:publicFeeds.retrievedAt};
+    }
+  }
   if (reviewSport === "nfl") {
     const state = await load("nfl-current-season.json") as NflPlayerPropsCurrentSeasonState;
     data.nflContext = { release: state.release, updatedAt: state.updatedAt, completeThroughWeek: state.completeThroughWeek, games: state.games, teamStats: state.teamStats, quarterbacks: state.stats.filter(row => row.passing_attempts > 0) };
@@ -80,7 +98,11 @@ export async function loadSiteReaderData(requested?: string, league?: string): P
     try { const supplement = await load("nfl-current-reader-stats.json"); const original = await load("nfl-current-season.json"); if (supplement.originalSourceSha256 === createHash("sha256").update(JSON.stringify(original)).digest("hex")) data.nflContext = supplement.context; }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   }
-  if (reviewSport === "cfb") data.cfbContext = row.samples.find(sample => sample.cfbContext)?.cfbContext;
+  if (reviewSport === "cfb") {
+    data.cfbContext = row.samples.find(sample => sample.cfbContext)?.cfbContext;
+    const source=await load("college-cfb-player-season-stats.json");
+    data.cfbPassingByGame=Object.fromEntries(snapshot.games.flatMap(game=>{const context=collegePassingStats(game,source);return context?[[game.id,context]]:[]}));
+  }
   if (reviewSport === "soccer" || reviewSport === "ucl") data.soccerCompetition = {
     active: reviewSport === "ucl" ? "champions_league" : "premier_league",
     label: reviewSport === "ucl" ? "Champions League" : "Premier League", eplAvailable: true, uclAvailable: true,

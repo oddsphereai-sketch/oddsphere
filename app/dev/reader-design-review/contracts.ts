@@ -33,7 +33,7 @@ export type CapturedChart = {
 };
 export type NflStatsContext = {
   release: string; updatedAt: string; completeThroughWeek: number; partialWeek?: {week:number;completedGames:number;scheduledGames:number};
-  games: NflPlayerPropsCurrentSeasonGame[]; teamStats: Pick<NflPlayerPropsCurrentSeasonTeamStat, "gameId"|"team"|"totalYards"|"totalOffensivePlays"|"rushingYards"|"netPassingYards"|"thirdDownConversions"|"thirdDownAttempts"|"turnovers">[]; quarterbacks: Pick<NflPlayerPropsCurrentSeasonStat, "gameId"|"team"|"playerName"|"passing_attempts"|"passing_completions"|"passing_yards"|"passing_tds"|"passing_interceptions"|"rushing_yards">[];
+  games: NflPlayerPropsCurrentSeasonGame[]; teamStats: (Pick<NflPlayerPropsCurrentSeasonTeamStat, "gameId"|"team"|"totalYards"|"totalOffensivePlays"|"rushingYards"|"netPassingYards"|"thirdDownConversions"|"thirdDownAttempts"|"turnovers"> & Partial<Pick<NflPlayerPropsCurrentSeasonTeamStat,"firstDowns"|"sacksAllowed"|"redZoneScores"|"redZoneAttempts"|"fourthDownConversions"|"fourthDownAttempts"|"possessionTimeSeconds">>)[]; quarterbacks: Pick<NflPlayerPropsCurrentSeasonStat, "gameId"|"team"|"playerName"|"passing_attempts"|"passing_completions"|"passing_yards"|"passing_tds"|"passing_interceptions"|"rushing_yards">[];
 };
 export type ReviewHistoryPoint = { date: string | null; opponent: string; runsFor: number; runsAgainst: number; totalRuns: number; firstInningRuns: number | null; won: boolean; drawn?: boolean };
 export type ReviewSample = {
@@ -43,8 +43,9 @@ export type ReviewSample = {
   charts?: Partial<Record<MarketKey, CapturedChart>>; nflContext?: NflStatsContext;
   historyNotice?: string;
   cfbContext?: CfbCurrentAdvancedState;
+  cfbPassingContext?: import("./site/collegePassingStats").CollegePassingContext;
   nhlReaderContext?: import("./site/nhlReaderStats").NhlReaderStats;
-  seasonTeamStats?: {source:string;retrievedAt:string;season:number;rows:Array<{label:string;away:string;home:string}>};
+  seasonTeamStats?: {source:string;retrievedAt:string;season:number;seasonLabel?:string;rows:Array<{label:string;away:string;home:string}>;additionalGroups?:Array<{title:string;rows:Array<{label:string;away:string;home:string}>}>};
   originalRecords?: Array<{market:string;locked_at:string;snapshot_json:Record<string,unknown>}>;
 };
 export type ReviewDataset = {
