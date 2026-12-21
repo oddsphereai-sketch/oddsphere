@@ -3,14 +3,17 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { DailyEdgeResponse } from "@/app/lab/lib/labTypes";
 import type { DailyEdgeSportActivityMap } from "@/app/lab/lib/dailyEdgeSports";
+import type { NflPlayerPropsCurrentSeasonState } from "@/lib/services/football/nflPlayerPropsCurrentSeasonState";
 import type { Sport } from "@/lib/types/domain/Sport";
 import type { PreviewHistoryByTeam, SoccerCompetitionPreview } from "../../experience-preview/ActualDailyEdgePreview";
+import { loadSiteChartSources, type SiteChartIndex } from "./siteChartSources";
 import { REVIEW_SPORTS, type ReviewDataset, type ReviewSample, type ReviewSport } from "../contracts";
 
 export type SiteReaderData = {
   snapshot: DailyEdgeResponse; history: PreviewHistoryByTeam; samples: ReviewSample[];
   sport: Sport; reviewSport: ReviewSport; sourceKey: string; sourceGeneratedAt: string; payloadSha256: string;
   sportActivity: DailyEdgeSportActivityMap; activeSports: Sport[]; destinations: Partial<Record<Sport, string>>; soccerCompetition?: SoccerCompetitionPreview;
+  chartsByGame?: SiteChartIndex;
   nflContext?: ReviewSample["nflContext"]; cfbContext?: ReviewSample["cfbContext"];
 };
 const captureDirectory = "ops-local/learning-lab/reader-design-review-20261220";
@@ -31,7 +34,11 @@ export async function loadSiteReaderData(requested?: string, league?: string): P
     sportActivity: Object.fromEntries(dataset.sports.filter(row => row.sport !== "ucl").map(row => [row.sport, { gameCount: row.gameCount, checkedAt: row.sourceGeneratedAt }])),
     activeSports: dataset.sports.filter(row => row.gameCount > 0).map(row => row.sport === "ucl" ? "soccer" : row.sport).filter((sport, i, all) => all.indexOf(sport) === i),
   };
-  if (reviewSport === "nfl") data.nflContext = row.samples.find(sample => sample.nflContext)?.nflContext;
+  data.chartsByGame = await loadSiteChartSources(snapshot, reviewSport);
+  if (reviewSport === "nfl") {
+    const state = await load("nfl-current-season.json") as NflPlayerPropsCurrentSeasonState;
+    data.nflContext = { release: state.release, updatedAt: state.updatedAt, completeThroughWeek: state.completeThroughWeek, games: state.games, teamStats: state.teamStats, quarterbacks: state.stats.filter(row => row.passing_attempts > 0) };
+  }
   if (reviewSport === "cfb") data.cfbContext = row.samples.find(sample => sample.cfbContext)?.cfbContext;
   if (reviewSport === "soccer" || reviewSport === "ucl") data.soccerCompetition = {
     active: reviewSport === "ucl" ? "champions_league" : "premier_league",

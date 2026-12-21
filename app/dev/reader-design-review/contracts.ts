@@ -29,7 +29,7 @@ export const SPORT_CONTRACTS: Record<ReviewSport, SportContract> = {
 export type CapturedChart = {
   label: string; ticker: string; context: { method: string; note: string; requestedLabel: string; displayLabel: string } | null;
   history: Array<[number, number]>; book: string; bookLine: number | null; bookPoints: Array<[number, number, number]>;
-  cutoff: number; sourceRetrievedAt: string;
+  cutoff: number; sourceRetrievedAt: string; notice?: string;
 };
 export type NflStatsContext = {
   release: string; updatedAt: string; completeThroughWeek: number;

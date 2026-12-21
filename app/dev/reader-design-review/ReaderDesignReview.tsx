@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import type { DailyEdgeGameDto, MarketEdgeDto, OddsTrailStopDto } from "@/app/lab/lib/labTypes";
+import { useId, useState, type CSSProperties } from "react";
+import type { DailyEdgeGameDto, MarketEdgeDto } from "@/app/lab/lib/labTypes";
 import { dailyEdgeExactPriceSelectionLabel, dailyEdgeMarketPredictionProbability, dailyEdgeOutcomeForecastLabel } from "@/app/lab/lib/dailyEdgeOutcomeForecast";
-import { publicMarketDisplayedPrice, publicMarketDisplayedSportsbook, publicMarketDisplayStops } from "@/app/lab/lib/publicMarketDisplayTrail";
 import { canonicalSplitRows, displayedConsensusSection, splitSectionSignal } from "@/app/lab/lib/marketPulsePresentation";
 import type { MarketSplitDisplaySection } from "@/lib/types/domain/RecommendationDecision";
 import type { MarketKey } from "../experience-preview/readerState";
@@ -12,8 +11,11 @@ import { average, finite, landmarks, lineKind, nativeLineLabel, originalEvaluate
 import styles from "./review.module.css";
 import { recentCategoryRows, statCategory } from "./statCategories";
 import { cfbMetric, cfbStatsGames } from "./cfbStats";
+import { nflPlayerPropsSettlementTeamKey as nflTeamKey } from "@/lib/services/football/nflPlayerPropsSettlementIdentity";
+import ComparisonHistory from "./ComparisonHistory";
 import OriginalLockReview from "./OriginalLockReview";
-import {originalWnbaTapes} from "./originalMarketEvidence";
+import { outcomeTapes, type OutcomeTape } from "./marketTracking";
+export { outcomeTapes } from "./marketTracking";
 
 type ReviewMarketKey = MarketKey | "double_chance";
 const getMarket = (sample: ReviewSample, key: ReviewMarketKey) => key === "double_chance" ? sample.game.soccerDoubleChanceMarket! : sample.game.markets[key];
@@ -23,7 +25,7 @@ const marketKeys: MarketKey[] = ["moneyline", "total", "first_inning"];
 const american = (n: number | null | undefined) => finite(n) ? `${n > 0 ? "+" : ""}${n}` : "—";
 const numeric = (n: number | null | undefined) => finite(n) ? n.toFixed(1) : "—";
 const pct = (n: number | null | undefined) => finite(n) ? `${(n * 100).toFixed(1)}%` : "—";
-const bookName = (book: string | null | undefined) => book ? book.replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase()) : "Book not recorded";
+const bookName = (book: string | null | undefined) => book ? ({ fanduel: "FanDuel", draftkings: "DraftKings", betmgm: "BetMGM", betrivers: "BetRivers" }[book.toLowerCase()] ?? book.replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase())) : "Book not recorded";
 const timestamp = (at: string | null | undefined) => at && Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET" : "Time not recorded";
 const shortDate = (at: string) => new Date(at).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" });
 const signedLine = (n: number | null | undefined, kind: "total" | "spread") => finite(n) ? `${kind === "spread" && n > 0 ? "+" : ""}${n}` : "—";
@@ -80,57 +82,62 @@ export function SelectedRead({ sample, marketKey, onOpenModel }: { sample: Revie
   const selection = dailyEdgeExactPriceSelectionLabel({ market: m, marketKey: nativeKey(marketKey) });
   return <section className={styles.selectedRead}>
     <div className={styles.readSummary}>
-      <div className={styles.readHeading}><p className={styles.eyebrow}>Selected read</p><div className={styles.pick}><h2>{selection ?? "No evaluated selection"}</h2><Badge market={m}/></div></div>
+      <div className={styles.readHeading}><p className={styles.eyebrow}>Selected read</p><div className={styles.pick}><h2>{selection ?? "No evaluated selection"}</h2><Badge market={m}/></div>{onOpenModel ? <button type="button" className={styles.explanationLink} aria-label="Full explanation in Model" onClick={onOpenModel}><span className={styles.fullExplanation}>Full explanation in Model →</span><span className={styles.shortExplanation}>Why? →</span></button> : null}</div>
       <p className={styles.readReason}>{m.recommendationDecision?.renderedQuickReadCopy || m.recommendationDecision?.quickRead || m.whyLine || m.guidedGuide || m.displayReason || "No explanation stored for this market."}</p>
       <p className={styles.risk}>Watch-out: {m.recommendationDecision?.renderedRiskCopy || m.recommendationDecision?.riskNote || m.riskLine || m.guidedWatchOut || "Risk note not recorded."}</p>
-      {onOpenModel ? <button type="button" className={styles.explanationLink} onClick={onOpenModel}>Full explanation in Model →</button> : null}
     </div>
     <div className={styles.quote}>
       <div className={styles.quoteMain}><div className={styles.priceValue}><span>Evaluated price</span><strong>{american(m.gradePriceAmerican ?? m.priceAmerican)}</strong></div><div className={styles.projection}><span>Stored projected score</span><b>{g.awayTeam} {numeric(g.projected.away)} <i>–</i> {numeric(g.projected.home)} {g.homeTeam}</b></div></div>
-      <p className={styles.quoteCaption}>{pct(m.modelProb)} exact-price model probability</p>
-      <p className={styles.quoteCaption}>Captured quote: {american(m.currentPriceAmerican)} · {bookName(m.currentPriceSportsbook)}</p>
+      <p className={styles.quoteCaption}>{pct(m.modelProb)} exact-price model</p>
+      <p className={styles.quoteCaption}>Captured {american(m.currentPriceAmerican)} · {bookName(m.currentPriceSportsbook)}</p>
     </div>
   </section>;
 }
 
-type OutcomeTape = { label: string; side: string; stops: OddsTrailStopDto[] };
-export function outcomeTapes(m: MarketEdgeDto, sample?:ReviewSample, key?:ReviewMarketKey): OutcomeTape[] {
-  if(sample&&key&&!m.oddsTrail?.length&&!m.opposingOddsTrail?.stops.length){
-    const original=originalWnbaTapes(sample,key,m);
-    if(original?.some(t=>t.stops.length))return original;
-  }
-  if (m.soccerPriceBoard?.rows.length) return m.soccerPriceBoard.rows.map(row => ({ label: row.label, side: row.side, stops: quoteStops(row.odds_trail ?? []) }));
-  if (!m.pick && !m.oddsTrail?.length && m.observedMarketQuote?.quotes.length) {
-    const observed = m.observedMarketQuote;
-    return observed.quotes.map(quote => ({ label: quote.label, side: quote.label, stops: quoteStops(quote.history?.length ? quote.history : [{ american: quote.american, line: quote.line, observedAt: observed.observedAt, sportsbook: observed.sportsbook, source: "current_line", label: "current" }]) }));
-  }
-  const { trail, coherent } = publicMarketDisplayStops(m, publicMarketDisplayedPrice(m), publicMarketDisplayedSportsbook(m));
-  const referenceBook = coherent?.at(-1)?.sportsbook ?? [...trail].reverse().find(stop => stop.sportsbook && !["recommendation_snapshot", "locked_snapshot"].includes(stop.sportsbook))?.sportsbook ?? null;
-  const selected = quoteStops(coherent ?? trail, referenceBook), book = selected.at(-1)?.sportsbook;
-  const opposing = m.opposingOddsTrail;
-  return [{ label: m.pick ?? "Selected outcome", side: "selected", stops: selected }, { label: opposing?.label ?? "Other outcome", side: opposing?.side ?? "opposing", stops: quoteStops(opposing?.stops ?? [], book) }];
-}
 function OutcomeName({ sample, tape }: { sample: ReviewSample; tape: OutcomeTape }) {
   const g = sample.game;
   const side = tape.side === "away" || tape.label.toUpperCase().startsWith(g.awayTeam.toUpperCase()) ? "away" : tape.side === "home" || tape.label.toUpperCase().startsWith(g.homeTeam.toUpperCase()) ? "home" : null;
   return side ? <Identity game={g} side={side} compact/> : <strong className={styles.outcomeName}>{tape.label}</strong>;
 }
 export function MarketPanel({ sample, sport, marketKey }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey }) {
-  const m = getMarket(sample, marketKey), tapes = outcomeTapes(m,sample,marketKey), kind = lineKind(sport, nativeKey(marketKey));
+  const m = getMarket(sample, marketKey), tapes = outcomeTapes(m, sample, marketKey), kind = lineKind(sport, nativeKey(marketKey));
   const selected = tapes.find(t => t.label === m.pick || t.side === "selected") ?? tapes[0];
   const book = selected?.stops.at(-1)?.sportsbook ?? null;
   const lineStops = quoteStops(m.lineTrail?.length ? m.lineTrail : selected?.stops ?? [], book).filter(s => finite(s.line));
   const line = landmarks(lineStops, "line");
-  const consensus = displayedConsensusSection(m);
-  const sharp = m.sportsbookSplits ?? m.recommendationDecision?.sharpBookSplits ?? null;
-  return <><SectionTitle eyebrow="Market pulse" title="The market, at a glance"><span className={styles.muted}>{bookName(book)}</span></SectionTitle>
-    <section className={styles.tracker} aria-label="Odds tracking"><div className={styles.trackerHeading}><h4>Odds tracking</h4><span>Both outcomes · original quotes</span></div><div className={styles.oddsHeader}><span>Outcome</span><span>Opening / first</span><span>Prior price</span><span>{sample.game.lockState === "locked" ? "Locked / last" : "Current capture"}</span></div>{tapes.map((tape, i) => { const points = landmarks(tape.stops, "american"); const changed = points.prior && points.last && points.prior.american !== points.last.american; return <div className={styles.oddsRow} key={`${tape.side}-${i}`}><div><OutcomeName sample={sample} tape={tape}/><small>{bookName(points.last?.sportsbook)}</small></div>{[points.first, points.prior, points.last].map((point, index) => <div key={index} className={index === 2 && changed ? styles.changed : ""}><strong title={point ? `${point.line === null ? "Moneyline" : `Quoted line ${point.line}`} · ${timestamp(point.observedAt)}` : "Not captured"}>{american(point?.american)}</strong><small>{point ? index === 0 ? point.source === "provider_opening" ? "Provider opening" : "First recorded" : index === 2 ? priceMovement(tape.stops) : timestamp(point.observedAt) : "Not captured"}</small>{point && kind ? <small>at {signedLine(point.line, kind)}</small> : null}</div>)}</div>; })}</section>
-    {kind ? <section className={styles.lineTracker} aria-label={`${kind} line tracking`}><div><h4>{kind === "total" ? "Total line tracking" : `${marketTitle(sport, marketKey)} tracking`}</h4><p>{nativeLineLabel(m, sport, nativeKey(marketKey))} · {bookName(book)}</p></div><div className={styles.lineStops}>{[line.first, line.prior, line.last].map((point, index) => <div key={index}><small>{index === 0 ? point?.source === "provider_opening" ? "Opening" : "First recorded" : index === 1 ? "Prior line" : "Captured line"}</small><strong>{signedLine(point?.line, kind)}</strong>{index !== 2 ? <span aria-hidden="true">→</span> : null}</div>)}</div><small>{line.last && line.first ? `Recorded ${timestamp(line.first.observedAt)} → ${timestamp(line.last.observedAt)}` : "Line history not captured. Prices do not substitute for point-line observations."}</small></section> : null}
-    <PriceHistory tapes={tapes} kind={kind}/>
-    <div className={styles.splits}><SplitCard title="Public consensus" section={consensus}/><SplitCard title="Sharp book splits" section={sharp}/></div>
+  const consensus = displayedConsensusSection(m), sharp = m.sportsbookSplits ?? m.recommendationDecision?.sharpBookSplits ?? null;
+  return <div className={styles.marketPanel}>
+    <section className={styles.trackingGroup} aria-label="Market pulse">
+      <div className={styles.flowHeading}><div><p className={styles.eyebrow}>Market pulse</p><h3>Odds &amp; line movement</h3></div><span>{bookName(book)}</span></div>
+      <section className={styles.tracker} aria-label="Odds tracking">
+        <div className={styles.oddsHeader}><span>Outcome</span><span>Opening / first</span><span>Prior price</span><span>{sample.game.lockState === "locked" ? "At lock / last" : "Latest recorded"}</span></div>
+        {tapes.map((tape, i) => {
+          const points = landmarks(tape.stops, "american"), movement = priceMovement(tape.stops);
+          const direction = movement === "Shorter" ? "shorter" : movement === "Longer" ? "longer" : "neutral";
+          return <div className={styles.oddsRow} key={`${tape.side}-${i}`}>
+            <div className={styles.outcomeCell}><OutcomeName sample={sample} tape={tape}/><small>{bookName(points.last?.sportsbook)}</small></div>
+            {[points.first, points.prior, points.last].map((point, index) => <div key={index} className={styles.priceStop} data-step={index} data-movement={index === 2 ? direction : undefined}>
+              <strong title={point ? `${point.line === null ? "Moneyline" : `Quoted line ${point.line}`} · ${timestamp(point.observedAt)}` : "Not captured"}>{american(point?.american)}</strong>
+              {point && kind ? <small>at {signedLine(point.line, kind)}</small> : null}
+              <small className={styles.stopContext}>{point ? index === 0 ? point.source === "provider_opening" ? "Provider opening" : "First recorded" : index === 2 ? movement === "Shorter" ? "↗ Shorter" : movement === "Longer" ? "↘ Longer" : movement === "Different quoted lines" ? "Line changed" : movement : timestamp(point.observedAt) : "Not recorded"}</small>
+            </div>)}
+          </div>;
+        })}
+      </section>
+      {kind ? <section className={styles.lineTracker} aria-label={`${kind} line tracking`}>
+        <div className={styles.lineHeading}><h4>{kind === "total" ? "Game total" : sport === "nhl" ? "Game puck line" : "Game spread"}</h4><span>{nativeLineLabel(m, sport, nativeKey(marketKey))} · {bookName(book)}</span></div>
+        <ol className={styles.lineStops}>{[line.first, line.prior, line.last].map((point, index) => <li key={index} data-current={index === 2}>
+          <small>{index === 0 ? point?.source === "provider_opening" ? "Opening" : "First recorded" : index === 1 ? "Prior line" : sample.game.lockState === "locked" ? "At lock / last" : "Latest line"}</small>
+          <div><i aria-hidden="true"/><strong>{signedLine(point?.line, kind)}</strong>{index !== 2 ? <span aria-hidden="true">→</span> : null}</div>
+        </li>)}</ol>
+        <p className={styles.lineCaption}>{line.last && line.first ? `${timestamp(line.first.observedAt)} → ${timestamp(line.last.observedAt)}` : "Line history was not recorded. Odds do not substitute for the game line."}</p>
+      </section> : null}
+      <PriceHistory tapes={tapes} kind={kind}/>
+    </section>
+    <section className={styles.splitSection} aria-label="Betting splits"><div className={styles.splitHeading}><h3>Betting splits</h3><span>Money and tickets</span></div><div className={styles.splits}><SplitCard title="Public consensus" section={consensus}/><SplitCard title="Sharp book splits" section={sharp}/></div></section>
     {m.marketInterpretation?.detail?.length ? <p className={styles.marketNote}>{m.marketInterpretation.detail.join(" ")}</p> : null}
-    <ComparisonChart sample={sample} marketKey={marketKey}/>
-  </>;
+    <ComparisonHistory sample={sample} marketKey={marketKey}/>
+  </div>;
 }
 function PriceHistory({ tapes, kind }: { tapes: OutcomeTape[]; kind: "spread" | "total" | null }) {
   const observations = pairedObservations(tapes, kind);
@@ -141,36 +148,6 @@ function SplitCard({ title, section }: { title: string; section: MarketSplitDisp
   const completeMeasure = (key: "moneyPct" | "betsPct") => rows.length > 1 && rows.every(r => finite(r[key])) && Math.abs(rows.reduce((n, r) => n + (r[key] ?? 0), 0) - 100) <= 1;
   const signal = { moneyLeader: completeMeasure("moneyPct") ? rawSignal.moneyLeader : null, ticketLeader: completeMeasure("betsPct") ? rawSignal.ticketLeader : null };
   return <section className={styles.splitCard}><h4>{title}</h4><p className={styles.splitSource}>{section?.label ?? "Source not captured"}</p>{rows.length ? ([['moneyPct', 'Money'], ['betsPct', 'Tickets']] as const).map(([key, label]) => { const complete = rows.every(r => finite(r[key])) && Math.abs(rows.reduce((n, r) => n + (r[key] ?? 0), 0) - 100) <= 1; return <div className={styles.splitMeasure} key={key}><span>{label}</span>{complete ? <div className={styles.splitBar} aria-hidden="true">{rows.map((row, i) => <i key={row.side} data-side={i} style={{ width: `${row[key]}%` }}/>)}</div> : <p className={styles.muted}>Incomplete published breakdown</p>}<div className={styles.splitLabels}>{rows.map((row, i) => <span data-side={i} key={row.side}>{row.label} <b>{finite(row[key]) ? `${row[key]}%` : "not reported"}</b></span>)}</div></div>; }) : <Empty>No splits reported for this market. Missing values are not 50/50.</Empty>}<p className={styles.splitSummary}>{signal.moneyLeader && signal.ticketLeader && signal.moneyLeader === signal.ticketLeader ? `Money and tickets favor ${signal.moneyLeader}` : signal.moneyLeader || signal.ticketLeader ? `Money: ${signal.moneyLeader ?? "no unique leader"} · Tickets: ${signal.ticketLeader ?? "no unique leader"}` : rows.length ? "No unique reported leader" : ""}</p><small>{section?.rows.some(r => r.isStale) ? "Retained / stale · " : ""}{section?.lastUpdated ? timestamp(section.lastUpdated) : "Observation time not attached"}</small></section>;
-}
-
-function ComparisonChart({ sample, marketKey }: { sample: ReviewSample; marketKey: ReviewMarketKey }) {
-  const [range, setRange] = useState<"all" | "24h">("all");
-  const id = useId();
-  const chartRef = useRef<HTMLElement>(null);
-  const [width, setWidth] = useState(780);
-  useEffect(() => {
-    if (!chartRef.current) return;
-    const observer = new ResizeObserver(entries => setWidth(Math.max(220, entries[0].contentRect.width)));
-    observer.observe(chartRef.current);
-    return () => observer.disconnect();
-  }, []);
-  const right = width - 28;
-  const captured = (marketKey === "double_chance" ? undefined : sample.charts?.[marketKey]), m = getMarket(sample, marketKey);
-  const tape = outcomeTapes(m,sample,marketKey)[0]?.stops ?? [];
-  const end = captured?.cutoff ?? Math.min(Date.parse(sample.asOf), Date.parse(sample.game.lockedAt ?? sample.asOf));
-  const lastLine = tape.at(-1)?.line;
-  const rawBook: Array<[number, number, number]> = captured?.bookPoints ?? tape.filter(s => s.line === lastLine && s.observedAt && Date.parse(s.observedAt) <= end).map(s => [Date.parse(s.observedAt!), s.american > 0 ? 100 / (100 + s.american) : -s.american / (100 - s.american), s.american]);
-  const rawKalshi = captured?.history.map(p => [p[0], p[1]] as [number, number]) ?? [];
-  const first = Math.min(...[...rawKalshi, ...rawBook].map(p => p[0]));
-  const start = range === "24h" ? Math.max(first, end - 86400000) : first;
-  // Only actual points are plotted; no carry-forward, joining different
-  // thresholds, or reconstruction of an absent exchange contract.
-  const kalshi = rawKalshi.filter(p => p[0] >= start && p[0] <= end), book = rawBook.filter(p => p[0] >= start && p[0] <= end);
-  const all = [...kalshi, ...book], min = Math.max(0, Math.floor(Math.min(...all.map(p => p[1] * 100)) / 5) * 5 - 5), max = Math.min(100, Math.ceil(Math.max(...all.map(p => p[1] * 100)) / 5) * 5 + 5);
-  const x = (at: number) => 46 + (at - start) / Math.max(1, end - start) * (right - 46);
-  const y = (value: number) => 176 - (value * 100 - min) / Math.max(1, max - min) * 144;
-  const line = (points: Array<[number, number] | [number, number, number]>) => points.map((p, i) => `${i ? "L" : "M"}${x(p[0])},${y(p[1])}`).join(" ");
-  return <section ref={chartRef} className={styles.chart} data-review-chart><SectionTitle eyebrow="Prediction market & sportsbook" title="Kalshi & sportsbook history"><div className={styles.segment} aria-label="Chart range">{(["all", "24h"] as const).map(value => <button type="button" key={value} aria-pressed={range === value} onClick={() => setRange(value)}>{value === "all" ? "Full history" : "24 hours"}</button>)}</div></SectionTitle><div className={styles.legend}><span><i/>{captured ? `Kalshi · ${captured.label}` : "Kalshi · no resolved capture attached"}</span><span><i/>{bookName(captured?.book ?? tape.at(-1)?.sportsbook)} · {m.pick ?? "No selection"}</span></div>{captured?.context ? <p className={styles.chartContext}>{captured.context.method === "nearby" ? "Different thresholds · not identical wagers. " : ""}{captured.context.note}</p> : null}{all.length ? <svg className={styles.plot} viewBox={`0 0 ${width} 215`} role="img" aria-labelledby={id}><title id={id}>{`One price comparison chart. ${kalshi.length} original Kalshi observations and ${book.length} sportsbook observations at the selected line. A single quote is a point.`}</title>{[min, (min + max) / 2, max].map(value => <g key={value}><line x1="46" x2={right} y1={y(value / 100)} y2={y(value / 100)} stroke="#ffffff10"/><text x="8" y={y(value / 100) + 4}>{value.toFixed(1)}%</text></g>)}{[[kalshi, "#70ddbf"], [book, "#b99cf4"]].map(([points, color], i) => { const rows = points as typeof book; return <g key={i}>{rows.length > 1 ? <path d={line(rows)} fill="none" stroke={color as string} strokeWidth="2.5"/> : null}{rows.map((p, index) => <circle key={index} cx={x(p[0])} cy={y(p[1])} r={rows.length === 1 ? 4 : 2} fill={color as string}><title>{`${timestamp(new Date(p[0]).toISOString())} · ${pct(p[1])}${i === 1 && p[2] !== undefined ? ` · ${american(p[2])}` : ""}`}</title></circle>)}</g>; })}<text x="46" y="204">{width < 600 ? shortDate(new Date(start).toISOString()) : timestamp(new Date(start).toISOString())}</text><text x={right} y="204" textAnchor="end">{width < 600 ? shortDate(new Date(end).toISOString()) : timestamp(new Date(end).toISOString())}</text></svg> : <Empty>No matching recorded observations in this range. A comparison is not fabricated.</Empty>}<p className={styles.muted}>{captured ? "Exact stored resolved contract. " : "A source-matched Kalshi receipt is required before this sport’s comparison can pass review. "}Sportsbook prices show implied probability including margin. Point-line history stays in the tracker above.</p></section>;
 }
 
 export function StatsPanel({ sample, sport, marketKey }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey }) {
@@ -220,12 +197,12 @@ export function CfbStats({ sample, marketKey, count }: { sample: ReviewSample; m
 export function NflStats({ sample, period, marketKey = "moneyline" }: { sample: ReviewSample; period: 5 | 10 | "season"; marketKey?: ReviewMarketKey }) {
   const context = sample.nflContext!, g = sample.game, teams = [g.awayTeam, g.homeTeam];
   const cutoff = Math.min(Date.parse(sample.asOf), Date.parse(g.gameStartAt ?? sample.asOf), Date.parse(g.lockedAt ?? sample.asOf));
-  const games = teams.map(team => context.games.filter(row => (row.awayTeam === team || row.homeTeam === team) && row.gameId !== String(g.external_id) && Date.parse(row.scheduledStart) < cutoff).slice().sort((a, b) => Date.parse(b.scheduledStart) - Date.parse(a.scheduledStart)).slice(0, period === "season" ? undefined : period));
-  const own = games.map((list, i) => context.teamStats.filter(row => row.team === teams[i] && list.some(game => game.gameId === row.gameId)));
-  const opponents = games.map((list, i) => context.teamStats.filter(row => row.team !== teams[i] && list.some(game => game.gameId === row.gameId)));
-  const history = games.map((list, i) => list.map(game => { const home = game.homeTeam === teams[i], pf = home ? game.homeScore : game.awayScore, pa = home ? game.awayScore : game.homeScore; return { date: game.scheduledStart, opponent: home ? game.awayTeam : game.homeTeam, runsFor: pf, runsAgainst: pa, totalRuns: pf + pa, firstInningRuns: null, won: pf > pa }; }));
+  const games = teams.map(team => context.games.filter(row => (nflTeamKey(row.awayTeam) === nflTeamKey(team) || nflTeamKey(row.homeTeam) === nflTeamKey(team)) && row.gameId !== String(g.external_id) && Date.parse(row.scheduledStart) < cutoff).slice().sort((a, b) => Date.parse(b.scheduledStart) - Date.parse(a.scheduledStart)).slice(0, period === "season" ? undefined : period));
+  const own = games.map((list, i) => context.teamStats.filter(row => nflTeamKey(row.team) === nflTeamKey(teams[i]) && list.some(game => game.gameId === row.gameId)));
+  const opponents = games.map((list, i) => context.teamStats.filter(row => nflTeamKey(row.team) !== nflTeamKey(teams[i]) && list.some(game => game.gameId === row.gameId)));
+  const history = games.map((list, i) => list.map(game => { const home = nflTeamKey(game.homeTeam) === nflTeamKey(teams[i]), pf = home ? game.homeScore : game.awayScore, pa = home ? game.awayScore : game.homeScore; return { date: game.scheduledStart, opponent: home ? game.awayTeam : game.homeTeam, runsFor: pf, runsAgainst: pa, totalRuns: pf + pa, firstInningRuns: null, won: pf > pa }; }));
   const compare = (label: string, read: (rows: typeof own[number]) => number | null, source = own, percent = false) => ({ label, away: percent ? pct(read(source[0])) : numeric(read(source[0])), home: percent ? pct(read(source[1])) : numeric(read(source[1])) });
-  return <><RecentCards sample={sample} rows={history}/><RecentCategory sample={sample} sport="nfl" marketKey={marketKey} rows={history}/><p className={styles.muted}>Source: BALLDONTLIE stored NFL box scores · through Week {context.completeThroughWeek} · updated {timestamp(context.updatedAt)}. Box-score coverage {own[0].length}/{games[0].length} {teams[0]}, {own[1].length}/{games[1].length} {teams[1]}.</p><section className={styles.card}><SectionTitle eyebrow="Quarterback matchup" title="Recent lead passers"/><div className={styles.twoColumns}>{teams.map((team, i) => { const all = context.quarterbacks.filter(row => row.team === team && row.passing_attempts > 0 && games[i].some(game => game.gameId === row.gameId)); const attempts = new Map<string, number>(); all.forEach(row => attempts.set(row.playerName, (attempts.get(row.playerName) ?? 0) + row.passing_attempts)); const name = [...attempts].sort((a, b) => b[1] - a[1])[0]?.[0]; const rows = all.filter(r => r.playerName === name); const outcomes = rows.filter(r => finite(r.passing_tds) && finite(r.passing_interceptions)); return <div className={styles.qb} key={team}><Identity game={g} side={i === 0 ? "away" : "home"} compact/><h4>{name ?? "No passing sample attached"}</h4><p>{rows.length} QB appearances / {games[i].length} team games</p><dl><div><dt>Pass yards / game</dt><dd>{numeric(average(rows, r => r.passing_yards))}</dd></div><div><dt>Completion</dt><dd>{pct(ratio(rows, r => r.passing_completions, r => r.passing_attempts))}</dd></div><div><dt>Yards / attempt</dt><dd>{numeric(ratio(rows, r => r.passing_yards, r => r.passing_attempts))}</dd></div><div><dt>Rush yards / game</dt><dd>{numeric(average(rows, r => r.rushing_yards))}</dd></div><div><dt>TD / INT</dt><dd>{outcomes.length ? `${outcomes.reduce((n, r) => n + r.passing_tds!, 0)} / ${outcomes.reduce((n, r) => n + r.passing_interceptions!, 0)}` : "—"}</dd></div></dl><small>TD/INT captured in {outcomes.length}/{rows.length} appearances. Recent lead passer is not confirmation of the upcoming starter.</small></div>; })}</div></section><div className={styles.twoColumns}><section className={styles.card}><h4>Offensive matchup</h4><ComparisonRows game={g} rows={[compare("Yards / play", r => ratio(r, x => x.totalYards, x => x.totalOffensivePlays)), compare("Rush yards / game", r => average(r, x => x.rushingYards)), compare("Net pass yards / game", r => average(r, x => x.netPassingYards)), compare("Third-down rate", r => ratio(r, x => x.thirdDownConversions, x => x.thirdDownAttempts), own, true), compare("Turnovers / game", r => average(r, x => x.turnovers))]}/></section><section className={styles.card}><h4>Defensive matchup</h4><ComparisonRows game={g} rows={[compare("Yards / play allowed", r => ratio(r, x => x.totalYards, x => x.totalOffensivePlays), opponents), compare("Rush yards allowed / game", r => average(r, x => x.rushingYards), opponents), compare("Net pass yards allowed / game", r => average(r, x => x.netPassingYards), opponents), compare("Third-down rate allowed", r => ratio(r, x => x.thirdDownConversions, x => x.thirdDownAttempts), opponents, true), compare("Takeaways / game", r => average(r, x => x.turnovers), opponents)]}/><p className={styles.muted}>Defensive figures use the opponent’s box score from the same games. Rates use summed attempts, not averages of percentages.</p></section></div><GameLogs sample={sample} rows={history}/></>;
+  return <><RecentCards sample={sample} rows={history}/><RecentCategory sample={sample} sport="nfl" marketKey={marketKey} rows={history}/><p className={styles.muted}>Source: BALLDONTLIE stored NFL box scores · through Week {context.completeThroughWeek} · updated {timestamp(context.updatedAt)}. Box-score coverage {own[0].length}/{games[0].length} {teams[0]}, {own[1].length}/{games[1].length} {teams[1]}.</p><section className={styles.card}><SectionTitle eyebrow="Quarterback matchup" title="Recent lead passers"/><div className={styles.twoColumns}>{teams.map((team, i) => { const all = context.quarterbacks.filter(row => nflTeamKey(row.team) === nflTeamKey(team) && row.passing_attempts > 0 && games[i].some(game => game.gameId === row.gameId)); const attempts = new Map<string, number>(); all.forEach(row => attempts.set(row.playerName, (attempts.get(row.playerName) ?? 0) + row.passing_attempts)); const name = [...attempts].sort((a, b) => b[1] - a[1])[0]?.[0]; const rows = all.filter(r => r.playerName === name); const outcomes = rows.filter(r => finite(r.passing_tds) && finite(r.passing_interceptions)); return <div className={styles.qb} key={team}><Identity game={g} side={i === 0 ? "away" : "home"} compact/><h4>{name ?? "No passing sample attached"}</h4><p>{rows.length} QB appearances / {games[i].length} team games</p><dl><div><dt>Pass yards / game</dt><dd>{numeric(average(rows, r => r.passing_yards))}</dd></div><div><dt>Completion</dt><dd>{pct(ratio(rows, r => r.passing_completions, r => r.passing_attempts))}</dd></div><div><dt>Yards / attempt</dt><dd>{numeric(ratio(rows, r => r.passing_yards, r => r.passing_attempts))}</dd></div><div><dt>Rush yards / game</dt><dd>{numeric(average(rows, r => r.rushing_yards))}</dd></div><div><dt>TD / INT</dt><dd>{outcomes.length ? `${outcomes.reduce((n, r) => n + r.passing_tds!, 0)} / ${outcomes.reduce((n, r) => n + r.passing_interceptions!, 0)}` : "—"}</dd></div></dl><small>TD/INT captured in {outcomes.length}/{rows.length} appearances. Recent lead passer is not confirmation of the upcoming starter.</small></div>; })}</div></section><div className={styles.twoColumns}><section className={styles.card}><h4>Offensive matchup</h4><ComparisonRows game={g} rows={[compare("Yards / play", r => ratio(r, x => x.totalYards, x => x.totalOffensivePlays)), compare("Rush yards / game", r => average(r, x => x.rushingYards)), compare("Net pass yards / game", r => average(r, x => x.netPassingYards)), compare("Third-down rate", r => ratio(r, x => x.thirdDownConversions, x => x.thirdDownAttempts), own, true), compare("Turnovers / game", r => average(r, x => x.turnovers))]}/></section><section className={styles.card}><h4>Defensive matchup</h4><ComparisonRows game={g} rows={[compare("Yards / play allowed", r => ratio(r, x => x.totalYards, x => x.totalOffensivePlays), opponents), compare("Rush yards allowed / game", r => average(r, x => x.rushingYards), opponents), compare("Net pass yards allowed / game", r => average(r, x => x.netPassingYards), opponents), compare("Third-down rate allowed", r => ratio(r, x => x.thirdDownConversions, x => x.thirdDownAttempts), opponents, true), compare("Takeaways / game", r => average(r, x => x.turnovers), opponents)]}/><p className={styles.muted}>Defensive figures use the opponent’s box score from the same games. Rates use summed attempts, not averages of percentages.</p></section></div><GameLogs sample={sample} rows={history}/></>;
 }
 function Injuries({ sample }: { sample: ReviewSample }) {
   const [expanded, setExpanded] = useState(false), report = sample.availability;

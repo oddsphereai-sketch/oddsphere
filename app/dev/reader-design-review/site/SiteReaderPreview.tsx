@@ -11,7 +11,7 @@ import styles from "../review.module.css";
 function ReaderBody({ sample, sport, marketKey }: { sample: ReviewSample; sport: ReviewSport; marketKey: Parameters<DevelopmentReaderBody>[0]["marketKey"] }) {
   const [tab, setTab] = useState<"Market" | "Stats" | "Model">("Market");
   const id = useId();
-  return <div className={`${styles.review} pt-4`} data-private-reader-body>
+  return <div className={`${styles.review} ${styles.siteReaderBody}`} data-private-reader-body>
     <SelectedRead sample={sample} marketKey={marketKey} onOpenModel={() => setTab("Model")} />
     <nav className={styles.tabs} aria-label="Reader sections" role="tablist" onKeyDown={event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
