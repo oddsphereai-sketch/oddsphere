@@ -1120,7 +1120,7 @@ semantics, including the entire R163 stored locked-card continuity behavior.
 | `CFB_FORWARD_MEMBER_SNAPSHOT_RELEASE` | `cfb_forward_member_snapshot_2026_12_21_r67_team_margin` |
 | `CFB_MEMBER_SNAPSHOT_READER_RELEASE` | `cfb_member_snapshot_reader_2026_12_21_r50_team_margin` |
 
-Artifact SHA256 `6b0550a93329bf248778eef51a521f2383814b1868efaa8fb53683a786e8a776`.
+Scientific exact-byte SHA256 `6b0550a93329bf248778eef51a521f2383814b1868efaa8fb53683a786e8a776`; runtime canonical-value SHA256 `4c24cb74ed8c19cb997df99182fbf58db5ae88751e656a921f08a7b7760e388e`. Production JSON field reordering preserves identity; changed fitted values refuse.
 287 earlier original finals fit variance components; the396-original bootstrap
 ends December20 05:33:13.54UTC. Future original automatic finals learn once,
 strictly after their real result clocks; no corrected/legacy reconstructed labels.

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cfbTeamMarginTarget, projectCfbTeamMargin, updateCfbTeamMarginState, validateCfbTeamMarginState, type CfbTeamMarginState } from "../lib/services/football/cfbTeamMarginCalibration";
-import { applyCfbTeamMarginReader, cfbTeamMarginSeed, cfbTeamMarginStateHash } from "../lib/services/football/cfbTeamMarginForecast";
+import { applyCfbTeamMarginReader, cfbTeamMarginArtifactHash, cfbTeamMarginSeed, cfbTeamMarginStateHash } from "../lib/services/football/cfbTeamMarginForecast";
 import { cfbTeamMarginFeedbackObservation, loadCfbTeamMarginContext } from "../lib/services/football/cfbTeamMarginContext";
 import { summarizePmf } from "../lib/services/football/cfbMarketSharpAwareShadow";
 import { CFB_V1_DECISION_RELEASE, type CfbV1Forecast } from "../lib/services/football/cfbV1Decision";
@@ -10,6 +11,12 @@ import { CFB_TEAM_MARGIN_NOISE_MULTIPLIER } from "../lib/services/football/cfbTe
 
 async function main() {
   globalThis.fetch = async () => { throw new Error("Synthetic team Margin tests prohibit network"); };
+  const artifact = JSON.parse(readFileSync("lib/services/football/modelArtifacts/cfbTeamMarginR1.json", "utf8"));
+  const reversed = (v: unknown): unknown => Array.isArray(v) ? v.map(reversed) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reversed(x)])) : v;
+  assert.equal(cfbTeamMarginArtifactHash(artifact), CFB_TEAM_MARGIN_ARTIFACT_SHA256);
+  assert.equal(cfbTeamMarginArtifactHash(reversed(artifact)), CFB_TEAM_MARGIN_ARTIFACT_SHA256, "production JSON packaging may reorder fields without changing values");
+  const changedArtifact = structuredClone(artifact); changedArtifact.seed.mean[0] += 1;
+  assert.notEqual(cfbTeamMarginArtifactHash(changedArtifact), CFB_TEAM_MARGIN_ARTIFACT_SHA256, "a changed fitted number still fails exact artifact identity");
   const initial: CfbTeamMarginState = { teams: [1, 2], mean: [0, 0], covariance: [[4, 0], [0, 4]], noiseMultiplier: 1, knownAt: "2026-12-20T00:00:00Z", consumedGameIds: [] };
   const fact = { providerGameId: "one", homeId: 1, awayId: 2, forecastAt: "2026-12-20T01:00:00Z", finalAt: "2026-12-20T05:00:00Z", originalMean: 0, originalVariance: 8, actualMargin: 8 };
   const asOf = "2026-12-21T15:00:00Z", bytes = JSON.stringify(initial);

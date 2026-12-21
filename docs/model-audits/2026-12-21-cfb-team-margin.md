@@ -41,8 +41,12 @@ binding and strict result-known clocks. Corrections, duplicates, future results
 and records created after kickoff cannot train. Query continuity includes the
 first matching R66 family when unrelated later composite releases advance.
 
-Scientific/runtime artifact exact JSON SHA256:
+Scientific artifact exact JSON-byte SHA256:
 `6b0550a93329bf248778eef51a521f2383814b1868efaa8fb53683a786e8a776`.
+Runtime canonical-value SHA256:
+`4c24cb74ed8c19cb997df99182fbf58db5ae88751e656a921f08a7b7760e388e`.
+Canonical object ordering tolerates production JSON packaging while still refusing
+any changed fitted value; array ordering and all numerical values remain exact.
 The396-original derived bootstrap ends December20 05:33:13.54UTC. It is state,
 not rewritten member forecasts. The authoritative artifact has238 team IDs;
 unsupported teams retain the incumbent. The seed is scoped to season2026.

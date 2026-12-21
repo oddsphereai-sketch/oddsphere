@@ -30,10 +30,18 @@ export type CfbTeamMarginReceipt = {
 };
 
 const canonical = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
-export function cfbTeamMarginStateHash(state: CfbTeamMarginState) {
-  return createHash("sha256").update(JSON.stringify(state)).digest("hex");
+function canonicalValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalValue);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, v]) => [key, canonicalValue(v)]));
+  return value;
 }
-if (createHash("sha256").update(JSON.stringify(artifact) + "\n").digest("hex") !== CFB_TEAM_MARGIN_ARTIFACT_SHA256 || artifact.release !== CFB_TEAM_MARGIN_RELEASE) throw new Error("CFB team Margin artifact identity");
+export function cfbTeamMarginArtifactHash(value: unknown) {
+  return createHash("sha256").update(JSON.stringify(canonicalValue(value))).digest("hex");
+}
+export function cfbTeamMarginStateHash(state: CfbTeamMarginState) {
+  return cfbTeamMarginArtifactHash(state);
+}
+if (cfbTeamMarginArtifactHash(artifact) !== CFB_TEAM_MARGIN_ARTIFACT_SHA256 || artifact.release !== CFB_TEAM_MARGIN_RELEASE) throw new Error("CFB team Margin artifact identity");
 validateCfbTeamMarginState(artifact.seed);
 export const CFB_TEAM_MARGIN_NOISE_MULTIPLIER = artifact.noiseMultiplier;
 export function cfbTeamMarginSeed(): CfbTeamMarginState { return structuredClone(artifact.seed); }
