@@ -1093,6 +1093,54 @@ opponents; known games remain completeness requirements. All prior artifacts
 and lock readers stay. NFL/CBB C45/46/48/49/50/51 remain closed inactive, not
 qualified by this NBA release or by the separate AI market-reader work.
 
+## December21 CFB learned team forecast-discrepancy Margin candidate
+
+Prospective R66/R48 adds team Margin/calibrationR1 after the target-Margin-family-
+excluded R10 reader and before unchanged R5 Total. R7/basecalR34/gradeR33,
+price/availability/resistance/stake rules, schemaR49/memberR66 and the sole
+`prediction_pipeline:cfb` writer stay. No new refresh, live shadow or wait quota.
+Literal R65/R64/R63 and all earlier locks retain their original source/DTO/record
+semantics, including the entire R163 stored locked-card continuity behavior.
+
+| Export | Identifier |
+| --- | --- |
+| `CFB_V1_MODEL_RELEASE` | `cfb_v1_professional_score_model_2026_12_21_r32_team_margin` |
+| `CFB_V1_SCORE_ARTIFACT_RELEASE` | `cfb_v1_joint_score_runtime_2026_12_21_r33_team_margin` |
+| `CFB_V1_DISTRIBUTION_RELEASE` | `cfb_v1_professional_joint_distribution_2026_12_21_r30_team_margin` |
+| `CFB_V1_PROBABILITY_RELEASE` | `cfb_v1_professional_joint_probability_2026_12_21_r34_team_margin` |
+| `CFB_V1_REPRESENTATIVE_SCORE_RELEASE` | `cfb_v1_professional_reachable_score_2026_12_21_r30_team_margin` |
+| `CFB_V1_DECISION_RELEASE` | `cfb_v1_daily_edge_decision_2026_12_21_r66_team_margin` |
+| `CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE` | `cfb_market_sharp_aware_production_2026_12_21_r48_team_margin` |
+| `CFB_TEAM_MARGIN_RELEASE` | `cfb_team_margin_2026_12_21_r1_empirical_team_discrepancy` |
+| `CFB_TEAM_MARGIN_CALIBRATION_RELEASE` | `cfb_margin_calibration_2026_12_21_r1_empirical_team_discrepancy` |
+| `CFB_OFFICIAL_TRACKING_RECORD_RELEASE` | `cfb_official_tracking_record_2026_12_21_r58_team_margin` |
+| `CFB_PUBLIC_OUTCOME_CONTRACT_RELEASE` | `cfb_market_sharp_public_outcome_contract_2026_12_21_r87_team_margin` |
+| `CFB_FORWARD_WRITER_RELEASE` | `cfb_forward_evidence_writer_2026_12_21_r164_team_margin` |
+| `CFB_MEMBER_FIXTURE_RELEASE` | `cfb_v1_member_fixture_2026_12_21_r108_team_margin` |
+| `CFB_FORWARD_MEMBER_SNAPSHOT_RELEASE` | `cfb_forward_member_snapshot_2026_12_21_r67_team_margin` |
+| `CFB_MEMBER_SNAPSHOT_READER_RELEASE` | `cfb_member_snapshot_reader_2026_12_21_r50_team_margin` |
+
+Artifact SHA256 `6b0550a93329bf248778eef51a521f2383814b1868efaa8fb53683a786e8a776`.
+287 earlier original finals fit variance components; the396-original bootstrap
+ends December20 05:33:13.54UTC. Future original automatic finals learn once,
+strictly after their real result clocks; no corrected/legacy reconstructed labels.
+Both execution families are excluded across both Margin price/split trails.
+Preserve all native Total-bin masses before existing coherence/R5. Source/support
+failure retains the whole incumbent. Bound feedback reads and preserve R5's R64/
+R65 matching-head continuity across the new parent release.
+
+Repeated-research109-case full native comparison: Spread56–52–1→61–47–1;
+actionable38–32–1→39–29/+3.6166→+7.3120u. ML79–30→83–26; Total63–46 unchanged.
+Report older actionable/proper-score regressions, slightly worse pooled actionable
+confidence scores and wide12-date-cluster intervals. This is not an unseen or
+prospective profitability proof.21promotions16–5/+8.7841u accompany22demotions;
+net117→116 actions. Saved17-game board Spread15→13Leans, one promotion/three
+demotions, ML1Best and Total3Leans stay. No threshold changes or forced plays.
+
+[Scope, all cohorts, limitations and release gates](model-audits/2026-12-21-cfb-team-margin.md).
+Candidate until all local/hosted, protected fresh-main and actual ordinary live
+proof passes. A branch preview does not complete the release.
+
 ## December 21 CFB resolved Margin prices and stored locked-member continuity
 
 Candidate R65/R47 corrects internal Spread book-price normalization from
