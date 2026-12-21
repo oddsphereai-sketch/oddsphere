@@ -9,6 +9,11 @@ on:
       - 'lib/services/football/modelArtifacts/cfbConditionalTotalSequentialR1.ts'
       - 'scripts/test-cfb-sequential-total*'
       - 'scripts/fixtures/cfb/r63-original-native-total-lock.json.gz'
+      - 'scripts/fixtures/cfb/r64-original-native-total-lock.json.gz'
+      - 'lib/services/football/cfbCompleteMarketReader.ts'
+      - 'lib/services/football/cfbLockedMemberContinuity.ts'
+      - 'scripts/test-cfb-resolved-margin-prices.ts'
+      - 'scripts/test-cfb-locked-member-continuity.ts'
       - 'lib/services/football/cfbV1Decision.ts'
       - 'lib/services/football/cfbMemberFixture.ts'
       - 'lib/services/football/cfbForwardMemberSnapshotStore.ts'
@@ -40,5 +45,6 @@ jobs:
       - run: npm ci
       - run: node --import tsx scripts/test-cfb-native-total-coherence.ts
       - run: npm run test:cfb-sequential-total
+      - run: node --import tsx scripts/test-cfb-resolved-margin-prices.ts && node --import tsx scripts/test-cfb-complete-market-reader.ts && node --import tsx scripts/test-cfb-locked-member-continuity.ts
       - run: node --import tsx scripts/test-cfb-v1-production.ts
       - run: node --import tsx scripts/test-tracking-integrity-audit.ts

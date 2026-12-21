@@ -19,9 +19,9 @@ import {
 import type { CfbV1Forecast } from "./cfbV1Decision";
 
 export const CFB_COMPLETE_MARKET_READER_RELEASE =
-  "cfb_complete_market_reader_2026_11_05_r9_professional_pressure_reaction" as const;
+  "cfb_complete_market_reader_2026_12_21_r10_resolved_margin_prices" as const;
 export const CFB_COMPLETE_MARKET_READER_ARTIFACT_RELEASE =
-  "cfb_market_reader_artifact_2026_11_05_r7_professional_pressure_reaction" as const;
+  "cfb_market_reader_artifact_2026_12_21_r8_resolved_margin_prices" as const;
 
 type Market = "moneyline" | "spread" | "total";
 type Axis = "margin" | "total";
@@ -37,6 +37,7 @@ type Artifact = {
     publicSplitAuthority: number;
     maximumInnovationsPerAxis: number;
     conflictPolicy: "preserve_independent_axis";
+    spreadPriceProbability: "conditional_on_no_push";
   };
 };
 type Observation = {
@@ -334,7 +335,22 @@ function overProbability(pmf: CfbV1Forecast["pmf"], boundary: number): number {
   }, 0);
 }
 
-function homeCoverProbability(pmf: CfbV1Forecast["pmf"], boundary: number): number {
+/** Spread prices are conditional on a resolved wager: pushes refund. Public
+ * probabilities remain Win+.5Push and are measured from the final PMF. */
+function resolvedHomeCoverProbability(pmf: CfbV1Forecast["pmf"], boundary: number): number {
+  let win = 0;
+  let loss = 0;
+  for (const cell of pmf) {
+    const margin = cell.home - cell.away;
+    if (margin > boundary) win += cell.probability;
+    else if (margin < boundary) loss += cell.probability;
+  }
+  return win / (win + loss);
+}
+
+/** A CFB moneyline includes overtime: tied score mass is allocated equally,
+ * rather than treated as a refunded spread push. Keep the existing ML law. */
+function homeMoneylineProbability(pmf: CfbV1Forecast["pmf"], boundary: number): number {
   return pmf.reduce((sum, cell) => {
     const margin = cell.home - cell.away;
     return sum + cell.probability * (margin > boundary ? 1 : margin === boundary ? 0.5 : 0);
@@ -364,9 +380,9 @@ function namedMarginPriceOnlyTarget(args: {
     const deltas = named.map((trail) => boundary === null
       ? logOdds(trail.currentProbability) - logOdds(trail.openingProbability)
       : logOdds(trail.currentProbability) -
-          logOdds(homeCoverProbability(args.pmf, trail.currentAxis!)) -
+          logOdds(resolvedHomeCoverProbability(args.pmf, trail.currentAxis!)) -
           (logOdds(trail.openingProbability) -
-            logOdds(homeCoverProbability(args.pmf, trail.openingAxis!))));
+            logOdds(resolvedHomeCoverProbability(args.pmf, trail.openingAxis!))));
     if (deltas.some((delta) => !Number.isFinite(delta))) {
       return { status: "model_support_unavailable", delta: null } as const;
     }
@@ -394,30 +410,30 @@ function namedMarginPriceOnlyTarget(args: {
     return { status: "source_conflict", targetMargin: null };
   }
   const selected = spread.delta !== null
-    ? { delta: spread.delta, boundary: args.spreadBoundary! }
+    ? { delta: spread.delta, boundary: args.spreadBoundary!, probability: resolvedHomeCoverProbability }
     : moneyline.delta !== null
-      ? { delta: moneyline.delta, boundary: 0 }
+      ? { delta: moneyline.delta, boundary: 0, probability: homeMoneylineProbability }
       : null;
   if (!selected) {
     return { status: spread.status !== "missing" ? spread.status : moneyline.status,
     targetMargin: null };
   }
-  const prior = homeCoverProbability(args.pmf, selected.boundary);
-  if (prior <= 0 || prior >= 1) return { status: "model_support_unavailable", targetMargin: null };
+  const prior = selected.probability(args.pmf, selected.boundary);
+  if (!Number.isFinite(prior) || prior <= 0 || prior >= 1) return { status: "model_support_unavailable", targetMargin: null };
   const target = 1 / (1 + Math.exp(-(logOdds(prior) + selected.delta)));
   const current = summarizePmf(args.pmf).expectedMarginHome;
   const margins = args.pmf.map((cell) => cell.home - cell.away);
   let low = Math.min(...margins) + 1e-6;
   let high = Math.max(...margins) - 1e-6;
-  const lowP = homeCoverProbability(tiltCfbMarginWithinTotals(args.pmf, low - current), selected.boundary);
-  const highP = homeCoverProbability(tiltCfbMarginWithinTotals(args.pmf, high - current), selected.boundary);
-  if (target < lowP || target > highP) {
+  const lowP = selected.probability(tiltCfbMarginWithinTotals(args.pmf, low - current), selected.boundary);
+  const highP = selected.probability(tiltCfbMarginWithinTotals(args.pmf, high - current), selected.boundary);
+  if (!Number.isFinite(lowP) || !Number.isFinite(highP) || target < lowP || target > highP) {
     return { status: "model_support_unavailable", targetMargin: null };
   }
   for (let iteration = 0; iteration < 48; iteration += 1) {
     const middle = (low + high) / 2;
     const tilted = tiltCfbMarginWithinTotals(args.pmf, middle - current);
-    if (homeCoverProbability(tilted, selected.boundary) < target) low = middle;
+    if (selected.probability(tilted, selected.boundary) < target) low = middle;
     else high = middle;
   }
   return { status: "applied", targetMargin: (low + high) / 2 };
@@ -537,6 +553,7 @@ function assertArtifact(): void {
     ARTIFACT.contract.maximumAgeMinutes !== CFB_FORWARD_CONTEXT_CAPTURE_FRESH_MINUTES ||
     ARTIFACT.contract.publicSplitAuthority !== 0 ||
     ARTIFACT.contract.maximumInnovationsPerAxis !== 1 ||
+    ARTIFACT.contract.spreadPriceProbability !== "conditional_on_no_push" ||
     ARTIFACT.contract.conflictPolicy !== "preserve_independent_axis"
   ) {
     throw new Error("CFB complete market-reader artifact contract mismatch.");

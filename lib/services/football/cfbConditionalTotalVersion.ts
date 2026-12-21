@@ -22,3 +22,26 @@ export const CFB_TOTAL_R4_FAMILY = {
   tracking: "cfb_official_tracking_record_2026_12_01_r55_conditional_total",
   publicContract: "cfb_market_sharp_public_outcome_contract_2026_12_01_r84_native_total_contract",
 } as const;
+
+/** Literal R64/R5 family: the original reader and native probability stay exact. */
+export const CFB_TOTAL_R5_FAMILY = {
+  decision: "cfb_v1_daily_edge_decision_2026_12_20_r64_sequential_total",
+  model: "cfb_v1_professional_score_model_2026_12_20_r30_sequential_total",
+  artifact: "cfb_v1_joint_score_runtime_2026_12_20_r31_sequential_total",
+  distribution: "cfb_v1_professional_joint_distribution_2026_12_20_r28_sequential_total",
+  probability: "cfb_v1_professional_joint_probability_2026_12_20_r32_sequential_total",
+  representative: "cfb_v1_professional_reachable_score_2026_12_20_r28_sequential_total",
+  production: "cfb_market_sharp_aware_production_2026_12_20_r46_sequential_total",
+  conditional: "cfb_conditional_total_2026_12_20_r5_sequential_reader",
+  calibration: "cfb_total_contract_calibration_2026_12_20_r5_sequential_reader",
+  scientificHead: "844c723fe39549942d0723a0cdf6fe86c5d774db3d8cad73ae0f5237b498b997",
+  runtimeHead: "0107205895430db6a8d8d828de229a6f09c185bb5ec410da76c2830ab305639c",
+  fixture: "cfb_v1_member_fixture_2026_12_20_r106_sequential_total",
+  snapshot: "cfb_forward_member_snapshot_2026_12_20_r65_sequential_total",
+  tracking: "cfb_official_tracking_record_2026_12_20_r56_sequential_total",
+  publicContract: "cfb_market_sharp_public_outcome_contract_2026_12_20_r85_sequential_total",
+} as const;
+
+export function cfbLegacyTotalFamily(decision: string) {
+  return decision === CFB_TOTAL_R4_FAMILY.decision ? CFB_TOTAL_R4_FAMILY : decision === CFB_TOTAL_R5_FAMILY.decision ? CFB_TOTAL_R5_FAMILY : null;
+}

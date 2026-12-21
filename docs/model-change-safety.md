@@ -593,6 +593,30 @@ fresh-main/no-overlap/protected expected-head/tree publication and actual normal
 deployed writer/release/checkpoint/card/source/old-lock proof. A preview is not
 success. No manual paid/provider/AI/model refresh, DB shadow or historical repair.
 
+## December 21 CFB resolved Margin book-price contract R65
+
+Use the exact R65/R47/R10 family in the registry; numerical change is only the
+internal Spread sportsbook price probability, Win/(Win+Loss) with refunded
+pushes. Moneyline inversion retains its equal overtime allocation, with a
+nonzero-tie regression. Public Win+.5Push, Total reader and R5 heads/learning, independentR7,
+calibration/grade/stake/price/exclusion/conflict rules and one leased writer stay.
+Never promote this correction as a proven win-rate replacement:109 paired old
+forecasts reproduce, no side/grade/result/units/count change; older Spread proper
+scores slightly regress and December slightly improves. Today18/54 retains all
+sides/prices/grades, zero promotions/demotions. It does not qualify other failed
+Spread candidates, blind reversals, threshold changes or a new waiting quota.
+
+Preserve original R64/R5 and R63/R4 source, tracking and stored full locked DTO
+precedence. WriterR163/fixtureR107/snapshotR66/readerR49 freeze stored locked games
+before rolling72h reconstruction. Invalid/conflicting/unreadable originals prevent
+upsert; stale-lock writer reuse cannot relax ordinary reader freshness. No prior
+lost chart points are reconstructed. A bounded R5 feedback read accepts only old
+matching scientific/runtime head originals with exact original features/clocks;
+never blend release performance or relabel old predictions. Require actual
+writer+reader immutability, literal old native Total fixtures, source-contract
+controls, whole-board paired replay, local/hosted full gates and protected fresh-
+main publication followed by ordinary production release/coherence/lease/lock proof.
+
 ## December 20 CFB sequential reader Total H16
 
 Use the R30/R64/R46 family and Total/calibrationR5, learningR1 in the registry. Only the existing leased CFB writer publishes future/unlocked output. Keep R7, R9, basecalR34, gradeR33, schemaR49/memberR66, exact source/price/stake/cadence and the entire final Margin marginal unchanged. Do not activate the diagnostic winner coordinator, blindly reverse picks, relax grades or add a future-game/day deployment wait.

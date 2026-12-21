@@ -201,8 +201,8 @@ assert.ok(
   Math.abs(keyThreeUpset.forecast.expectedMarginHome - forecast.expectedMarginHome) < 1e-9,
   "an independent upset must survive the empirically retained football key-three band",
 );
-assert.match(CFB_COMPLETE_MARKET_READER_RELEASE, /r9_professional_pressure_reaction/);
-assert.equal(CFB_COMPLETE_MARKET_READER_ARTIFACT_RELEASE, "cfb_market_reader_artifact_2026_11_05_r7_professional_pressure_reaction");
+assert.match(CFB_COMPLETE_MARKET_READER_RELEASE, /r10_resolved_margin_prices/);
+assert.equal(CFB_COMPLETE_MARKET_READER_ARTIFACT_RELEASE, "cfb_market_reader_artifact_2026_12_21_r8_resolved_margin_prices");
 const artifact = JSON.parse(readFileSync(
   new URL("../lib/services/football/modelArtifacts/cfbCompleteMarketReaderArtifact.json", import.meta.url),
   "utf8",

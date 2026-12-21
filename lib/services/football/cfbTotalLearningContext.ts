@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE, CFB_CONDITIONAL_TOTAL_RELEASE, CFB_CONDITIONAL_TOTAL_RUNTIME_HEAD_SHA256, CFB_CONDITIONAL_TOTAL_SCIENTIFIC_HEAD_SHA256, CFB_TOTAL_LEARNING_RELEASE } from "./cfbConditionalTotalVersion";
+import { CFB_CONDITIONAL_TOTAL_CALIBRATION_RELEASE, CFB_CONDITIONAL_TOTAL_RELEASE, CFB_CONDITIONAL_TOTAL_RUNTIME_HEAD_SHA256, CFB_CONDITIONAL_TOTAL_SCIENTIFIC_HEAD_SHA256, CFB_TOTAL_LEARNING_RELEASE, CFB_TOTAL_R5_FAMILY } from "./cfbConditionalTotalVersion";
 import { buildCfbTotalLearningContext, cfbTotalLearningFeatures, cfbTotalLearningSeed, cfbTotalPredictiveProbability, type CfbTotalLearningObservation } from "./cfbTotalSequentialLearning";
 
 const object = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -51,7 +51,7 @@ export async function loadCfbTotalLearningContext(args: { client: SupabaseClient
   for (let offset = 0; offset <= 2_500; offset += 500) {
     const count = offset === 2_500 ? 1 : 500;
     const result = await args.client.from("prediction_records").select(fields)
-      .eq("sport", "cfb").eq("market", "total").eq("model_version", args.decisionRelease)
+      .eq("sport", "cfb").eq("market", "total").in("model_version", [...new Set([args.decisionRelease, CFB_TOTAL_R5_FAMILY.decision])])
       .eq("prediction_source", "cfb_forward_evidence_t60").is("snapshot_json->supersedes_prediction_record_id", null).not("locked_at", "is", null)
       .gte("game_date", `${args.season}-01-01T00:00:00Z`).lt("game_date", `${args.season + 1}-03-01T00:00:00Z`)
       .order("id", { ascending: true }).range(offset, offset + count - 1).abortSignal(AbortSignal.timeout(8_000));

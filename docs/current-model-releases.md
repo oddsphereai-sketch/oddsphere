@@ -1093,6 +1093,59 @@ opponents; known games remain completeness requirements. All prior artifacts
 and lock readers stay. NFL/CBB C45/46/48/49/50/51 remain closed inactive, not
 qualified by this NBA release or by the separate AI market-reader work.
 
+## December 21 CFB resolved Margin prices and stored locked-member continuity
+
+Candidate R65/R47 corrects internal Spread book-price normalization from
+Win + half Push to Win / (Win + Loss): a push refunds the sportsbook wager.
+The public probability convention remains Win + half Push. Moneyline inversion
+keeps its original equal overtime allocation of tied-score mass. Total reader rules,
+R5 scientific/runtime heads and learningR1, R7 independent model, basecalR34,
+gradeR33, schemaR49/memberR66, source exclusions, thresholds, stakes and the
+single prediction_pipeline:cfb writer lease remain unchanged. Original R64/R5
+and R63/R4 payloads/DTOs/tracking retain literal release-specific precedence.
+This is a numerical contract correction, not a qualified new accuracy fit.
+
+| Runtime export | Authoritative identifier |
+| --- | --- |
+| `CFB_V1_MODEL_RELEASE` | `cfb_v1_professional_score_model_2026_12_21_r31_resolved_margin_prices` |
+| `CFB_V1_SCORE_ARTIFACT_RELEASE` | `cfb_v1_joint_score_runtime_2026_12_21_r32_resolved_margin_prices` |
+| `CFB_V1_DISTRIBUTION_RELEASE` | `cfb_v1_professional_joint_distribution_2026_12_21_r29_resolved_margin_prices` |
+| `CFB_V1_PROBABILITY_RELEASE` | `cfb_v1_professional_joint_probability_2026_12_21_r33_resolved_margin_prices` |
+| `CFB_V1_REPRESENTATIVE_SCORE_RELEASE` | `cfb_v1_professional_reachable_score_2026_12_21_r29_resolved_margin_prices` |
+| `CFB_V1_DECISION_RELEASE` | `cfb_v1_daily_edge_decision_2026_12_21_r65_resolved_margin_prices` |
+| `CFB_MARKET_SHARP_AWARE_PRODUCTION_RELEASE` | `cfb_market_sharp_aware_production_2026_12_21_r47_resolved_margin_prices` |
+| `CFB_COMPLETE_MARKET_READER_RELEASE` | `cfb_complete_market_reader_2026_12_21_r10_resolved_margin_prices` |
+| `CFB_COMPLETE_MARKET_READER_ARTIFACT_RELEASE` | `cfb_market_reader_artifact_2026_12_21_r8_resolved_margin_prices` |
+| `CFB_OFFICIAL_TRACKING_RECORD_RELEASE` | `cfb_official_tracking_record_2026_12_21_r57_resolved_margin_prices` |
+| `CFB_PUBLIC_OUTCOME_CONTRACT_RELEASE` | `cfb_market_sharp_public_outcome_contract_2026_12_21_r86_resolved_margin_prices` |
+| `CFB_FORWARD_WRITER_RELEASE` | `cfb_forward_evidence_writer_2026_12_21_r163_locked_member_continuity` |
+| `CFB_MEMBER_FIXTURE_RELEASE` | `cfb_v1_member_fixture_2026_12_21_r107_locked_member_continuity` |
+| `CFB_FORWARD_MEMBER_SNAPSHOT_RELEASE` | `cfb_forward_member_snapshot_2026_12_21_r66_locked_member_continuity` |
+| `CFB_MEMBER_SNAPSHOT_READER_RELEASE` | `cfb_member_snapshot_reader_2026_12_21_r49_locked_member_continuity` |
+| `CFB_LOCKED_MEMBER_CONTINUITY_RELEASE` | `cfb_locked_member_continuity_2026_12_21_r1_stored_dto` |
+
+An unchanged scoring law across an integer spread now produces no false signal;
+real movements in both directions, source conflicts and target exclusions retain
+their controls. All109 original source/clock replays match the old forecast within
+5.4e-9. Their paired replay changes zero sides, prices, grades, wager results,
+units or actionable counts; older Spread proper scores regress slightly and
+December improves slightly. No accuracy improvement is claimed. Today18games/
+54markets likewise retain every side, execution price and grade: ML2Best,
+Spread2Best/14Leans and Total3Leans, zero promotions/demotions.
+
+The same release preserves the entire previously stored locked game before the
+rolling72h history can rebuild it. One bounded existing snapshot read precedes
+the existing upsert; invalid/conflicting/unreadable originals preserve the board.
+Writer-only stale-lock reuse does not relax member freshness. No lost chart point
+or historical pick is reconstructed. R65/R106 and earlier snapshot families remain
+literal. The new model parent accepts original matching R5 feedback using its
+unchanged original features and strict result clocks; bound and duplicate refusal
+remain exact. No new model weights, paid call, job, live shadow or wait quota.
+
+[Evidence and limitations](model-audits/2026-12-21-cfb-resolved-margin-prices.md),
+[locked-card contract](model-audits/2026-12-21-cfb-locked-member-continuity.md).
+Candidate until all local/hosted, fresh-main protected and actual live gates pass.
+
 ## December 20 CFB sequential reader Total R30 / H16
 
 This supersedes December1 R29/R4 Total for future/unlocked evaluations only. The sole writer remains the existing CFB sport-scoped prediction_pipeline lease. R63/R4 and all earlier locks keep literal payloads, DTOs, calibration, prices and grades. No historical correction is authorized. [Qualification and limitations](model-audits/2026-12-20-cfb-sequential-reader-total.md).
