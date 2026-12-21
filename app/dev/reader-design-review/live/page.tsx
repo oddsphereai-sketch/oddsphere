@@ -1,0 +1,15 @@
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import CandidateDailyEdgePage from "@/app/lab/daily-edge/CandidateDailyEdgePage";
+import ProductAppFrame from "@/app/lab/components/ProductAppFrame";
+import LiveReaderServer from "./LiveReaderServer";
+import { withReadOnlyPreview } from "./readOnly";
+import styles from "../review.module.css";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "OddSphere · Live reader preview", robots: { index: false, follow: false } };
+export default async function LiveReaderPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
+  if (process.env.NODE_ENV !== "development") notFound();
+  await connection();
+  const board = await withReadOnlyPreview(() => CandidateDailyEdgePage({searchParams, developmentReader: LiveReaderServer}));
+  return <div className={styles.shell}><ProductAppFrame>{board}</ProductAppFrame></div>;
+}

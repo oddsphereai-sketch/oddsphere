@@ -1,3 +1,4 @@
+import type { ComponentProps, ComponentType } from "react";
 import ActualDailyEdgePreview from "@/app/dev/experience-preview/ActualDailyEdgePreview";
 import type { DailyEdgeResponse } from "@/app/lab/lib/labTypes";
 import {
@@ -36,7 +37,10 @@ const MEMBER_SPORT_SWITCH_DESTINATIONS: Partial<Record<Sport, string>> = {
 
 export default async function CandidateDailyEdgePage({
   searchParams,
+  developmentReader,
 }: {
+  /** Local review injection; never selected in a production build. */
+  developmentReader?: ComponentType<ComponentProps<typeof ActualDailyEdgePreview>>;
   searchParams: Promise<{
     sport?: string | string[];
     league?: string | string[];
@@ -328,10 +332,11 @@ export default async function CandidateDailyEdgePage({
     ...(cbbRollingBoard ? ["cbb" as const] : []),
   ];
 
+  const Reader = process.env.NODE_ENV === "development" && developmentReader ? developmentReader : ActualDailyEdgePreview;
   return (
     <>
       <DailyEdgeLiveRefresh initialGameCount={snapshot.games.length} />
-      <ActualDailyEdgePreview
+      <Reader
         key={`${sport}-${snapshot.date}`}
         snapshot={snapshot}
         history={history}
