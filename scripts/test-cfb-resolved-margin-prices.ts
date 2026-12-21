@@ -28,4 +28,19 @@ const unsupported=applyCfbCompleteMarketReader({...unsupportedArgs,forecast:unsu
 assert.equal(unsupported.namedMarginStatus,"model_support_unavailable");
 assert.equal(unsupported.marginEvidenceAvailable,false);
 assert(Number.isFinite(unsupported.forecast.expectedMarginHome));
+// Moneylines include overtime, so their target remains the existing equal
+// allocation of tied-score mass rather than the resolved spread probability.
+const mlArgs=args();
+mlArgs.currentObservation.markets.spread={families:[],targetExcludedFamilies:[]};
+mlArgs.currentObservation.markets.moneyline={families:["circa","pinnacle"].map(source=>[
+  source,"s","c",null,
+  ["2026-12-20T22:00:00Z",0,"f",null,-110,-110],
+  ["2026-12-21T22:00:00Z",0,"f",null,105,-125],
+]),targetExcludedFamilies:["circa","pinnacle"]};
+const ml=applyCfbCompleteMarketReader(mlArgs);
+const marketHome=(125/225)/(125/225+100/205);
+const targetHome=1/(1+Math.exp(-(Math.log(f.homeWinProbability/(1-f.homeWinProbability))+Math.log(marketHome/(1-marketHome)))));
+assert(pmf.some(c=>c.home===c.away),"control must include tied-score mass");
+assert.equal(ml.namedMarginStatus,"applied");
+assert(Math.abs(ml.forecast.homeWinProbability-targetHome)<1e-8,"ML includes the unchanged overtime allocation");
 console.log("CFB resolved book-price contract: unchanged-law boundary, both real directions, conflict and target exclusion passed.");

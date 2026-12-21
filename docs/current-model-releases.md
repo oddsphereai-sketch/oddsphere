@@ -1095,9 +1095,10 @@ qualified by this NBA release or by the separate AI market-reader work.
 
 ## December 21 CFB resolved Margin prices and stored locked-member continuity
 
-Candidate R65/R47 corrects internal Margin book-price normalization from
+Candidate R65/R47 corrects internal Spread book-price normalization from
 Win + half Push to Win / (Win + Loss): a push refunds the sportsbook wager.
-The public probability convention remains Win + half Push. Total reader rules,
+The public probability convention remains Win + half Push. Moneyline inversion
+keeps its original equal overtime allocation of tied-score mass. Total reader rules,
 R5 scientific/runtime heads and learningR1, R7 independent model, basecalR34,
 gradeR33, schemaR49/memberR66, source exclusions, thresholds, stakes and the
 single prediction_pipeline:cfb writer lease remain unchanged. Original R64/R5

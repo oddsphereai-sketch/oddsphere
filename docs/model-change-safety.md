@@ -596,8 +596,9 @@ success. No manual paid/provider/AI/model refresh, DB shadow or historical repai
 ## December 21 CFB resolved Margin book-price contract R65
 
 Use the exact R65/R47/R10 family in the registry; numerical change is only the
-internal Margin sportsbook price probability, Win/(Win+Loss) with refunded
-pushes. Public Win+.5Push, Total reader and R5 heads/learning, independentR7,
+internal Spread sportsbook price probability, Win/(Win+Loss) with refunded
+pushes. Moneyline inversion retains its equal overtime allocation, with a
+nonzero-tie regression. Public Win+.5Push, Total reader and R5 heads/learning, independentR7,
 calibration/grade/stake/price/exclusion/conflict rules and one leased writer stay.
 Never promote this correction as a proven win-rate replacement:109 paired old
 forecasts reproduce, no side/grade/result/units/count change; older Spread proper

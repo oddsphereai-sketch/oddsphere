@@ -9,6 +9,6 @@
     "publicSplitAuthority": 0,
     "maximumInnovationsPerAxis": 1,
     "conflictPolicy": "preserve_independent_axis",
-    "marginPriceProbability": "conditional_on_no_push"
+    "spreadPriceProbability": "conditional_on_no_push"
   }
 }

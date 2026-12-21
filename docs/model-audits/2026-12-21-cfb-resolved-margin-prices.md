@@ -1,7 +1,7 @@
 # CFB resolved-wager book-price correction
 
 Starting base: d9c4386b284cb5717848fda6a720a95915b8cf76.
-Scope: future/unlocked CFB Margin sportsbook probability normalization/inversion,
+Scope: future/unlocked CFB Spread sportsbook probability normalization/inversion,
 composite family R65/R47/R10; full stored locked-card continuity R163/R107/R66/R49.
 The authoritative single writer, sport lease, independent R7, source exclusion,
 minimum two named books, clock/conflict/price/grade/stake rules remain unchanged.
@@ -17,8 +17,10 @@ could create an artificial movement signal. The private matched-law control
 reproduces a -0.052027855-point old shift and ~3.2e-14 after correction. A genuine
 positive move remains +0.32621167; the public focused test covers both directions,
 conflicting sources and evaluated-book exclusion. Public model probabilities stay
-win+half push; the numerical correction is internal Margin-only. Total reader
-semantics are unchanged. There is no newly fitted weight or tuned threshold.
+win+half push; the numerical correction is internal Spread-only. Moneyline inversion retains the original equal overtime allocation of tied-score
+mass; it does not treat an overtime winner market as a refunded wager. The new
+synthetic control verifies its original public-probability target with nonzero
+tied-score mass. Total reader semantics are unchanged. There is no newly fitted weight or tuned threshold.
 
 ## Exact replay and limits
 
@@ -30,8 +32,8 @@ separate. These are already opened diagnostic cohorts, not a new untouched trial
 
 | Spread cohort | Old record | New record | Old Brier | New Brier | Old log loss | New log loss |
 | --- | --- | --- | --- | --- | --- | --- |
-| Older74 |39–34–1|39–34–1|.24584348|.24622091|.68528051|.68611746|
-| December35 |17–18|17–18|.28240672|.28235153|.76503304|.76491421|
+| Older74 |39–34–1|39–34–1|.24584348|.24620620|.68528051|.68608812|
+| December35 |17–18|17–18|.28240672|.28234533|.76503304|.76490148|
 
 All109 games retain sides, execution prices, grades, results, units and actionable
 counts across all three markets. Proper-score changes are small and mixed;
