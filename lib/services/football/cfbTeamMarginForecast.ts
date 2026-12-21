@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import artifact from "./modelArtifacts/cfbTeamMarginR1.json";
+import artifact, { CFB_TEAM_MARGIN_SERIALIZED_ARTIFACT } from "./modelArtifacts/cfbTeamMarginR1";
 import { applyCfbCompleteMarketReader } from "./cfbCompleteMarketReader";
 import { reconcileCfbNearTiePmfWinnerCoherence } from "./cfbFinalWinnerCoordinator";
 import { cfbTeamMarginTarget, projectCfbTeamMargin, validateCfbTeamMarginState, type CfbTeamMarginState } from "./cfbTeamMarginCalibration";
-import { CFB_TEAM_MARGIN_ARTIFACT_SHA256, CFB_TEAM_MARGIN_CALIBRATION_RELEASE, CFB_TEAM_MARGIN_RELEASE } from "./cfbTeamMarginVersion";
+import { CFB_TEAM_MARGIN_ARTIFACT_SHA256, CFB_TEAM_MARGIN_CALIBRATION_RELEASE, CFB_TEAM_MARGIN_RELEASE, CFB_TEAM_MARGIN_SCIENTIFIC_ARTIFACT_SHA256 } from "./cfbTeamMarginVersion";
 import type { CfbV1Forecast } from "./cfbV1Decision";
 
 export type CfbTeamMarginContext = CfbTeamMarginState & { asOf: string; stateSha256: string };
@@ -41,7 +41,7 @@ export function cfbTeamMarginArtifactHash(value: unknown) {
 export function cfbTeamMarginStateHash(state: CfbTeamMarginState) {
   return cfbTeamMarginArtifactHash(state);
 }
-if (cfbTeamMarginArtifactHash(artifact) !== CFB_TEAM_MARGIN_ARTIFACT_SHA256 || artifact.release !== CFB_TEAM_MARGIN_RELEASE) throw new Error("CFB team Margin artifact identity");
+if (createHash("sha256").update(CFB_TEAM_MARGIN_SERIALIZED_ARTIFACT).digest("hex") !== CFB_TEAM_MARGIN_SCIENTIFIC_ARTIFACT_SHA256 || cfbTeamMarginArtifactHash(artifact) !== CFB_TEAM_MARGIN_ARTIFACT_SHA256 || artifact.release !== CFB_TEAM_MARGIN_RELEASE) throw new Error("CFB team Margin artifact identity");
 validateCfbTeamMarginState(artifact.seed);
 export const CFB_TEAM_MARGIN_NOISE_MULTIPLIER = artifact.noiseMultiplier;
 export function cfbTeamMarginSeed(): CfbTeamMarginState { return structuredClone(artifact.seed); }
