@@ -37,7 +37,7 @@ for (const row of jointFixture.chronological) {
     const pick = row.gradeRows.find((q: any) => q.market === (selected === 'first_inning' ? 'spread' : selected)), era = row.release.includes('_r51_') ? 'r51' : 'r50', count = actual[era] ??= { games: 0, wins: 0 };
     assert(['best_angle', 'lean'].includes(pick.grade));
     count.games++;
-    count.wins += pick.result === 'win';
+    count.wins += Number(pick.result === 'win');
 }
 assert.deepEqual(actual, { r50: { games: 9, wins: 7 }, r51: { games: 30, wins: 16 } });
 console.log(JSON.stringify({ actualSavedActionableLeading: actual, actionableTieCases: cases, classicAndNewReaderAgree: true, legacyAndOtherSportsExact: true, watchCannotDisplaceAction: true, strongerGradeWins: true, explicitUserSelectionPreserved: true, storedInputsUnchanged: true, providerCalls: 0, productionWrites: 0 }));
