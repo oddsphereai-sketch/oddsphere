@@ -6,7 +6,7 @@ import {dirname,resolve} from "node:path";
 import React from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import ts from "typescript";
-import {mobileHeaderShouldCompact,mobileHeaderMotionStyles} from "../app/lab/components/daily-edge/reader/mobileHeaderMotion";
+import {mobileHeaderProgress,mobileHeaderShouldCompact,mobileHeaderMotionStyles} from "../app/lab/components/daily-edge/reader/mobileHeaderMotion";
 const base="02b516f970a1214e496dfef184536046d64084bd";
 const extensions=(Module as unknown as {_extensions:Record<string,(m:{exports:unknown})=>void>})._extensions;
 extensions[".css"]=m=>{m.exports={__esModule:true,default:new Proxy({},{get:(_,name)=>String(name)})}};
@@ -19,13 +19,16 @@ function compile<P>(path:string,source:string,expose:string[]=[]):Record<string,
 }
 async function main(){
  let state=false,changes=0;
- for(const top of [0,70,95,111,112,111,113,90,20,5,4,0]){const next=mobileHeaderShouldCompact(state,top,1400,844);if(next!==state)changes++;state=next}
+ for(const top of [0,70,110,116,117,116,118,90,65,64,63,20,0]){const next=mobileHeaderShouldCompact(state,top,1400,844);if(next!==state)changes++;state=next}
  assert.equal(changes,2,"One collapse and one expansion across threshold chatter; resizing cannot toggle the layout repeatedly");
  for(const top of [0,80,112,135])assert.equal(mobileHeaderShouldCompact(false,top,575,844),false,"Short panels retain their scroll position without a collapse loop");
- assert.equal(mobileHeaderShouldCompact(true,5,1400,844),true,"Keep the compact mode until the reader actually reaches the top");
+ assert.equal(mobileHeaderShouldCompact(true,80,1400,844),true,"Keep the accessible compact layer through the middle of the gesture");
  assert.equal(mobileHeaderShouldCompact(true,0,575,844),false,"Returning to the top restores the full header");
- assert(mobileHeaderMotionStyles.frame.includes("transition-[height]")&&mobileHeaderMotionStyles.frame.includes("duration-[280ms]")&&mobileHeaderMotionStyles.frame.includes("motion-reduce:transition-none"));
- assert(mobileHeaderMotionStyles.layer.includes("transition-opacity")&&mobileHeaderMotionStyles.layer.includes("motion-reduce:delay-0"));
+ assert(!mobileHeaderMotionStyles.frame.includes("transition-[height]"),"No independent height animation may fight the scroll gesture");
+ for(const top of [0,18,45,90,135,162,180,240])assert.equal(mobileHeaderProgress(top,1400,844),Math.min(1,top/180));
+ assert.equal(mobileHeaderProgress(-20,1400,844),0,"iOS top overscroll cannot enlarge the header");
+ assert.equal(mobileHeaderProgress(150,575,844),0,"Short panels never collapse their own scrolling bounds");
+ assert(mobileHeaderMotionStyles.layer.includes("transition-none"),"Opacity follows the gesture without a delayed second animation");
  const originalFetch=globalThis.fetch;let requests=0;globalThis.fetch=async()=>{requests++;throw Error("Presentation parity must never fetch or write data")};
  try{
   const {MARKETING_DEMO_SPORTS,marketingDemoPreview,marketingDemoSample}=await import("../app/lab/components/daily-edge/reader/marketingDemoData");

@@ -7,7 +7,7 @@ import {SoccerThreeWayForecast} from "@/app/lab/components/SoccerThreeWayForecas
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import {mobileHeaderShouldCompact,mobileHeaderMotionStyles} from "@/app/lab/components/daily-edge/reader/mobileHeaderMotion";
+import {mobileHeaderProgress,mobileHeaderShouldCompact,mobileHeaderMotionStyles} from "@/app/lab/components/daily-edge/reader/mobileHeaderMotion";
 import {compactPredictionBoxStyles,predictionBoxStyles,predictionBoxTone} from "@/app/lab/components/daily-edge/reader/predictionBoxStyles";
 import type {
   DailyEdgeGameDto,
@@ -962,24 +962,34 @@ function MobileReaderMatchup({ game, sport, brandedTeams=false, compact=false }:
   </div>;
 }
 
-function MobileReaderMotionHeader({compact,expanded,collapsed}:{compact:boolean;expanded:ReactNode;collapsed:ReactNode}) {
+function MobileReaderMotionHeader({compact,expanded,collapsed,scrollTarget}:{compact:boolean;expanded:ReactNode;collapsed:ReactNode;scrollTarget?:{readonly current:HTMLDivElement|null}}) {
   const frame=useRef<HTMLDivElement>(null),full=useRef<HTMLDivElement>(null),small=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
     const container=frame.current,active=compact?small.current:full.current,inactive=compact?full.current:small.current;
     if(!container||!active||!inactive)return;
-    // Changing the height in one place lets the pane grow smoothly, without
-    // hiding/remounting rows or changing all of their typography mid-gesture.
-    const measure=()=>{container.style.height=`${active.getBoundingClientRect().height}px`};
+    const scroller=scrollTarget?.current;
+    let expandedHeight=0,compactHeight=0,pendingFrame:number|null=null;
+    const update=()=>{
+      pendingFrame=null;
+      const progress=scroller?mobileHeaderProgress(scroller.scrollTop,scroller.scrollHeight,window.innerHeight):compact?1:0;
+      container.style.height=`${expandedHeight+(compactHeight-expandedHeight)*progress}px`;
+      container.dataset.mobileHeaderProgress=String(progress);
+      full.current!.style.opacity=String(1-progress);
+      small.current!.style.opacity=String(progress);
+    };
+    const measure=()=>{expandedHeight=full.current!.getBoundingClientRect().height;compactHeight=small.current!.getBoundingClientRect().height;update()};
+    const schedule=()=>{if(pendingFrame===null)pendingFrame=requestAnimationFrame(update)};
     measure();
     // Do not strand keyboard focus in the outgoing, inert presentation.
     if(inactive.contains(document.activeElement)){
       const selected=document.activeElement?.getAttribute("role")==="tab";
       active.querySelector<HTMLButtonElement>(selected?'[role="tab"][aria-selected="true"]':'[aria-label="Close reader"]')?.focus({preventScroll:true});
     }
-    const observer=new ResizeObserver(measure);observer.observe(active);
-    return()=>observer.disconnect();
-  },[compact]);
-  return <div ref={frame} className={mobileHeaderMotionStyles.frame} data-mobile-reader-motion>
+    const observer=new ResizeObserver(measure);observer.observe(full.current!);observer.observe(small.current!);
+    scroller?.addEventListener("scroll",schedule,{passive:true});
+    return()=>{observer.disconnect();scroller?.removeEventListener("scroll",schedule);if(pendingFrame!==null)cancelAnimationFrame(pendingFrame)};
+  },[compact,scrollTarget]);
+  return <div ref={frame} className={mobileHeaderMotionStyles.frame} data-mobile-reader-motion data-scroll-linked>
     <div ref={full} data-mobile-header-layer="expanded" aria-hidden={compact} inert={compact} className={`${mobileHeaderMotionStyles.layer} ${compact?mobileHeaderMotionStyles.inactive:mobileHeaderMotionStyles.active}`}>{expanded}</div>
     <div ref={small} data-mobile-header-layer="compact" aria-hidden={!compact} inert={!compact} className={`${mobileHeaderMotionStyles.layer} ${compact?mobileHeaderMotionStyles.active:mobileHeaderMotionStyles.inactive}`}>{collapsed}</div>
   </div>;
@@ -988,6 +998,7 @@ function MobileReaderMotionHeader({compact,expanded,collapsed}:{compact:boolean;
 function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePreviewSports, sportActivity, soccerCompetition, onPrev, onNext, ...reader }: ReaderSurfaceProps & { onClose: () => void; onSportChange: (sport: Sport) => void; onSportPrefetch: (sport: Sport) => void; activePreviewSports: Sport[]; sportActivity: DailyEdgeSportActivityMap; soccerCompetition?: SoccerCompetitionPreview; onPrev: (() => void) | null; onNext: (() => void) | null }) {
   const portalTarget = useSyncExternalStore(subscribeToReaderPortal, readerPortalTarget, serverReaderPortalTarget);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [compactTop, setCompactTop] = useState(false);
   const collapsible = Boolean(reader.developmentReaderBody);
   const compact = collapsible && compactTop;
@@ -1057,8 +1068,8 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
     <div className="fixed left-0 top-0 z-[110] m-0 flex h-dvh w-dvw min-h-0 flex-col overflow-hidden bg-[#0a0910] pt-[env(safe-area-inset-top)] sm:hidden" role="dialog" aria-modal="true" data-reader-header-compact={collapsible ? compact : undefined} aria-label={`${reader.game.awayTeam} at ${reader.game.homeTeam} analysis`}>
       {!collapsible?sportNavigation:null}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-violet-400/35 bg-[#0a0910] shadow-[0_-24px_80px_-35px_rgba(124,58,237,0.85)]">
-        {collapsible?<MobileReaderMotionHeader compact={compact} expanded={<>{sportNavigation}{header(false)}</>} collapsed={header(true)}/>:header(false)}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] [overflow-anchor:none]" data-reader-scroll-body role={collapsible ? "region" : undefined} aria-label={collapsible ? "Reader details" : undefined} tabIndex={collapsible ? 0 : undefined} onScroll={collapsible ? event => {
+        {collapsible?<MobileReaderMotionHeader compact={compact} scrollTarget={scrollRef} expanded={<>{sportNavigation}{header(false)}</>} collapsed={header(true)}/>:header(false)}
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain scroll-pt-[88px] pb-[env(safe-area-inset-bottom)] [overflow-anchor:none]" data-reader-scroll-body role={collapsible ? "region" : undefined} aria-label={collapsible ? "Reader details" : undefined} tabIndex={collapsible ? 0 : undefined} onScroll={collapsible ? event => {
           const {scrollTop,scrollHeight}=event.currentTarget;
           setCompactTop(previous=>mobileHeaderShouldCompact(previous,scrollTop,scrollHeight,window.innerHeight));
         } : undefined}>

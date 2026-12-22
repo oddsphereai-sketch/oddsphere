@@ -130,8 +130,15 @@ async function main() {
   if (nfl) {
     const last5 = renderToStaticMarkup(<NflStats sample={nfl} period={5}/>), last10 = renderToStaticMarkup(<NflStats sample={nfl} period={10}/>), season = renderToStaticMarkup(<NflStats sample={nfl} period="season"/>);
     assert(last5.includes("252.2") && last5.includes("210.8") && last5.includes("59.5%"));
-    assert(last10.includes("8 QB appearances / 10 team games"), "Missing QB games cannot inflate the sample");
-    assert(season.includes("10 QB appearances / 13 team games"));
+    const {projectedQuarterbackHistory}=await import("../app/lab/components/daily-edge/reader/projectedQuarterbackHistory");
+    for(const [period,html] of [[10,last10],["season",season]] as const){
+      const profiles=projectedQuarterbackHistory(nfl,"moneyline",period);
+      assert(profiles.some(profile=>profile.rows.length),"Stored fixture has actual projected-QB passing history");
+      for(const profile of profiles)if(profile.name&&profile.rows.length){
+        assert(html.includes(profile.name)&&html.includes(`${profile.rows.length} passing appearances`),"Sample counts describe the projected quarterback's actual appearances, not team games or the former lead passer");
+        assert(profile.rows.every(row=>row.playerName===profile.name));
+      }
+    }
     assert(last5.includes("Defensive matchup") && last5.includes("Third-down rate allowed"));
   }
   assert.equal(JSON.stringify(dataset), original, "Every locked and unlocked input field remains byte-identical after all views render");

@@ -15,7 +15,8 @@ async function main(){
   const before=hash(sample.game);assert.equal(before,sample.payloadSha256,"Current sample retains exact authoritative game bytes");
   for(const key of ["moneyline","total","first_inning"]as const){
    const stats=renderToStaticMarkup(<StatsPanel sample={sample} sport={sport} marketKey={key}/>),model=renderToStaticMarkup(<ModelPanel sample={sample} sport={sport} marketKey={key}/>);
-   assert(stats.length>400);assert(!stats.includes(">—<"),`${sport}/${key}: missing facts cannot become empty rows`);assert(model.includes("Complete selected-market payload"));
+   assert(stats.length>400);assert(!stats.includes(">—<"),`${sport}/${key}: missing facts cannot become empty rows`);assert(!model.includes("Complete selected-market payload"),"Raw supplier diagnostics stay out of the member reader");
+   const diagnostics=renderToStaticMarkup(<ModelPanel sample={sample} sport={sport} marketKey={key} diagnostics/>);assert(diagnostics.includes("Complete selected-market payload"),"Original raw data remains available for internal review");
    assert.equal(hash(sample.game),before,"Stats and Model cannot rewrite original locked or open game fields");views+=2;
   }
   if(sport==="nfl")assert(sample.nflContext?.quarterbacks.length);

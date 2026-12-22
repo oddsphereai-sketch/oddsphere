@@ -6,6 +6,8 @@ on:
       - 'app/lab/components/daily-edge/reader/**'
       - 'scripts/test-reader-mobile-compact.tsx'
       - 'scripts/test-reader-quarterback-context.tsx'
+      - 'scripts/test-reader-cbb-sample-context.tsx'
+      - 'scripts/test-reader-customer-attribution.tsx'
       - 'scripts/test-reader-split-contrast.ts'
       - 'scripts/test-daily-edge-experience.ts'
       - '.github/workflows/reader-mobile-proof.yml'
@@ -28,5 +30,7 @@ jobs:
         run: |
           node --import tsx scripts/test-reader-mobile-compact.tsx
           node --import tsx scripts/test-reader-quarterback-context.tsx
+          node --import tsx scripts/test-reader-cbb-sample-context.tsx
+          node --import tsx scripts/test-reader-customer-attribution.tsx
           node --import tsx scripts/test-reader-split-contrast.ts
           node --import tsx scripts/test-daily-edge-experience.ts
