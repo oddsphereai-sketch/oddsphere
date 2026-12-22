@@ -5,11 +5,16 @@ The retained 25–11 research version is integrated as model/record
 joint correctionR1 and source-leading strongest-grade-tieR1. Runtime authority
 remains `nbaChampionRuntime.ts`; exact head, feedback epochs and scope are in
 [the R52 audit](model-audits/2026-12-22-nba-joint-winner-total-r52.md).
-This entry describes the candidate branch, not completed production adoption.
-R51 remains the live predecessor until protected publication and ordinary live
-proof. On December22 the owner explicitly approved the R52-specific provisional
-exception in `docs/model-change-safety.md`. Publication still requires all
-remaining protected checks and ordinary live verification.
+R52 is provisionally live through protected PR#1234, merge
+`578d2908765764b366851732f09806af0c1d2d4f`, exact verified tree
+`38866bdf454ed009cafbeb721a400f269b2ad03a`. Production was Ready on both public
+domains at20:24UTC. The leased publication and tracking passes completed;
+the subsequent automatic20:42 cycle published at20:46UTC. All47 rolling cards
+remain, all9 tonight records use R52 and pass native lock coherence, and30
+previously captured locked records remain byte-identical. The same-input
+current recommendation count stays2→2. R51 is the rollback predecessor.
+The owner-approved R52-specific provisional exception remains in
+`docs/model-change-safety.md`; future predictive accuracy remains unproven.
 
 Actual saved R51 sources versus chronological candidate comparison on36games:
 ML22–14→25–11, Spread22–14→22–14, Total15–21→20–16; recommendations17–19in36
