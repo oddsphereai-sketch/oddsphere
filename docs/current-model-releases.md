@@ -1,4 +1,4 @@
-## December22 NBA R52 joint winner/Total candidate — release pending
+## December22 NBA R52 joint winner/Total — owner-approved provisional release
 
 The retained 25–11 research version is integrated as model/record
 `nba_professional_unified_2026_12_22_r52_joint_winner_total`, marriageR54,
@@ -7,8 +7,9 @@ remains `nbaChampionRuntime.ts`; exact head, feedback epochs and scope are in
 [the R52 audit](model-audits/2026-12-22-nba-joint-winner-total-r52.md).
 This entry describes the candidate branch, not completed production adoption.
 R51 remains the live predecessor until protected publication and ordinary live
-proof. The owner has requested integration/publication ASAP but no candidate-
-specific exception to the untouched-outcome gate has yet been recorded.
+proof. On December22 the owner explicitly approved the R52-specific provisional
+exception in `docs/model-change-safety.md`. Publication still requires all
+remaining protected checks and ordinary live verification.
 
 Actual saved R51 sources versus chronological candidate comparison on36games:
 ML22–14→25–11, Spread22–14→22–14, Total15–21→20–16; recommendations17–19in36

@@ -1,3 +1,30 @@
+## December22 owner-approved provisional NBA R52 exception
+
+On December22,2026 the owner explicitly answered **“Approve provisional R52
+release”** to the candidate-specific release question for PR#1234. This is a
+narrow exception to the untouched-outcome requirement for model/record
+`nba_professional_unified_2026_12_22_r52_joint_winner_total`, marriageR54,
+joint correctionR1 and source-leading strongest-grade-tieR1, as frozen in
+[the R52 audit](model-audits/2026-12-22-nba-joint-winner-total-r52.md).
+It does not reuse R51's exception or authorize another candidate.
+
+The disclosed actual-saved36-game comparison is ML22–14→25–11,
+Spread22–14→22–14, Total15–21→20–16, actionable leaders14–14→16–14.
+Full leaders regress20–16→19–17; the latest10-game and separate older18-game
+Spread cohorts each lose one winner. Current ML recommendations stay5–7.
+All historical outcomes were opened during research: these are replays of real
+saved inputs against genuine finals, not achieved R52 tracking or untouched
+confirmation. Future accuracy remains unproven. The approval accepts these
+specific evidence limitations for provisional publication.
+
+All integration, focused/full model, type/build, strict fresh-main protected PR,
+exact-tree, locked-record immutability and actual Ready/ordinary-live checks
+remain mandatory. No forced picks, quotas, lowered R31 grade thresholds, new
+writer or expanded raw history. Existing locked values keep exact precedence.
+Maintain separate release/time cohorts and preserve the frozen future seals;
+never refit them after finals. Broader regressions and operational failures
+remain grounds for protected rollback, not historical record rewriting.
+
 ## December18 validated exact counted dispatch R14
 
 Prospective schedule `player_props_ai_schedule_2026_12_18_r14_validated_counted_dispatch`,

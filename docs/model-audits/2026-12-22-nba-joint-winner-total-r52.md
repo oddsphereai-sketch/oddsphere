@@ -1,9 +1,11 @@
 # NBA R52 joint winner, Total and source-leading integration
 
-Status: production candidate; NOT published by this audit. R51 remains the live
-champion until protected publication and actual live proof. No R52-specific
-owner exception to the untouched-evidence gate has been recorded. The prior
-R51 exception does not apply to R52.
+Status: owner-approved provisional R52 release; protected publication and
+ordinary live verification remain required. On December22,2026 the owner
+answered **“Approve provisional R52 release”** after reviewing the current36,
+latest10 and older18-game tradeoffs in the candidate-specific question. The
+scoped exception is recorded in `docs/model-change-safety.md`; the prior R51
+exception is not reused. R51 remains live until actual production adoption.
 
 The owner requested integration of the retained 25–11 version, including its
 confidence and leading-pick improvements, without forced picks or a thinner
