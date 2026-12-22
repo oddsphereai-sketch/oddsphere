@@ -18,7 +18,11 @@ Fresh integration includes protected main
 overlap was the registry prepend: both complete entries and the common prior
 registry remain exact. NBA forecast artifacts and runtime behavior are unchanged.
 The new reader's score/probability helpers are tested against R52 member captures
-and exact original R51 locked projections, followed by fresh model/type/build and
+and exact original R51 locked projections. The reader and classic actionable
+leading helpers both honor the same saved strongest-grade tie; actual saved
+comparisons reproduce16 winning leaders in30 current games (older7 in9).
+Explicit user-selected reader markets and legacy/other-sport choices stay exact.
+This is followed by fresh model/type/build and
 integration checks on the combined tree. Earlier-base previews are not release
 proof for this integration.
 

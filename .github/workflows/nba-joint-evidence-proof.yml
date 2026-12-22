@@ -6,6 +6,7 @@ on:
       - 'lib/services/nba/**'
       - 'app/api/cron/pregame-sweep/route.ts'
       - 'app/lab/lib/perPickHeadline.ts'
+      - 'app/lab/lib/dailyEdgeReaderState.ts'
       - 'app/lab/lib/labTypes.ts'
       - 'scripts/test-nba-joint-evidence-*.ts'
       - 'scripts/fixtures/nba/jointEvidenceR52*'
@@ -13,6 +14,9 @@ on:
       - '.github/workflows/nba-joint-evidence-proof.yml'
 permissions:
   contents: read
+concurrency:
+  group: nba-joint-evidence-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   nba-joint-evidence-proof:
     runs-on: ubuntu-latest

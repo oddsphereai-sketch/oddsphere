@@ -22,7 +22,7 @@ export function isDailyEdgeMarketKey(
 export function primaryDailyEdgeMarket(
   game: DailyEdgeGameDto,
 ): DailyEdgeMarketKey {
-  return MARKET_KEYS.reduce((best, candidate) => {
+  const strongest = MARKET_KEYS.reduce((best, candidate) => {
     const bestRank = VERDICT_RANK[game.markets[best].verdict.key] ?? 0;
     const candidateRank = VERDICT_RANK[game.markets[candidate].verdict.key] ?? 0;
     if(candidateRank===bestRank&&game.markets[best].verdict.key==="watchlist"&&
@@ -30,6 +30,14 @@ export function primaryDailyEdgeMarket(
       !game.markets[candidate].reviewFlags?.includes("informational_non_actionable_price"))return candidate;
     return candidateRank > bestRank ? candidate : best;
   }, MARKET_KEYS[0]);
+  const saved = game.sport === "nba" ? game.nbaHeadlineMarket : undefined;
+  const preferred = saved === "first_inning_total" ? "first_inning" : saved;
+  if (preferred && isDailyEdgeMarketKey(preferred)) {
+    const grade = game.markets[preferred].verdict.key;
+    if ((grade === "best_angle" || grade === "lean") &&
+        grade === game.markets[strongest].verdict.key) return preferred;
+  }
+  return strongest;
 }
 
 export function resolveInitialDailyEdgeReaderSelection(
