@@ -7,6 +7,7 @@ import {SoccerThreeWayForecast} from "@/app/lab/components/SoccerThreeWayForecas
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import predictionBoxStyles from "@/app/lab/components/daily-edge/reader/predictionBoxes.module.css";
 import type {
   DailyEdgeGameDto,
   DailyEdgeResponse,
@@ -1140,7 +1141,7 @@ function soccerCompetitionContextLabel(context: NonNullable<DailyEdgeGameDto["so
 function MarketStrip({ game, sport, active, setActive, gradeLabels = false }: { gradeLabels?: boolean; game: DailyEdgeGameDto; sport: Sport; active: MarketKey; setActive: (key: MarketKey) => void }) {
   const keys: MarketKey[] = ["moneyline", "total", "first_inning"];
   return (
-    <div role="tablist" aria-label="Prediction category" className="grid grid-cols-3 gap-1.5 border-b border-white/[0.07] bg-black/15 p-2 sm:gap-2 sm:p-4">
+    <div role="tablist" aria-label="Prediction category" className={gradeLabels ? predictionBoxStyles.strip : "grid grid-cols-3 gap-1.5 border-b border-white/[0.07] bg-black/15 p-2 sm:gap-2 sm:p-4"}>
       {keys.map((key) => {
         const market = game.markets[key];
         const selected = active === key;
@@ -1152,6 +1153,14 @@ function MarketStrip({ game, sport, active, setActive, gradeLabels = false }: { 
         const predictionContext = exactPriceSelection && exactPriceSelection !== predictionLabel
           ? `${predictionProvenance ?? "Model prediction"} · exact-price ${verdict.label} on ${exactPriceSelection}`
           : predictionProvenance ?? pulse.chip;
+        if (gradeLabels) return (
+          <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} data-verdict={verdict.key} className={predictionBoxStyles.box}>
+            <span className={predictionBoxStyles.category}>{marketLabelFor(key, sport)}</span>
+            <span className={predictionBoxStyles.prediction}>{predictionLabel}</span>
+            <span className={predictionBoxStyles.probability}>{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span>
+            <span className={predictionBoxStyles.grade}><span aria-hidden="true">{verdictSymbol(verdict.key)}</span>{verdict.label}</span>
+          </button>
+        );
         return (
           <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} className={`min-w-0 rounded-lg border px-2 py-2.5 text-left transition sm:rounded-xl sm:px-4 sm:py-3 ${selected ? "border-violet-400/55 bg-gradient-to-br from-violet-500/25 to-violet-900/10 shadow-[0_0_22px_-12px_rgba(124,58,237,0.9)]" : "border-white/[0.07] bg-white/[0.025] hover:border-violet-400/25"}`}>
             <div className="flex min-w-0 items-center justify-between gap-1"><span className={`truncate text-[7px] font-black uppercase tracking-[0.08em] sm:text-[9px] sm:tracking-[0.15em] ${selected ? "text-violet-200" : "text-gray-600"}`}>{marketLabelFor(key, sport)}</span><span className="shrink-0 text-[8px] font-black text-gray-500 sm:text-[9px]">{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span></div>
