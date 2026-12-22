@@ -900,7 +900,7 @@ function ReaderSurface({ originalGame, game, market, marketKey, sport, history, 
   return (
     <section className="overflow-hidden rounded-2xl border border-violet-400/30 bg-[#100e18] shadow-[0_0_0_1px_rgba(124,58,237,0.10),0_24px_90px_-48px_rgba(124,58,237,0.95)]">
       {isUclGame(game) ? <MatchupColorAccent game={game} sport={sport} /> : null}
-      <ReaderHeader game={game} market={market} sport={sport} onCollapse={onCollapse} index={index} total={total} />
+      <ReaderHeader game={developmentReaderBody?(originalGame??game):game} market={developmentReaderBody?(originalGame??game).markets[marketKey]:market} sport={sport} onCollapse={onCollapse} index={index} total={total} />
       {developmentReaderHeader?.({game:originalGame??game,marketKey,sport,variant:"desktop"})}
       <MarketStrip game={developmentReaderBody?(originalGame??game):game} sport={sport} active={marketKey} setActive={setMarket} gradeLabels={!!developmentReaderBody} />
       {detailState ? <ReaderDetailPending state={detailState} onRetry={onRetryDetail} /> : developmentReaderBody ? developmentReaderBody({ game:originalGame??game, marketKey, sport, variant: "desktop" }) : <>
