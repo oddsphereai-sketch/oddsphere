@@ -6,7 +6,15 @@ import { uclTeamAsset } from "@/lib/services/ucl/uclTeamAssets";
 import { canonicalNbaAbbreviation } from "@/lib/services/nba/espnNbaInjuries";
 import { FALLBACK_TEAM_COLOR, teamPrimaryColor } from "../teamColors";
 import branding from "./teamBranding.json";
+import alternateBranding from "./teamAlternateColors.json";
 import type { ReviewMarketKey, ReviewSport } from "./contracts";
+
+const aliases: Partial<Record<ReviewSport, Record<string, string>>> = {
+  nfl: { WAS: "WSH", LA: "LAR" },
+  nhl: { LA: "LAK", SJ: "SJS", TB: "TBL", NJ: "NJD", UTAH: "UTA" },
+  mlb: { WAS: "WSH", AZ: "ARI", CHW: "CWS" },
+  wnba: { NYL: "NY", WAS: "WSH", LAS: "LA", LVA: "LV", GSV: "GS", GSW: "GS", CONN: "CON" },
+};
 
 type Brand = { name: string; color: string };
 const catalogs: Record<"cbb" | "epl", Record<string, Brand>> = { cbb: branding.cbb, epl: branding.epl };
@@ -67,18 +75,43 @@ export function readerTeamColor(game: DailyEdgeGameDto, sport: ReviewSport, side
     if (clubColor) return clubColor;
     if (game.soccerCompetitionContext?.competition === "english_premier_league") return FALLBACK_TEAM_COLOR;
   }
-  const aliases: Partial<Record<ReviewSport, Record<string, string>>> = {
-    nfl: { WAS: "WSH", LA: "LAR" },
-    nhl: { LA: "LAK", SJ: "SJS", TB: "TBL", NJ: "NJD", UTAH: "UTA" },
-    mlb: { WAS: "WSH", AZ: "ARI", CHW: "CWS" },
-    wnba: { NYL: "NY", WAS: "WSH", LAS: "LA", LVA: "LV", GSV: "GS", GSW: "GS", CONN: "CON" },
-  };
   return teamPrimaryColor(sport === "nba" ? canonicalNbaAbbreviation(code) : aliases[sport]?.[code] ?? code, sport);
+}
+
+const canonicalColorCode=(code:string,sport:ReviewSport)=>sport==="nba"?canonicalNbaAbbreviation(code):aliases[sport]?.[code]??code;
+const alternateCatalogs=Object.fromEntries(Object.entries(alternateBranding.alternates).map(([sport,colors])=>[sport,Object.fromEntries(Object.entries(colors).map(([code,color])=>[canonicalColorCode(code,sport as ReviewSport),color]))])) as Record<string,Record<string,string>>;
+function alternateTeamColor(game:DailyEdgeGameDto,sport:ReviewSport,side:"away"|"home") {
+  if(["cbb","cfb","soccer","ucl"].includes(sport)){
+    if(sport==="soccer"&&game.soccerCompetitionContext?.competition==="fifa_world_cup")return null;
+    const logo=readerTeamLogo(game,sport,side),kind=sport==="cbb"||sport==="cfb"?"ncaa":"soccer";
+    const id=logo?.match(new RegExp(`^https://a\\.espncdn\\.com/i/teamlogos/${kind}/(?:500|500-dark)/([0-9]+)\\.png(?:\\?.*)?$`))?.[1];
+    return id?alternateCatalogs[sport]?.[id]??null:null;
+  }
+  const code=game[`${side}Team`].trim().toUpperCase();
+  return alternateCatalogs[sport]?.[canonicalColorCode(code,sport)]??null;
+}
+const rgb=(color:string)=>{const hex=color.slice(1);const full=hex.length===3?[...hex].map(c=>c+c).join(""):hex;return [0,2,4].map(i=>parseInt(full.slice(i,i+2),16))};
+/** A visual separation guard, not a performance or probability calculation. */
+export function splitColorDistance(a:string,b:string) {const x=rgb(a),y=rgb(b);return Math.hypot(...x.map((v,i)=>(v-y[i])/255))}
+function visibleOnPanel(color:string){const light=rgb(color).map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});return (.2126*light[0]+.7152*light[1]+.0722*light[2]+.05)/.06>=2.5}
+const shade=(color:string,toward:number)=>"#"+rgb(color).map(v=>Math.round(v+(toward-v)*.55).toString(16).padStart(2,"0")).join("").toUpperCase();
+/** Resolve a pair once by team identity so source order and the selected pick cannot swap colors. */
+export function readerTeamColorPair(game:DailyEdgeGameDto,sport:ReviewSport) {
+  const away=readerTeamColor(game,sport,"away"),home=readerTeamColor(game,sport,"home");
+  if(splitColorDistance(away,home)>=.28)return {away,home};
+  const usable=(candidate:string|null,other:string):candidate is string=>!!validColor(candidate)&&splitColorDistance(candidate!,other)>=.28&&visibleOnPanel(candidate!);
+  const homeAlternate=alternateTeamColor(game,sport,"home");
+  if(usable(homeAlternate,away))return {away,home:homeAlternate};
+  const awayAlternate=alternateTeamColor(game,sport,"away");
+  if(usable(awayAlternate,home))return {away:awayAlternate,home};
+  // Unknown teams still get distinct, readable shades without guessing a club identity.
+  const fallback=[shade(home,255),shade(home,0),"#D9DDE7"].find(candidate=>usable(candidate,away))!;
+  return {away,home:fallback};
 }
 
 /** Keep non-team outcomes distinct; never paint Over/Under, BTTS or first-inning runs as teams. */
 export function readerSplitColor(game: DailyEdgeGameDto, sport: ReviewSport, marketKey: ReviewMarketKey, side: SplitSideDisplay["side"]): string {
   const teamMarket = marketKey === "moneyline" || (marketKey === "first_inning" && !["mlb", "soccer", "ucl"].includes(sport));
-  if (teamMarket && (side === "away" || side === "home")) return readerTeamColor(game, sport, side);
+  if (teamMarket && (side === "away" || side === "home")) return readerTeamColorPair(game, sport)[side];
   return ({ away: "#B99CF4", home: "#70D0EF", draw: "#8E8799", over: "#B99CF4", under: "#70D0EF", yes: "#B99CF4", no: "#70D0EF" })[side];
 }
