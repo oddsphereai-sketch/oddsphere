@@ -1,4 +1,6 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import { createHash } from "node:crypto";
+import {resolveNflAvailabilityAdjustedQuarterbackDepth} from "./nflR6MoneylineShadow";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { visitNflForwardEvidence } from "./nflForwardEvidenceStore";
 import {
@@ -16,6 +18,7 @@ import {
 } from "./balldontlieNflPreviewSlate";
 import {
   NFL_FORWARD_EVIDENCE_SCHEMA_RELEASE,
+  hasNflStoredLockedDecision,
   type NflForwardTeamDepthSnapshot,
   type NflForwardEvidencePayload,
   type NflForwardStoredEvidence,
@@ -24,8 +27,7 @@ import {
 import type { DailyEdgeGameAvailability } from "../dailyEdge/gameAvailability";
 import type { NflPlayerPropsObservationSnapshot } from "./nflPlayerPropsContract";
 
-export const NFL_PLAYER_PROPS_INFERENCE_CONTEXT_RELEASE =
-  "nfl_player_props_inference_context_2026_10_08_r8_game_designation_continuity" as const;
+export const NFL_PLAYER_PROPS_INFERENCE_CONTEXT_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.propsContext;
 
 export type NflPlayerPropsExcludedGame = {
   canonicalGameId: string;
@@ -108,10 +110,13 @@ export async function collectNflPlayerPropsInferenceContext(args: {
   const mainMarket = await fetchBalldontlieNflRegularSlate({ season: args.snapshot.season, week: args.snapshot.week, apiKey, fetchImpl });
   const byGame = new Map(availability.map((game) => [game.eventId, game]));
   const games = args.snapshot.games.map((game) => {
-    const awayDepth = depth.byTeam[game.awayTeam];
-    const homeDepth = depth.byTeam[game.homeTeam];
+    const providerAwayDepth = depth.byTeam[game.awayTeam];
+    const providerHomeDepth = depth.byTeam[game.homeTeam];
     const injuries = byGame.get(game.providerGameId);
-    if (!awayDepth || !homeDepth || !injuries) throw new Error(`NFL props context is incomplete for ${game.providerGameId}.`);
+    if (!providerAwayDepth || !providerHomeDepth || !injuries) throw new Error(`NFL props context is incomplete for ${game.providerGameId}.`);
+    const beforeLock=Date.parse(capturedAt)<Date.parse(game.scheduledStart)-3_600_000;
+    const awayDepth=beforeLock?resolveNflAvailabilityAdjustedQuarterbackDepth(providerAwayDepth,injuries):providerAwayDepth;
+    const homeDepth=beforeLock?resolveNflAvailabilityAdjustedQuarterbackDepth(providerHomeDepth,injuries):providerHomeDepth;
     const currentBooks = mainMarket.currentOddsAllBooksByGame[game.providerGameId] ?? [];
     return { canonicalGameId: game.providerGameId, scheduledStart: game.scheduledStart, awayTeam: game.awayTeam, homeTeam: game.homeTeam, awayDepth, homeDepth, injuries, injuryEvidenceAvailable: true, mainMarket: { capturedAt: mainMarket.fetchedAt, currentBooks }, weather: null };
   });
@@ -218,6 +223,8 @@ export function buildNflPlayerPropsInferenceContextFromForwardEvidence(args: For
     }
     const injuryEvidenceAvailable = Boolean(injuryRow?.payload.injuries);
     const injuries = injuryRow?.payload.injuries ?? unavailableInjuryContext(payload);
+    const reconcileStarter=!hasNflStoredLockedDecision(row)&&payload.stage!=="t60"&&
+      capturedAtMs<Date.parse(game.scheduledStart)-3_600_000;
     sourceRows.push(row);
     if (injuryRow && injuryRow.id !== row.id) sourceRows.push(injuryRow);
     games.push({
@@ -225,8 +232,10 @@ export function buildNflPlayerPropsInferenceContextFromForwardEvidence(args: For
       scheduledStart: game.scheduledStart,
       awayTeam: game.awayTeam,
       homeTeam: game.homeTeam,
-      awayDepth: payload.startersAndDepth.away,
-      homeDepth: payload.startersAndDepth.home,
+      awayDepth: reconcileStarter
+        ?resolveNflAvailabilityAdjustedQuarterbackDepth(payload.startersAndDepth.away,injuries):payload.startersAndDepth.away,
+      homeDepth: reconcileStarter
+        ?resolveNflAvailabilityAdjustedQuarterbackDepth(payload.startersAndDepth.home,injuries):payload.startersAndDepth.home,
       injuries,
       injuryEvidenceAvailable,
       mainMarket: { capturedAt: payload.capturedAt, currentBooks: payload.market.currentBooks },

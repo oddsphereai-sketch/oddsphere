@@ -1,3 +1,4 @@
+import {isReaderExperienceEnabled} from "@/lib/config/readerExperience";
 import CandidateDailyEdgePage from "./CandidateDailyEdgePage";
 import LegacyDailyEdgePage from "./LegacyDailyEdgePage";
 import { isDailyEdgeExperienceCandidateEnabled } from "@/lib/config/dailyEdgeExperience";
@@ -26,7 +27,7 @@ export default async function DailyEdgePage({
   const nflMemberRead = initialSport === "nfl" && isNflDailyEdgeEnabled();
   const cbbMemberRead = initialSport === "cbb" && CBB_ACTIVATION.memberPublication;
 
-  return isDailyEdgeExperienceCandidateEnabled() || nflMemberRead || cbbMemberRead
+  return isReaderExperienceEnabled() || isDailyEdgeExperienceCandidateEnabled() || nflMemberRead || cbbMemberRead
     ? <CandidateDailyEdgePage searchParams={Promise.resolve(query)} />
     : <LegacyDailyEdgePage />;
 }

@@ -110,7 +110,7 @@ function evidence(
   } as unknown as NflForwardStoredEvidence;
 }
 
-assert.equal(NFL_PLAYER_PROPS_INFERENCE_CONTEXT_RELEASE, "nfl_player_props_inference_context_2026_10_08_r8_game_designation_continuity");
+assert.equal(NFL_PLAYER_PROPS_INFERENCE_CONTEXT_RELEASE, "nfl_player_props_inference_context_2026_12_22_r9_practice_designation_separation");
 const context = buildNflPlayerPropsInferenceContextFromForwardEvidence({
   snapshot,
   capturedAt: "2026-08-25T12:00:00.000Z",
@@ -180,3 +180,20 @@ assert.equal(continuityContext.games[1]?.mainMarket.capturedAt, "2026-08-25T11:0
 assert.deepEqual(continuityContext.excludedGames, []);
 
 console.log("NFL player-props shared inference context: checksum-backed reuse, as-of selection, injury-feed continuity, game-scoped exclusions, and zero provider-call budget passed.");
+
+// A practice report cannot resurrect an unavailable QB in fresh source packets.
+// Stored T60/locked packets retain the original selected player and bytes.
+const practiceSource=evidence('2026-08-25T11:00:00.000Z','unlocked','Unavailable QB');
+const p=practiceSource.payload as import('../lib/services/football/nflForwardEvidence').NflForwardEvidencePayload;
+const originalStarter=p.startersAndDepth.away.expectedStartingQuarterback!;
+originalStarter.injuryStatus='D';
+p.startersAndDepth.away.quarterbackDepth=[originalStarter,{...originalStarter,name:'Available Backup',playerId:'backup',depthRank:2,injuryStatus:null}];
+p.injuries={...p.injuries!,teams:[{abbreviation:'NE',teamName:'New England',players:[{name:originalStarter.name,status:'Did Not Participate',reportedAt:'2026-08-25T11:30:00.000Z',position:'QB',detail:null}]}]};
+const beforePractice=JSON.stringify(practiceSource);
+const freshPractice=buildNflPlayerPropsInferenceContextFromForwardEvidence({snapshot,capturedAt:'2026-08-25T12:00:00.000Z',evidence:[practiceSource]});
+assert.equal(freshPractice.games[0].awayDepth.expectedStartingQuarterback?.playerId,'backup');
+const lockedPractice={...practiceSource,stage:'t60' as const,payload:{...p,stage:'t60' as const}};
+const lockedBefore=JSON.stringify(lockedPractice);
+assert.equal(buildNflPlayerPropsInferenceContextFromForwardEvidence({snapshot,capturedAt:'2026-08-25T12:00:00.000Z',evidence:[lockedPractice]}).games[0].awayDepth.expectedStartingQuarterback?.playerId,originalStarter.playerId);
+assert.equal(JSON.stringify(practiceSource),beforePractice);assert.equal(JSON.stringify(lockedPractice),lockedBefore);
+console.log('PASS NFL props: shared starter reconciliation before lock, literal T60 precedence and source immutability.');

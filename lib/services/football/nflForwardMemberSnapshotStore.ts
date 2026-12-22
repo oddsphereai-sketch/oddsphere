@@ -1,3 +1,4 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NFL_FORWARD_EVIDENCE_SCHEMA_RELEASE } from "./nflForwardEvidence";
 import {
@@ -9,8 +10,13 @@ import {
   NFL_V1_ACTIONABLE_GRADE_MEMBER_RELEASE,
 } from "./nflV1ActionableGradeCandidate";
 
-export const NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE =
-  "nfl_forward_member_snapshot_2026_12_17_r77_current_price_receipt" as const;
+export const NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.snapshot;
+const NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR = {
+  snapshot: "nfl_forward_member_snapshot_2026_12_17_r77_current_price_receipt",
+  fixture: "nfl_weekly_member_fixture_2026_12_17_r84_current_price_receipt",
+  member: "nfl_v1_member_release_2026_12_17_r68_current_price_receipt",
+  decision: "nfl_v1_daily_edge_decision_2026_12_17_r70_current_price_receipt",
+} as const;
 const NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR = {
   snapshot: "nfl_forward_member_snapshot_2026_12_03_r76_complete_total_context",
   fixture: "nfl_weekly_member_fixture_2026_12_03_r83_complete_total_context",
@@ -374,6 +380,7 @@ const NFL_RAW_SIGNAL_PREVIOUS_FIXTURE_RELEASE =
 const NFL_NONPUSH_PREVIOUS_FIXTURE_RELEASE =
   "nfl_weekly_member_fixture_2026_09_21_r26_locked_transition_continuity" as const;
 const NFL_FORWARD_PREVIOUS_MEMBER_SNAPSHOT_RELEASES = [
+  NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.snapshot,
   NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.snapshot,
   NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.snapshot,
   NFL_KNOWN_STARTER_PREDECESSOR.snapshot,
@@ -501,6 +508,11 @@ function nflForwardMemberSnapshotKeyForRelease(
   input: { season: number; week: number },
   snapshotRelease: string,
 ): string {
+  if (snapshotRelease === NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.snapshot) {
+    return ["nfl", "daily-edge", input.season, input.week, snapshotRelease,
+      NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.fixture, NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.member,
+      NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.decision].join("::");
+  }
   if (snapshotRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.snapshot) {
     return ["nfl", "daily-edge", input.season, input.week, snapshotRelease,
       NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.fixture, NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.member,
@@ -1045,6 +1057,10 @@ function validateNflForwardMemberSnapshot(
     decisionRelease === NFL_V1_ACTIONABLE_GRADE_DECISION_RELEASE &&
     fixtureRelease === NFL_WEEK_ONE_HELD_MEMBER_FIXTURE_RELEASE &&
     heldMemberFixtureRelease === NFL_WEEK_ONE_HELD_MEMBER_FIXTURE_RELEASE) ||
+    (memberRelease === NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.member &&
+      decisionRelease === NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.decision &&
+      fixtureRelease === NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.fixture &&
+      heldMemberFixtureRelease === NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.fixture) ||
     (memberRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.member &&
       decisionRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.decision &&
       fixtureRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.fixture &&
@@ -1305,6 +1321,7 @@ function validateNflForwardMemberSnapshot(
     !Number.isFinite(Date.parse(snapshot.sourceCapturedAt ?? "")) ||
     !Number.isFinite(Date.parse(snapshot.publishedAt ?? "")) ||
     ((snapshot.snapshotRelease === NFL_FORWARD_MEMBER_SNAPSHOT_RELEASE ||
+      snapshot.snapshotRelease === NFL_CURRENT_PRICE_RECEIPT_PREDECESSOR.snapshot ||
       snapshot.snapshotRelease === NFL_COMPLETE_TOTAL_CONTEXT_PREDECESSOR.snapshot ||
       snapshot.snapshotRelease === NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR.snapshot ||
       snapshot.snapshotRelease === NFL_KNOWN_STARTER_PREDECESSOR.snapshot) &&

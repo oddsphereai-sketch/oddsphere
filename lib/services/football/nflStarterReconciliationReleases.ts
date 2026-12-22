@@ -1,0 +1,15 @@
+/** One lightweight authoritative release bundle; no provider/model imports. */
+export const NFL_STARTER_RECONCILIATION_RELEASES = {
+  writer:"nfl_forward_evidence_writer_2026_12_22_r129_practice_designation_separation",
+  model:"nfl_v1_daily_edge_model_2026_12_22_r62_practice_designation_separation",
+  calibration:"nfl_v1_daily_edge_calibration_2026_12_22_r61_practice_designation_separation",
+  decision:"nfl_v1_daily_edge_decision_2026_12_22_r71_practice_designation_separation",
+  grade:"nfl_v1_grade_policy_2026_12_22_r71_practice_designation_separation",
+  member:"nfl_v1_member_release_2026_12_22_r69_practice_designation_separation",
+  fixture:"nfl_weekly_member_fixture_2026_12_22_r85_practice_designation_separation",
+  snapshot:"nfl_forward_member_snapshot_2026_12_22_r78_practice_designation_separation",
+  collector:"nfl_forward_evidence_collector_2026_12_22_r41_practice_designation_separation",
+  availability:"nfl_availability_continuity_2026_12_22_r3_practice_designation_separation",
+  starter:"nfl_market_led_moneyline_lean_shadow_2026_12_22_r10_practice_designation_separation",
+  propsContext:"nfl_player_props_inference_context_2026_12_22_r9_practice_designation_separation",
+} as const;

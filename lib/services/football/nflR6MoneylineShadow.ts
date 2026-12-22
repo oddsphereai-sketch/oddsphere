@@ -1,4 +1,6 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import type { DailyEdgeGameAvailability } from "@/lib/services/dailyEdge/gameAvailability";
+import {isExplicitNflGameDesignation} from "./nflAvailabilitySemantics";
 import type { NflPreviewBookOdds, NflPreviewGame } from "./balldontlieNflPreviewSlate";
 import type {
   NflForwardEvidenceStage,
@@ -21,8 +23,7 @@ export const NFL_R6_MONEYLINE_MODEL_RELEASE =
   "nfl_market_led_moneyline_shadow_2026_08_22_r6" as const;
 export const NFL_R6_MONEYLINE_CALIBRATION_RELEASE =
   "nfl_market_led_price_calibration_shadow_2026_08_22_r6" as const;
-export const NFL_R6_MONEYLINE_DECISION_RELEASE =
-  "nfl_market_led_moneyline_lean_shadow_2026_11_06_r9_exact_player_clearance" as const;
+export const NFL_R6_MONEYLINE_DECISION_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.starter;
 export const NFL_R6_ARTIFACT_DECISION_RELEASE =
   "nfl_market_led_moneyline_lean_shadow_2026_08_22_r6" as const;
 export const NFL_R6_SOURCE_POINT_MODEL_RELEASE =
@@ -408,7 +409,7 @@ export function resolveNflAvailabilityAdjustedQuarterbackDepth(
     {
       status: injuryStatus(player.status),
       reportedAt: player.reportedAt,
-      hasCurrentDesignation: player.status.trim().toLowerCase() !== "status unavailable",
+      hasCurrentDesignation: isExplicitNflGameDesignation(player.status),
     },
   ]));
   const applyClearance = (name: string, reportedAt: string) => {

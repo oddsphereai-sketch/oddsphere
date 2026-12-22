@@ -4,6 +4,9 @@ export type DailyEdgeAvailabilityPlayer = {
   detail: string | null;
   position: string | null;
   reportedAt: string | null;
+  /** Practice-only updates cannot replace the eligibility designation/clock. */
+  practiceParticipation?: string;
+  practiceReportedAt?: string | null;
 };
 
 export type DailyEdgeTeamAvailability = {

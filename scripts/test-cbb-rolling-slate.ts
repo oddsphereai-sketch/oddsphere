@@ -69,5 +69,5 @@ assert.match(cardView, /function CbbScheduledReader/);
 assert.doesNotMatch(cardView, /College Basketball · Scheduled games/);
 assert.match(cardView, /CbbDateNavigation/);
 assert.match(cardView, /Daily Slate/);
-assert.match(cardView, /groupByDay=\{Boolean\(renderedWeeklySlate\) \|\| sport === "cbb"\}/);
+assert.match(cardView, /groupByDay=\{Boolean\(renderedWeeklySlate\) \|\| sport === "cbb" \|\| !!readerBody && !embeddedSample\}/);
 console.log("CBB rolling slate tests passed");
