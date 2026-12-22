@@ -1,11 +1,11 @@
 # NBA R52 joint winner, Total and source-leading integration
 
-Status: owner-approved provisional R52 release; protected publication and
-ordinary live verification remain required. On December22,2026 the owner
+Status: provisionally live through protected PR#1234; production and ordinary
+publication/record checks completed on December22,2026. On December22,2026 the owner
 answered **“Approve provisional R52 release”** after reviewing the current36,
 latest10 and older18-game tradeoffs in the candidate-specific question. The
 scoped exception is recorded in `docs/model-change-safety.md`; the prior R51
-exception is not reused. R51 remains live until actual production adoption.
+exception is not reused. R51 remains the protected rollback predecessor.
 
 The owner requested integration of the retained 25–11 version, including its
 confidence and leading-pick improvements, without forced picks or a thinner
@@ -215,3 +215,43 @@ coverage/reader/records and the next targeted lock. Rollback is R51 via another
 protected fresh-main PR; keep every R52 lock exact and preserve older checkpoint
 namespaces. Mixed release stamps counted as R52, timeout/coverage growth,
 price/probability/reader disagreement or actionable collapse blocks promotion.
+
+
+## Verified production adoption — December22
+
+Protected PR#1234 merged as `578d2908765764b366851732f09806af0c1d2d4f`.
+Candidate `ad56ba89ce7d5c26ea16bb901169b1f2321d40d0` and the merged commit
+have exact tree `38866bdf454ed009cafbeb721a400f269b2ad03a`, including mobile
+main `f6bb788122099f69cba8f781bd6a04e1f50abf41`. Strict required ancestry,
+fresh-main/no-overlap, all hosted full-model/type/real-PostgreSQL checks and
+complete local model/build/type/reader checks passed. All other chats' mobile
+files remained exact. Both public domains were assigned to the Ready R52
+production deployment `dpl_5MFzJjzkxdBfz6r3QukMyKravroq` at20:24UTC.
+
+The existing intraday refresh acquired `prediction_pipeline:nba` as run
+`2fe08110-c15a-4fb2-96bb-87c1475ddd37`, published47 cards at20:28UTC with
+`today_published`, readiness true and zero current-slate blockers. The existing
+NBA-only current-date tracking pass acquired the same lease namespace as
+`b92ddb50-ceec-4f44-afa0-f0d2716e03d2`: nine current markets, zero NBA
+prediction/settlement errors, nine genuinely pending pregame results. The
+next automatic20:42:35 cycle completed at20:46:47 and published another fresh
+board. Both refreshes retain the pre-existing partial status solely for45
+unpriced scopes across15 future games; this was present in the19:12/19:42
+pre-release baseline. No quote was invented or future card suppressed.
+
+Bounded SELECT-only verification at20:43UTC found all9 current market records
+stampedR52, all3 native law/price/probability/lock tuples coherent, all47 member
+identities preserved, and all30 captured prior locked records byte-identical.
+The current source/final actionable counts are2→2 with no promotion/demotion.
+Each stored tuple and member capture passes its original law; unlocked record
+and board snapshots have separate genuine source clocks (20:33 and20:27),
+so they are not asserted to be one simultaneous capture. Locked readers still
+use the exact retained capture. The actual signed-in public reader showed
+R52 scores, all9 current picks and the expected leading categories, with
+existing sportsbook history, splits and Kalshi evidence rendered normally.
+
+These operational checks do not turn25–11 into achieved tracking or untouched
+accuracy proof. The original three future seals remain frozen. The first new
+T60 opportunity is23:00UTC and had not occurred at this verification; writer,
+reader and lock-sensitive refusal/precedence tests passed, but no future lock
+is represented as already observed. Continue release/time-separated evaluation.
