@@ -18,6 +18,7 @@ import ComparisonHistory from "./ComparisonHistory";
 import OriginalLockReview from "./OriginalLockReview";
 import { outcomeTapes, type OutcomeTape } from "./marketTracking";
 export { outcomeTapes } from "./marketTracking";
+import { readerSplitColor } from "./readerTeamColors";
 
 type ReviewMarketKey = MarketKey | "double_chance";
 const getMarket = (sample: ReviewSample, key: ReviewMarketKey) => key === "double_chance" ? sample.game.soccerDoubleChanceMarket! : sample.game.markets[key];
@@ -113,22 +114,26 @@ export function MarketPanel({ sample, sport, marketKey, history,compactUnavailab
     <section className={styles.trackingGroup} aria-label="Market pulse">
       <div className={styles.flowHeading}><div><p className={styles.eyebrow}>Market pulse</p><h3>Odds &amp; line movement</h3></div><span>{bookName(book)}</span></div>
       <section className={styles.tracker} aria-label="Odds tracking">
-        <div className={styles.oddsHeader}><span>Outcome</span><span>Opening / first</span><span>Prior price</span><span>{sample.game.lockState === "locked" ? "At lock / last" : "Latest recorded"}</span></div>
-        {tapes.map((tape, i) => {
+        {tapes.every(tape=>tape.stops.length===0)?<p className={styles.trackingMissing}>{sample.game.lockState==="locked"?"Price history was not retained for this locked game.":"Price history has not been recorded yet."} The evaluated price remains in the selected read above.</p>:tapes.map((tape, i) => {
           const points = landmarks(tape.stops, "american"), movement = priceMovement(tape.stops);
           const direction = movement === "Shorter" ? "shorter" : movement === "Longer" ? "longer" : "neutral";
-          return <div className={styles.oddsRow} key={`${tape.side}-${i}`}>
-            <div className={styles.outcomeCell}><OutcomeName sample={sample} tape={tape}/><small>{bookName(points.last?.sportsbook)}</small></div>
-            {[points.first, points.prior, points.last].map((point, index) => <div key={index} className={styles.priceStop} data-step={index} data-movement={index === 2 ? direction : undefined}>
-              <strong title={point ? `${point.line === null ? "Moneyline" : `Quoted line ${point.line}`} · ${timestamp(point.observedAt)}` : "Not captured"}>{american(point?.american)}</strong>
-              {point && kind ? <small>at {signedLine(point.line, kind)}</small> : null}
-              <small className={styles.stopContext}>{point ? index === 0 ? point.source === "provider_opening" ? "Provider opening" : "First recorded" : index === 2 ? movement === "Shorter" ? "↗ Shorter" : movement === "Longer" ? "↘ Longer" : movement === "Different quoted lines" ? "Line changed" : movement : timestamp(point.observedAt) : "Not recorded"}</small>
-            </div>)}
+          const change = movement === "Different quoted lines" ? "Line changed" : movement;
+          const labels = [points.first?.source === "provider_opening" ? "Opening" : "First recorded", "Prior price", sample.game.lockState === "locked" ? "At lock / last" : "Latest price"];
+          return <div className={styles.quoteRow} key={`${tape.side}-${i}`}>
+            <div className={styles.quoteIdentity}><div><OutcomeName sample={sample} tape={tape}/><small>{bookName(points.last?.sportsbook)}</small></div><span className={styles.priceChange} data-movement={direction}>{change}</span></div>
+            <div className={styles.quoteSequence} aria-label={`${tape.label} recorded prices`}>
+              {[points.first, points.prior, points.last].map((point, index) => <div key={index} className={styles.quotePoint} data-step={index} data-movement={index === 2 ? direction : undefined}>
+                <span className={styles.quoteLabel} title={index === 0 && point?.source === "provider_opening" ? "Provider opening" : undefined}>{labels[index]}</span>
+                <strong title={point ? `${point.line === null ? "Moneyline" : `Quoted line ${point.line}`} · ${timestamp(point.observedAt)}` : "Not captured"}>{american(point?.american)}</strong>
+                {point && kind ? <span className={styles.quotedLine}>Line <b>{signedLine(point.line, kind)}</b></span> : !point ? <span className={styles.quotedLine}>Not recorded</span> : null}
+              </div>)}
+            </div>
+            <div className={styles.quoteTimeline}><span>First <time dateTime={points.first?.observedAt??undefined}>{timestamp(points.first?.observedAt)}</time></span><span>Latest <time dateTime={points.last?.observedAt??undefined}>{timestamp(points.last?.observedAt)}</time></span></div>
           </div>;
         })}
       </section>
-      {kind ? <section className={styles.lineTracker} aria-label={`${kind} line tracking`}>
-        <div className={styles.lineHeading}><h4>{kind === "total" ? "Game total" : sport === "nhl" ? "Game puck line" : "Game spread"}</h4><span>{nativeLineLabel(m, sport, nativeKey(marketKey))} · {bookName(book)}</span></div>
+      {kind && line.last ? <section className={styles.lineTracker} aria-label={`${kind} line tracking`}>
+        <div className={styles.lineHeading}><h4>{kind === "total" ? "Game total" : `${sport === "nhl" ? "Game puck line" : "Game spread"} · ${nativeLineLabel(m, sport, nativeKey(marketKey))}`}</h4><span>{bookName(book)}</span></div>
         <ol className={styles.lineStops}>{[line.first, line.prior, line.last].map((point, index) => <li key={index} data-current={index === 2}>
           <small>{index === 0 ? point?.source === "provider_opening" ? "Opening" : "First recorded" : index === 1 ? "Prior line" : sample.game.lockState === "locked" ? "At lock / last" : "Latest line"}</small>
           <div><i aria-hidden="true"/><strong>{signedLine(point?.line, kind)}</strong>{index !== 2 ? <span aria-hidden="true">→</span> : null}</div>
@@ -137,20 +142,21 @@ export function MarketPanel({ sample, sport, marketKey, history,compactUnavailab
       </section> : null}
       <PriceHistory tapes={tapes} kind={kind}/>
     </section>
-    {!compactUnavailable||consensus?.rows.length||sharp?.rows.length?<section className={styles.splitSection} aria-label="Betting splits"><div className={styles.splitHeading}><h3>Betting splits</h3><span>Money and tickets</span></div><div className={styles.splits} style={compactUnavailable&&(!consensus?.rows.length||!sharp?.rows.length)?{gridTemplateColumns:"1fr"}:undefined}>{!compactUnavailable||consensus?.rows.length?<SplitCard title="Public consensus" section={consensus}/>:null}{!compactUnavailable||sharp?.rows.length?<SplitCard title="Sharp book splits" section={sharp}/>:null}</div></section>:null}
+    {!compactUnavailable||consensus?.rows.length||sharp?.rows.length?<section className={styles.splitSection} aria-label="Betting splits"><div className={styles.splitHeading}><h3>Betting splits</h3><span>Money and tickets</span></div><div className={styles.splits} style={compactUnavailable&&(!consensus?.rows.length||!sharp?.rows.length)?{gridTemplateColumns:"1fr"}:undefined}>{!compactUnavailable||consensus?.rows.length?<SplitCard title="Public consensus" section={consensus} game={sample.game} sport={sport} marketKey={marketKey}/>:null}{!compactUnavailable||sharp?.rows.length?<SplitCard title="Sharp book splits" section={sharp} game={sample.game} sport={sport} marketKey={marketKey}/>:null}</div></section>:null}
     {m.marketInterpretation?.detail?.length ? <p className={styles.marketNote}>{m.marketInterpretation.detail.join(" ")}</p> : null}
     {history ?? <ComparisonHistory sample={sample} marketKey={marketKey}/>}
   </div>;
 }
 function PriceHistory({ tapes, kind }: { tapes: OutcomeTape[]; kind: "spread" | "total" | null }) {
   const observations = pairedObservations(tapes, kind);
+  if(!observations.length)return null;
   return <details className={styles.history}><summary>Full price history <span>{observations.length} recorded observations</span></summary>{observations.length ? <div className={styles.tableScroll}><table><thead><tr><th>Observed · book</th>{tapes.map((t, i) => <th key={i}>{t.label}</th>)}</tr></thead><tbody>{observations.map(([key, row]) => { return <tr key={key}><td>{timestamp(row.at)}<small>{bookName(row.book)}</small></td>{tapes.map((tape, i) => { const s = row.quotes[i]; return <td key={i}>{american(s?.american)}{s && kind ? <small>at {signedLine(s.line, kind)}</small> : null}</td>; })}</tr>; })}</tbody></table></div> : <Empty>No original observations are attached. This control does not open an empty table.</Empty>}</details>;
 }
-function SplitCard({ title, section }: { title: string; section: MarketSplitDisplaySection | null }) {
+export function SplitCard({ title, section, game, sport, marketKey }: { title: string; section: MarketSplitDisplaySection | null; game: DailyEdgeGameDto; sport: ReviewSport; marketKey: ReviewMarketKey }) {
   const rows = canonicalSplitRows(section), rawSignal = splitSectionSignal(section);
   const completeMeasure = (key: "moneyPct" | "betsPct") => rows.length > 1 && rows.every(r => finite(r[key])) && Math.abs(rows.reduce((n, r) => n + (r[key] ?? 0), 0) - 100) <= 1;
   const signal = { moneyLeader: completeMeasure("moneyPct") ? rawSignal.moneyLeader : null, ticketLeader: completeMeasure("betsPct") ? rawSignal.ticketLeader : null };
-  return <section className={styles.splitCard}><h4>{title}</h4><p className={styles.splitSource}>{section?.label ?? "Source not captured"}</p>{rows.length ? ([['moneyPct', 'Money'], ['betsPct', 'Tickets']] as const).map(([key, label]) => { const complete = rows.every(r => finite(r[key])) && Math.abs(rows.reduce((n, r) => n + (r[key] ?? 0), 0) - 100) <= 1; return <div className={styles.splitMeasure} key={key}><span>{label}</span>{complete ? <div className={styles.splitBar} aria-hidden="true">{rows.map((row, i) => <i key={row.side} data-side={i} style={{ width: `${row[key]}%` }}/>)}</div> : <p className={styles.muted}>Incomplete published breakdown</p>}<div className={styles.splitLabels}>{rows.map((row, i) => <span data-side={i} key={row.side}>{row.label} <b>{finite(row[key]) ? splitPercent(row[key]) : "not reported"}</b></span>)}</div></div>; }) : <Empty>No splits reported for this market. Missing values are not 50/50.</Empty>}<p className={styles.splitSummary}>{signal.moneyLeader && signal.ticketLeader && signal.moneyLeader === signal.ticketLeader ? `Money and tickets favor ${signal.moneyLeader}` : signal.moneyLeader || signal.ticketLeader ? `Money: ${signal.moneyLeader ?? "no unique leader"} · Tickets: ${signal.ticketLeader ?? "no unique leader"}` : rows.length ? "No unique reported leader" : ""}</p><small>{section?.rows.some(r => r.isStale) ? "Retained / stale · " : ""}{section?.lastUpdated ? timestamp(section.lastUpdated) : "Observation time not attached"}</small></section>;
+  return <section className={styles.splitCard}><h4>{title}</h4><p className={styles.splitSource}>{section?.label ?? "Source not captured"}</p>{rows.length ? ([['moneyPct', 'Money'], ['betsPct', 'Tickets']] as const).map(([key, label]) => { const complete = rows.every(r => finite(r[key])) && Math.abs(rows.reduce((n, r) => n + (r[key] ?? 0), 0) - 100) <= 1; return <div className={styles.splitMeasure} key={key}><span>{label}</span>{complete ? <div className={styles.splitBar} aria-hidden="true">{rows.map((row, i) => <i key={row.side} data-side={i} style={{ width: `${row[key]}%`, backgroundColor: readerSplitColor(game, sport, marketKey, row.side) }}/>)}</div> : <p className={styles.muted}>Incomplete published breakdown</p>}<div className={styles.splitLabels}>{rows.map((row, i) => <span data-side={i} key={row.side}><i className={styles.splitSwatch} aria-hidden="true" style={{ backgroundColor: readerSplitColor(game, sport, marketKey, row.side) }}/>{row.label} <b>{finite(row[key]) ? splitPercent(row[key]) : "not reported"}</b></span>)}</div></div>; }) : <Empty>No splits reported for this market. Missing values are not 50/50.</Empty>}<p className={styles.splitSummary}>{signal.moneyLeader && signal.ticketLeader && signal.moneyLeader === signal.ticketLeader ? `Money and tickets favor ${signal.moneyLeader}` : signal.moneyLeader || signal.ticketLeader ? `Money: ${signal.moneyLeader ?? "no unique leader"} · Tickets: ${signal.ticketLeader ?? "no unique leader"}` : rows.length ? "No unique reported leader" : ""}</p><small>{section?.rows.some(r => r.isStale) ? "Retained / stale · " : ""}{section?.lastUpdated ? timestamp(section.lastUpdated) : "Observation time not attached"}</small></section>;
 }
 
 export function StatsPanel({ sample, sport, marketKey, selectedPeriod, onPeriodChange }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey;selectedPeriod?:5|10|"season";onPeriodChange?:(period:5|10|"season")=>void }) {

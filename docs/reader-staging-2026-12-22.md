@@ -30,7 +30,7 @@ The public homepage's inline demo and Dashboard Preview modal share the same rea
 - Open PR 716 changes the homepage sample fixtures in `DailyEdgeShell.tsx`; this candidate only exports its existing authoritative fixture object. The changed hunks do not overlap; no fixture changes were discarded or copied from the older PR. Recheck latest main and rerun related checks before either merges.
 - GitHub connector cannot read branch-protection administration (403). Required current-main/up-to-date protections must be confirmed before a production merge. This branch is for owner click-through, not go-live.
 
-Vercel saved CLI credentials are invalid. Account security setup deferral and new CLI team access were blocked by automatic approval review; neither was changed. Prefer the repository's normal PR Preview integration. Do not broaden access or alter production settings to bypass these gates.
+The initial saved Vercel CLI credential was invalid. The owner subsequently authorized the normal CLI device login; access is now working. The account security setup prompt was not dismissed. The repository’s normal PR Preview integration handles deployment; no production security setting was changed.
 
 ## Follow-up checks
 
@@ -52,3 +52,14 @@ Draft PR1233 triggered the normal Vercel Git preview successfully. The existing 
 The final local HTTP rerun returned all seven populated slates with Market already in HTML, optional stats200 and signed-out401. Optional first Stats reads took0.49–2.90s; repeat reads8ms–1.07s depending on the source. No oversized-cache warning recurred. The desktop header's selected grade uses the same original published DTO as the prediction strip/body, preserving locked precedence throughout the whole reader.
 
 Both hosted required checks (Integration safety and Prediction market display proof) and Vercel Preview succeeded for fcb3d43e48a837e2cd50dc407e3a12c90d5280f0. Main remained3862309f85c5574bd955d7b59c39a40292dd5302. The branch remains a draft and unmerged. Final hosted member navigation/stat/chart latency checks still require the preview login; no production release is approved.
+
+
+## Focused market polish and team split branding
+
+The odds tracker now separates each outcome’s identity, three aligned price cells, quoted threshold and timestamps. Both outcomes remain visible; the single game spread/total sequence remains separate. Missing source observations no longer create an empty three-number line tracker or dead Full price history control. Original quotes, their source boundaries and movement calculations are unchanged.
+
+Both public and sportsbook split cards share one presentation-only team-color resolver. Supplied valid team branding wins, followed by sport-scoped registries; college basketball and EPL use a checked-in public ESPN identity/color catalog (363 college teams with published colors,20 EPL clubs). No new runtime/provider requests are added. College abbreviations alone never establish identity; exact verified crest IDs or unique full names are required. Football can reuse the same institution’s verified branding when its existing football registry lacks an entry. Existing pro, UCL and World Cup tables remain sport-scoped. Over/Under, first-inning runs, BTTS and Draw use distinct outcome colors, not team colors. Names/percentages stay high contrast, with matching legend swatches and visible segment dividers for dark or similar colors.
+
+Captured populated boards resolved all NFL,CFB,NBA,NHL,EPL and UCL team colors. Three college identities intentionally remain neutral: New Orleans (renamed catalog identity not independently reconciled), Le Moyne (catalog does not publish a color), and St. Thomas-Minnesota (no exact verified crest/name match). Missing branding never changes or invents percentages. A frozen-payload rendering test proves original split evidence remains unchanged, including reversed provider order, zero/partial values and both source cards. MLB/WNBA remain offseason-empty; their existing complete sport branding registries and aliases are covered without paid requests.
+
+Focused follow-up validation passed: team/league identity and immutable split tests,42 reader contracts,817 provider-render views, full TypeScript, focused lint and an optimized staging-flag webpack build. Eighteen additional rendered split/category checks covered the member reader at1280/669px plus its native mobile dialog at390/320px, and the homepage demo at1280/390px. No page or split-card horizontal overflow was observed. These focused checks supplement the earlier216-panel review; hosted member authentication and real-network latency certification remain outstanding.

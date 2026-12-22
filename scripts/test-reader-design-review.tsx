@@ -71,7 +71,8 @@ async function main() {
       assert.equal((market.match(/data-review-chart/g) ?? []).length, 1, "Exactly one comparison surface per market");
       assert((market.match(/<svg/g) ?? []).length <= 1, "A second spread/total graph cannot appear below the comparison");
       const kind = key === "double_chance" ? null : lineKind(source.sport, key as "moneyline" | "total" | "first_inning");
-      assert.equal((market.match(/aria-label="(?:spread|total) line tracking"/g) ?? []).length, kind ? 1 : 0, "One shared point-line tracker, none for ML/BTTS/first inning/DC");
+      const lineTrackers=(market.match(/aria-label="(?:spread|total) line tracking"/g) ?? []).length;
+      assert(lineTrackers <= (kind ? 1 : 0), "At most one shared recorded point-line tracker; none for ML/BTTS/first inning/DC");
       assert(top.includes(m.verdict.label), "Stored verdict label retains precedence");
       const evaluated = m.gradePriceAmerican ?? m.priceAmerican;
       if (evaluated !== null && evaluated !== undefined) assert(top.includes(`>${evaluated > 0 ? "+" : ""}${evaluated}<`), "Exact stored evaluated price, never a current-price replacement");

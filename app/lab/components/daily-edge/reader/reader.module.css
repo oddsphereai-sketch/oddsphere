@@ -440,3 +440,52 @@
 .extraCategory .quote { border-left:0; border-top:1px solid #614972; padding:12px 0 0; }
 
 .injuryPlayer { min-width:0; gap:8px; }.injuryPlayer > div { min-width:0; flex:1; overflow-wrap:anywhere; }.injuryPlayer > b { flex:0 0 auto; max-width:45%; white-space:normal; overflow-wrap:anywhere; text-align:center; }.injuryTeam { min-width:0; }.injuryTeam h4 { flex-wrap:wrap; }
+
+/* Keep price values, quoted lines and time metadata in separate visual rows.
+   Container width also covers the homepage's narrower embedded reader. */
+.trackingGroup { container-name:odds-tracking; container-type:inline-size; }
+.quoteRow { display:grid; gap:10px; padding:14px 16px; border-top:1px solid #3a2c44; font-variant-numeric:tabular-nums; }
+.quoteRow:first-child { border-top:0; }
+.quoteIdentity { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.quoteIdentity > div { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.quoteIdentity .compactIdentity { gap:7px; }
+.quoteIdentity .compactIdentity strong,.quoteIdentity .outcomeName { font-size:13px!important; }
+.quoteIdentity .compactIdentity .logo { width:25px; height:25px; }
+.review .quoteIdentity small { margin:0; color:#a99ab8; font-size:10px; }
+.priceChange { flex:0 1 auto; text-align:right; color:#b7a5c6; font-size:10px; line-height:1.4; }
+.priceChange[data-movement='shorter'] { color:#7de0bf; }
+.priceChange[data-movement='longer'] { color:#e6a4b6; }
+.quoteSequence { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.quotePoint { display:grid; align-content:start; justify-items:center; gap:5px; padding:9px 5px; border:1px solid transparent; border-radius:7px; text-align:center; }
+.quotePoint[data-step='2'] { border-color:#8b6eb23b; background:#b99cf40b; }
+.quoteLabel { color:#b9abc8; font-size:10px; line-height:1.3; min-height:13px; }
+.quotePoint strong { color:#e5dcec; font-size:22px; font-weight:800; line-height:1.15; letter-spacing:-.02em; white-space:nowrap; }
+.quotePoint[data-movement='shorter'] strong { color:#7de0bf; }
+.quotePoint[data-movement='longer'] strong { color:#e6a4b6; }
+.quotedLine { color:#93849f; font-size:10px; line-height:1.3; }
+.quotedLine b { color:#bdb0ca; font-weight:500; }
+.quoteTimeline { display:flex; justify-content:space-between; gap:5px 14px; flex-wrap:wrap; padding-top:8px; border-top:1px solid #ffffff08; color:#8f819d; font-size:9px; line-height:1.5; }
+.quoteTimeline time { color:#a99bb6; margin-left:4px; }
+@container odds-tracking (min-width:640px) {
+  .quoteRow { grid-template-columns:minmax(125px,.65fr) minmax(0,3fr); gap:8px 20px; align-items:center; }
+  .quoteIdentity { grid-row:1/3; flex-direction:column; align-items:flex-start; gap:9px; }
+  .quoteIdentity > div { gap:6px; }
+  .quoteTimeline { grid-column:2; }
+}
+@container odds-tracking (max-width:380px) {
+  .quoteRow { padding:12px 10px; gap:8px; }
+  .quoteSequence { gap:5px; }
+  .quoteLabel { font-size:9px; }
+  .quotePoint { padding:8px 3px; gap:5px; }
+  .quotePoint strong { font-size:20px; }
+  .quotedLine { font-size:9px; }
+  .quoteTimeline { font-size:8px; gap:3px 9px; }
+}
+
+.trackingMissing { margin:0; padding:16px; color:#b4a5c2; font-size:11px; line-height:1.6; }
+
+/* Team branding is a fill, never the text color. Keep dark/equal colors readable. */
+.splitBar { box-shadow:0 0 0 1px #ffffff35; }
+.splitBar i { box-shadow:inset -1px 0 0 #ffffff65; flex-shrink:0; }
+.splitLabels [data-side] { color:#e1d7ec; display:inline-flex; align-items:center; gap:4px; }
+.splitLabels .splitSwatch { display:inline-block; width:8px; height:8px; flex:0 0 8px; border-radius:2px; box-shadow:0 0 0 1px #ffffff65; }

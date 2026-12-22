@@ -53,6 +53,11 @@ async function main() {
   const ceiling=spread.cutoff;
   const sparse={...sf,charts:{first_inning:{...spread,cutoff:ceiling,history:[[ceiling-3*86400000,.55,52855.93],[ceiling-3*86400000+3600000,.56,52856.93]] as unknown as CapturedChart['history'],bookPoints:[]}}};
   const noBook={...sparse,game:{...sparse.game,markets:{...sparse.game.markets,first_inning:{...sparse.game.markets.first_inning,oddsTrail:[],opposingOddsTrail:null,currentPriceAmerican:null,priceAmerican:null}}}};
+  const missingTape={...noBook,game:{...noBook.game,markets:{...noBook.game.markets,first_inning:{...noBook.game.markets.first_inning,lineTrail:[]}}}};
+  const missingTracking=renderToStaticMarkup(<MarketPanel sample={missingTape} sport="nfl" marketKey="first_inning"/>);
+  assert(!missingTracking.includes('aria-label="spread line tracking"'),"Absent line observations do not create a three-empty-number tracker");
+  assert(!missingTracking.includes("Full price history"),"No observations means no empty history control");
+  assert(missingTracking.includes("Price history was not retained"),"Missing historical quotes have one truthful compact state");
   const last24=comparisonHistory(noBook,"first_inning","24h");
   assert.equal(last24.kalshi.length,2,"Last 24h anchors to actual history, not an empty window days after quotes ended");
   assert(last24.kalshi.every(point=>point.length===2),"Kalshi volume never becomes American odds");
