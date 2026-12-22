@@ -166,6 +166,18 @@ export function validateNbaNativeGateFeedback(f: NbaNativeGateFeedback): void {
   }
 }
 
+/** Validate the saved checksum exactly, then compare a recomputed law using
+ * only a floating-point roundoff allowance. Never replace the saved receipt,
+ * its probabilities, or its checksum with newly computed values. */
+export function nbaNativeGateMatchesRecomputedLaw(saved:NbaNativeGateFeedback,expected:NbaNativeGateFeedback):boolean {
+  validateNbaNativeGateFeedback(saved);
+  if(saved.release!==expected.release||saved.headHash!==expected.headHash||saved.evaluatedAt!==expected.evaluatedAt||saved.eventId!==expected.eventId||saved.homeLine!==expected.homeLine)return false;
+  return (["controlHomeWin","controlHomeCover","positiveHomeWin","positiveHomeCover"] as const).every(key=>{
+    const a=saved[key],b=expected[key];
+    return a===null||b===null?a===b:Math.abs(a-b)<=4*Number.EPSILON;
+  });
+}
+
 export function advanceNbaNativeGate(state: NbaNativeGateState, feedback: NbaNativeGateFeedback, actualMargin: number): NbaNativeGateState {
   validateNbaNativeGateFeedback(feedback);
   if (!Number.isFinite(actualMargin) || actualMargin === 0) throw new Error("Invalid NBA native winner final");

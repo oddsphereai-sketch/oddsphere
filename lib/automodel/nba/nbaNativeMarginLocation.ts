@@ -50,7 +50,11 @@ export function createNbaNativeLocationLaw(receipt:NbaNativeLocationReceipt):Loc
  const old=cache.get(receipt);if(old)return old;const r=structuredClone(receipt),at=Date.parse(r.evaluatedAt),available=Date.parse(r.stateAvailableAt);marker(r.sourceEpoch);
  if(r.schema!=="nba-native-margin-location-r2"||r.release!==NBA_NATIVE_MARGIN_LOCATION_RELEASE||r.headHash!==HEAD.hash||!Number.isFinite(at)||at<Date.parse(HEAD.availableBy)||!Number.isFinite(available)||available>at||!Number.isSafeInteger(r.eventId)||r.eventId<=0||![r.total,r.independent?.margin,r.independent?.total,r.posteriorWeight,r.weightVariance,r.shift].every(Number.isFinite)||r.total<120||r.total>350||Math.abs(r.independent.margin)>=r.independent.total||r.independent.total<120||r.independent.total>350||r.posteriorWeight<=0||r.posteriorWeight>=1||r.weightVariance<0||r.weightVariance>.25)throw Error("Invalid NBA complete native location receipt");
  const base=createNbaNativeMarginEnsembleLaw(r.base);r.base=base.receipt;
- if(r.base.eventId!==r.eventId||r.base.evaluatedAt!==r.evaluatedAt||r.base.total!==r.total||Date.parse(r.base.stateAvailableAt)>available||r.shift!==r.independent.margin-base.mean)throw Error("NBA location source binding differs");
+ // The stored shift remains authoritative. Independent subtraction can differ
+ // by a few floating-point units between the deployed and audit runtimes.
+ // Validate that arithmetic identity without reconstructing or changing it.
+ const shiftRoundoff=4*Number.EPSILON*Math.max(1,Math.abs(r.independent.margin),Math.abs(base.mean),Math.abs(r.shift));
+ if(r.base.eventId!==r.eventId||r.base.evaluatedAt!==r.evaluatedAt||r.base.total!==r.total||Date.parse(r.base.stateAvailableAt)>available||Math.abs(r.shift-(r.independent.margin-base.mean))>shiftRoundoff)throw Error("NBA location source binding differs");
  const shift=r.shift,rawMean=base.mean+r.posteriorWeight*shift,rawWin=(1-r.posteriorWeight)*baseSurvival(base,0)+r.posteriorWeight*baseSurvival(base,-shift),fallback=(rawMean>=0)!==(rawWin>=.5)||Math.abs(rawMean)>=r.total;
  if(r.wholeBaseFallback!==fallback||r.weight!==(fallback?0:r.posteriorWeight))throw Error("NBA complete location fallback differs");
  const mean=base.mean+r.weight*shift,variance=base.variance+r.weight*(1-r.weight)*shift**2;freeze(r);const memo=new Map<number,number>();

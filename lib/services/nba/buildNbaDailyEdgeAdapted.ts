@@ -1,3 +1,6 @@
+import { NBA_JOINT_EVIDENCE_ENABLED } from "../../automodel/nba/nbaJointEvidence";
+import { NbaJointEvidenceNumericalError } from "../../automodel/nba/nbaJointEvidenceNumerics";
+import { authorNbaJointEvidence, sealNbaJointEvidenceAudit, NbaJointEvidenceSourceError } from "./nbaJointEvidenceAuthor";
 import { isDeepStrictEqual } from "node:util";
 import { authorNbaTotalReliability, NbaTotalReliabilitySourceError } from "./nbaTotalReliabilityAuthor";
 import { resolveNbaConsequencePosture } from "./nbaNamedBookPosture";
@@ -56,6 +59,7 @@ import {
   assertNbaChampionRuntime,
   NBA_MARKET_MARRIAGE_RELEASE,
   NBA_MODEL_RELEASE,
+  NBA_TOTAL_RELIABILITY_MODEL_RELEASE,
 } from "../../automodel/nba/nbaChampionRuntime";
 import {
   buildNbaProfessionalRuntimeFeatures,
@@ -765,6 +769,23 @@ export async function buildNbaDailyEdgePipeline(
     };
     const reliability=totalCalibrationContext&&"reliability"in totalCalibrationContext?totalCalibrationContext.reliability:undefined;
     const storedLock=lockedRows.some(row=>row.game_id===externalToDbId.get(s.game_external_id)&&row.locked_at!==null);
+    const withJointEvidence=(source:typeof dto,sourcePrediction:typeof pred)=>{
+      // A complete older source remains an explicitly older evaluation on fallback.
+      source={...source,grounding_audit:{...source.grounding_audit,model_release:NBA_TOTAL_RELIABILITY_MODEL_RELEASE}};
+      if(!NBA_JOINT_EVIDENCE_ENABLED||storedLock||Date.parse(readerEvaluatedAt)>=Date.parse(s.game_time_iso??''))return source;
+      if(!candidate.marketConsequence)return source;
+      try{
+        const joint=authorNbaJointEvidence({prediction:sourcePrediction,source,lines,consequence:candidate.marketConsequence});
+        const final=buildNbaDailyEdgeGameDto({snapshot:s,prediction:joint.prediction,provenance:prov,lines,splitsRow,opportunities:gameOpps,
+          spreadReaderStats:buildNbaSpreadReaderStats(featureRow),retainLegacyGradeEconomics:options.retainLegacyGradeEconomics,
+          retainLegacyMoneylineEvidenceGrade:options.retainLegacyMoneylineEvidenceGrade,includeR21GradePolicyAudit:options.includeR21GradePolicyAudit});
+        final.grounding_audit={...source.grounding_audit,model_release:NBA_MODEL_RELEASE,joint_evidence:sealNbaJointEvidenceAudit({source,final,receipt:joint.receipt})};
+        return final;
+      }catch(error){
+        if(!(error instanceof NbaJointEvidenceSourceError)&&!(error instanceof NbaJointEvidenceNumericalError))throw error;
+        return {...source,grounding_audit:{...source.grounding_audit,joint_evidence_context:{status:'whole_original_parent',reason:error.message}}};
+      }
+    };
     if(reliability&&!storedLock&&pred.v1_probabilities.native_margin_used&&Date.parse(readerEvaluatedAt)<Date.parse(s.game_time_iso??"")&&candidate.consensus.totalLine!==null){
       const nativeTotal=candidate.totalCalibration as NbaNativeTotalAudit|undefined;
       if(!nativeTotal?.receipt||!candidate.marketConsequence||!dto.intelligence.total.current_price.sportsbook)throw Error("NBA reliability requires a complete original published source family");
@@ -775,6 +796,7 @@ export async function buildNbaDailyEdgePipeline(
           resolvePosture:side=>resolveNbaConsequencePosture({consequence:candidate.marketConsequence!,market:"total",pickedSide:side})});
       }catch(error){
         if(!(error instanceof NbaTotalReliabilityCoherenceError)&&!(error instanceof NbaTotalReliabilitySourceError))throw error;
+        dto.grounding_audit.model_release="nba_professional_unified_2026_12_15_r50_complete_game_learning";
         dto.grounding_audit.total_reliability_context={status:"whole_original_parent",reason:error instanceof NbaTotalReliabilitySourceError?error.reason:"native_mean_median_boundary"};
         return [dto];
       }
@@ -787,8 +809,9 @@ export async function buildNbaDailyEdgePipeline(
       options.onTotalReliabilityComparison?.(structuredClone({externalId:s.game_external_id,
         parent:dto.intelligence.total,candidate:finalDto.intelligence.total,
         parentProjection:dto.projection,candidateProjection:finalDto.projection,mlSpreadExact:true as const}));
-      return [finalDto];
+      return [withJointEvidence(finalDto,corrected.prediction)];
     }
+    if(NBA_JOINT_EVIDENCE_ENABLED&&!storedLock){dto.grounding_audit.model_release="nba_professional_unified_2026_12_15_r50_complete_game_learning";dto.grounding_audit.joint_evidence_context={status:"whole_original_parent",reason:"complete_r51_source_family_unavailable"};}
     return [dto];
   });
 

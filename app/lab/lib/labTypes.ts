@@ -841,6 +841,8 @@ export type DataCompletenessDto = {
 };
 
 export type DailyEdgeGameDto = {
+  /** Final NBA leading market, stored with future locks; never backfilled into old cards. */
+  nbaHeadlineMarket?: "moneyline" | "total" | "first_inning_total";
   /** Explicitly recovered context, separate from an unchanged original lock. */
   cbbRecoveredMarketData?: {
     release:string;originalPayloadSha256:string;book:string;asOf:string;retrievedAfterLock:true;

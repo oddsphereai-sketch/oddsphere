@@ -1,3 +1,4 @@
+import { assertNbaJointEvidenceMember } from "./nbaJointEvidenceMember";
 import type { NbaDailyEdgeGameDto } from './buildNbaDailyEdgeDto';
 import { computeNbaMarketProbabilities } from '../../automodel/nba/nbaDistribution';
 import { createNbaNativeMarginEnsembleLaw, nbaNativeMarginFeedback, type NbaNativeMarginAudit } from '../../automodel/nba/nbaNativeMarginEnsemble';
@@ -12,6 +13,7 @@ import type { NbaNativeTotalAudit } from '../../automodel/nba/nbaNativeTotal';
 
 /** New authoring only. Literal locked payload precedence runs before this. */
 export function assertNbaNativeMarginMember(game: NbaDailyEdgeGameDto): boolean {
+ if(game.grounding_audit?.joint_evidence)return assertNbaJointEvidenceMember(game,assertNbaNativeMarginMember);
   const reliability = game.grounding_audit?.total_reliability as NbaTotalReliabilityAudit | undefined;
   if (reliability) {
     const originalMargin = game.grounding_audit?.native_margin_ensemble as { receipt?: unknown } | undefined;

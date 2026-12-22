@@ -1,3 +1,6 @@
+import { readNbaJointParentObservation } from "./nbaJointParentObservation";
+import { NBA_JOINT_EVIDENCE_MODEL_RELEASE } from "../../automodel/nba/nbaJointEvidence";
+import type { NbaJointEvidenceAudit } from "./nbaJointEvidenceAuthor";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   NBA_TOTAL_RELIABILITY_RELEASE, NBA_TOTAL_RELIABILITY_HEAD_HASH,
@@ -11,8 +14,10 @@ import {
 import type { NbaNativeTotalReceipt } from "../../automodel/nba/nbaNativeTotal";
 import { nbaFinalizationTimestampKey as clock } from "./nbaFinalizedFeedbackDiscovery";
 
-export const NBA_TOTAL_RELIABILITY_FEEDBACK_RELEASE = "nba_total_reliability_feedback_2026_12_18_r1_shared_final_stream" as const;
-export const NBA_TOTAL_RELIABILITY_FEEDBACK_KEY = `nba::total-reliability-state::${NBA_TOTAL_RELIABILITY_RELEASE}`;
+const PREVIOUS_RELIABILITY_FEEDBACK_RELEASE = "nba_total_reliability_feedback_2026_12_18_r1_shared_final_stream" as const;
+export const NBA_TOTAL_RELIABILITY_FEEDBACK_RELEASE = "nba_total_reliability_feedback_2026_12_22_r2_joint_source_stream" as const;
+const PREVIOUS_RELIABILITY_FEEDBACK_KEY = `nba::total-reliability-state::${NBA_TOTAL_RELIABILITY_RELEASE}`;
+export const NBA_TOTAL_RELIABILITY_FEEDBACK_KEY = `${PREVIOUS_RELIABILITY_FEEDBACK_KEY}::joint_r1_parent`;
 import { NBA_TOTAL_RELIABILITY_MODEL_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 export { NBA_TOTAL_RELIABILITY_MODEL_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 type Pending = { recordId: number; externalId: number; availableAt: string; actualTotal: number; receipt: NbaTotalReliabilityReceipt };
@@ -32,12 +37,12 @@ export type NbaReliabilityGradeRow = {
   actual_home_score: number | null; actual_away_score: number | null;
   prediction_records: {
     id: number; external_id: number; sport: string; market: string; root: string;
-    model_version?: string; game_date: string; locked_at: string | null; correction: unknown;
+    model_version?: string; joint?:NbaJointEvidenceAudit|null; game_date: string; locked_at: string | null; correction: unknown;
     side?: string; line_value?: number | null; odds_american?: number | null; model_probability?: number | null;
     calibration: Record<string, unknown> | null; reliability?: NbaTotalReliabilityAudit | null;
   } | {
     id: number; external_id: number; sport: string; market: string; root: string;
-    model_version?: string; game_date: string; locked_at: string | null; correction: unknown;
+    model_version?: string; joint?:NbaJointEvidenceAudit|null; game_date: string; locked_at: string | null; correction: unknown;
     side?: string; line_value?: number | null; odds_american?: number | null; model_probability?: number | null;
     calibration: Record<string, unknown> | null; reliability?: NbaTotalReliabilityAudit | null;
   }[];
@@ -71,25 +76,39 @@ function validate(c: NbaTotalReliabilityCheckpoint, at: string) {
 export async function readNbaTotalReliabilityContext(args: { client: SupabaseClient; evaluatedAt: string }): Promise<NbaTotalReliabilityContext> {
   const q = await args.client.from("lab_response_snapshots").select("payload").eq("snapshot_key", NBA_TOTAL_RELIABILITY_FEEDBACK_KEY).maybeSingle();
   if (q.error) throw Error(`NBA reliability checkpoint read failed: ${q.error.message}`);
-  const checkpoint: NbaTotalReliabilityCheckpoint = q.data?.payload ? structuredClone(q.data.payload) : {
+  let checkpoint: NbaTotalReliabilityCheckpoint = q.data?.payload ? structuredClone(q.data.payload) : {
     release: NBA_TOTAL_RELIABILITY_FEEDBACK_RELEASE, headHash: NBA_TOTAL_RELIABILITY_HEAD_HASH,
     state: initialNbaTotalReliabilityState(), consumedExternalIds: [...NBA_TOTAL_RELIABILITY_INITIAL_IDS],
     consumedOriginalIds: [], pending: [], updatedAt: NBA_TOTAL_RELIABILITY_AVAILABLE_BY, integrityHash: "",
   };
   if(!q.data?.payload){const { integrityHash: _hash, ...body }=checkpoint;checkpoint.integrityHash=nbaTotalReliabilityHash(body);void _hash;}
+  let cacheReads=1;
+  if(!q.data?.payload){
+    const previous=await args.client.from("lab_response_snapshots").select("payload").eq("snapshot_key",PREVIOUS_RELIABILITY_FEEDBACK_KEY).maybeSingle();cacheReads++;
+    if(previous.error)throw Error(`NBA original reliability checkpoint read failed: ${previous.error.message}`);
+    if(previous.data?.payload){
+      const old=previous.data.payload as Omit<NbaTotalReliabilityCheckpoint,"release">&{release:string};
+      const {integrityHash,...body}=old;
+      if(old.release!==PREVIOUS_RELIABILITY_FEEDBACK_RELEASE||integrityHash!==nbaTotalReliabilityHash(body))throw Error("NBA original reliability checkpoint integrity differs");
+      const next={...structuredClone(body),release:NBA_TOTAL_RELIABILITY_FEEDBACK_RELEASE};checkpoint={...next,integrityHash:nbaTotalReliabilityHash(next)};
+    }
+  }
   validate(checkpoint, args.evaluatedAt);
-  return { evaluatedAt:args.evaluatedAt,checkpoint, diagnostics: { cacheReads: 1, sharedRowsVisited: 0, applied: 0, pending: checkpoint.pending.length, bytes: Buffer.byteLength(JSON.stringify(checkpoint)) } };
+  return { evaluatedAt:args.evaluatedAt,checkpoint, diagnostics: { cacheReads, sharedRowsVisited: 0, applied: 0, pending: checkpoint.pending.length, bytes: Buffer.byteLength(JSON.stringify(checkpoint)) } };
 }
 
 /** Called for the shared raw stream BEFORE parent deduplication, so a partial
  * prior checkpoint write cannot lose the second head's original observation. */
 export function observeNbaTotalReliabilityGrade(context: NbaTotalReliabilityContext, row: NbaReliabilityGradeRow): void {
   const rec = Array.isArray(row.prediction_records) ? row.prediction_records[0] : row.prediction_records;
-  if (!rec || rec.root !== NBA_TOTAL_RELIABILITY_RELEASE) return;
+  if (!rec) return;
+  const jointSource=readNbaJointParentObservation(rec,row);
+  const sourceRoot=jointSource?NBA_TOTAL_RELIABILITY_RELEASE:rec.root;
+  if(sourceRoot!==NBA_TOTAL_RELIABILITY_RELEASE)return;
   context.diagnostics.sharedRowsVisited++;
   if (rec.correction !== null) return;
   if (rec.sport !== "nba" || rec.market !== "total" || rec.id !== row.prediction_record_id ||
-      rec.model_version !== NBA_TOTAL_RELIABILITY_MODEL_RELEASE) throw Error("NBA reliability official model/root differs");
+      ![NBA_TOTAL_RELIABILITY_MODEL_RELEASE,NBA_JOINT_EVIDENCE_MODEL_RELEASE].some(v=>v===rec.model_version)) throw Error("NBA reliability official model/root differs");
   const a = rec.reliability, r = a?.receipt;
   if (!a || a.status !== "applied" || a.release !== NBA_TOTAL_RELIABILITY_RELEASE || !r ||
       a.headHash !== r.headHash || a.evaluatedAt !== r.evaluatedAt || a.stateAvailableAt !== r.stateAvailableAt ||
@@ -97,9 +116,11 @@ export function observeNbaTotalReliabilityGrade(context: NbaTotalReliabilityCont
   const law = createNbaTotalReliabilityLaw(r);
   assertNbaTotalReliabilityParent(r, rec.calibration?.receipt as NbaNativeTotalReceipt);
   const side = r.overProbability >= .5 ? "over" : "under";
+  const sourceSlot=jointSource?.sourceSlots.total;
+  const sourceSide=sourceSlot?.pick_side??rec.side,sourceLine=sourceSlot?.consensus_line??rec.line_value,sourcePrice=sourceSlot?.current_price.odds_american??rec.odds_american,sourceProbability=sourceSlot?.model_prob_on_pick??rec.model_probability;
   if (r.eventId !== rec.external_id || Date.parse(r.tip) !== Date.parse(rec.game_date) ||
-      rec.side !== side || rec.line_value !== r.input.line || rec.odds_american !== (side === "over" ? r.input.overPrice : r.input.underPrice) ||
-      typeof rec.model_probability !== "number" || Math.abs(rec.model_probability - (side === "over" ? law.calibratedOver : 1 - law.calibratedOver)) > 1.1e-6) throw Error("NBA reliability locked tuple differs");
+      sourceSide !== side || sourceLine !== r.input.line || sourcePrice !== (side === "over" ? r.input.overPrice : r.input.underPrice) ||
+      typeof sourceProbability !== "number" || Math.abs(sourceProbability - (side === "over" ? law.calibratedOver : 1 - law.calibratedOver)) > 1.1e-6) throw Error("NBA reliability locked tuple differs");
   const cp = context.checkpoint;
   if (cp.consumedOriginalIds.includes(rec.id)) return;
   if (cp.consumedExternalIds.includes(rec.external_id)) throw Error("Duplicate NBA reliability original game");
@@ -113,7 +134,7 @@ export function observeNbaTotalReliabilityGrade(context: NbaTotalReliabilityCont
       row.actual_home_score === row.actual_away_score) throw Error("Invalid NBA reliability real-final clock/score");
   const total = row.actual_home_score! + row.actual_away_score!, signed = side === "over" ? total - r.input.line : r.input.line - total;
   const result = signed > 0 ? "win" : signed < 0 ? "loss" : "push";
-  if (row.result !== result) throw Error("NBA reliability stored grade disagrees with exact tuple");
+  if (!jointSource && row.result !== result) throw Error("NBA reliability stored grade disagrees with exact tuple");
   const earliest=new Date(tip+5*3600000).toISOString(),availableAt=clock(row.graded_at)>clock(earliest)?row.graded_at:earliest;
   const pending: Pending = { recordId: rec.id, externalId: rec.external_id, availableAt, actualTotal: total, receipt: r };
   const old = cp.pending.find(p => p.externalId === rec.external_id);

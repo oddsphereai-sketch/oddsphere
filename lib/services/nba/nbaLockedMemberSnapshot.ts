@@ -1,4 +1,4 @@
-import { NBA_PREDICTION_RECORD_WRITER_RELEASE } from "./nbaPredictionRecordAuthoring";
+import { isSupportedNbaPregameWriter } from "./nbaPredictionRecordAuthoring";
 import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
 import type { DailyEdgeGameDto, MarketEdgeDto } from "../../../app/lab/lib/labTypes";
 import { computeLocksAt } from "../../automodel/lockState";
@@ -347,7 +347,7 @@ export function readNbaLockedMemberCards(args: {
  * last real pregame card into a new in-play forecast. This does not invent a
  * lock or correct an older historical payload. Existing locks always win. */
 export const NBA_RETAINED_PREGAME_MEMBER_RELEASE =
-  "nba_retained_pregame_member_2026_12_05_r1_exact_unsealed_capture" as const;
+  "nba_retained_pregame_member_2026_12_22_r2_original_writer_compatibility" as const;
 export function applyNbaRetainedPregameSnapshotPrecedence(args: {
   games: readonly NbaDailyEdgeGameDto[];
   dbIdByExternalId: ReadonlyMap<number, number>;
@@ -363,7 +363,7 @@ export function applyNbaRetainedPregameSnapshotPrecedence(args: {
     const rows = args.rows.filter(row => row.game_id === id);
     if (rows.some(row => row.locked_at !== null)) return game;
     const captures = rows.map(row => row.snapshot_json as Record<string, unknown> | null);
-    if (!captures.some(s => s?.nba_prediction_record_writer_release === NBA_PREDICTION_RECORD_WRITER_RELEASE)) return game;
+    if (!captures.some(s => isSupportedNbaPregameWriter(s?.nba_prediction_record_writer_release))) return game;
     const invalid = () => new Error(`NBA retained pregame evidence is incomplete or inconsistent for game_id=${id}`);
     if (rows.length !== 3 || new Set(rows.map(row => row.market)).size !== 3 ||
       !["moneyline", "spread", "total"].every(m => rows.some(row => row.market === m))) throw invalid();
@@ -375,7 +375,8 @@ export function applyNbaRetainedPregameSnapshotPrecedence(args: {
       dto.locked_at != null || member.lockedAt != null) throw invalid();
     const source = captures[0]?.as_of;
     if (typeof source !== "string" || !Number.isFinite(Date.parse(source)) || Date.parse(source) >= tip ||
-      captures.some(s => s?.nba_prediction_record_writer_release !== NBA_PREDICTION_RECORD_WRITER_RELEASE || s.as_of !== source) ||
+      !isSupportedNbaPregameWriter(captures[0]?.nba_prediction_record_writer_release) ||
+      captures.some(s => s?.nba_prediction_record_writer_release !== captures[0]?.nba_prediction_record_writer_release || s?.as_of !== source) ||
       stored.some(d => !d || JSON.stringify(d) !== JSON.stringify(dto)) ||
       members.some(m => !m || JSON.stringify(m) !== JSON.stringify(member))) throw invalid();
     // Overlay only the observed lifecycle state. Forecast/price/grade/source

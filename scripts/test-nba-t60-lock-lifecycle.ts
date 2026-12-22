@@ -23,8 +23,8 @@ assert.doesNotMatch(
 );
 assert.match(
   sweep,
-  /update\(\{ locked_at: lockedAt \}\)[\s\S]{0,360}\.eq\("model_version", NBA_PREDICTION_RECORD_RELEASE\)[\s\S]{0,240}\.is\("locked_at", null\)/,
-  "the writer must lock only the current release's previously unlocked rows",
+  /update\(\{ locked_at: lockedAt \}\)[\s\S]{0,360}\.eq\("model_version", nbaModelRelease\)[\s\S]{0,240}\.is\("locked_at", null\)/,
+  "the writer must lock only the coherently verified release's previously unlocked rows",
 );
 assert.match(writer, /externalIdsFilter\?: readonly number\[\]/);
 assert.match(writer, /\["moneyline", "spread", "total"\]/);

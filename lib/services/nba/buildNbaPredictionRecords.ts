@@ -1,3 +1,4 @@
+import { NBA_JOINT_EVIDENCE_RELEASE, NBA_JOINT_EVIDENCE_MODEL_RELEASE } from "../../automodel/nba/nbaJointEvidence";
 import { NBA_TOTAL_RELIABILITY_MODEL_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import { NBA_TOTAL_RELIABILITY_RELEASE } from "../../automodel/nba/nbaTotalReliability";
 import { assertNbaPaceOvertimeTotalMember } from "./nbaPaceOvertimeTotalMember";
@@ -297,7 +298,7 @@ function buildSnapshot(opts: {
   });
   return {
     sport: "nba",
-    model_version: NBA_PREDICTION_RECORD_MODEL_VERSION,
+    model_version: typeof opts.gameDto.grounding_audit?.model_release === "string" ? opts.gameDto.grounding_audit.model_release : NBA_PREDICTION_RECORD_MODEL_VERSION,
     grade_policy_release: opts.gameDto.intelligence.grade_policy_release ?? null,
     as_of: opts.dto.as_of,
     matchup: opts.matchup,
@@ -508,6 +509,10 @@ export async function createNbaPredictionRecords(
         result.errors.push({ game_id, market, reason: `NBA pregame-only writer: ${authoringFailure}` });
         continue;
       }
+      const modelRelease=typeof g.grounding_audit?.model_release === "string" ? g.grounding_audit.model_release : NBA_PREDICTION_RECORD_MODEL_VERSION;
+      const joint=g.grounding_audit?.joint_evidence as {status?:string}|undefined;
+      if(joint&&modelRelease!==NBA_JOINT_EVIDENCE_MODEL_RELEASE)throw Error("NBA joint receipt cannot publish under a parent model identifier");
+      if(g.grounding_audit?.joint_evidence_context&&modelRelease===NBA_JOINT_EVIDENCE_MODEL_RELEASE)throw Error("NBA parent fallback cannot masquerade as R52");
       const conditionalMargin=assertNbaConditionalMarginMember(g);
       const nativeMargin=g.grounding_audit?.native_margin_ensemble as {status?:string;release?:string;evaluatedAt?:string}|undefined;
       if(nativeMargin?.status==="applied"&&Date.parse(nativeMargin.evaluatedAt??"")>Date.parse(nbaDto.as_of)){
@@ -516,7 +521,7 @@ export async function createNbaPredictionRecords(
       assertNbaPriceAwareTotalMember(g);
       assertNbaPaceOvertimeTotalMember(g);
       const nativeTotal=g.grounding_audit?.total_calibration as{receipt?:{schema?:string};evaluatedAt?:string}|undefined;
-      if(g.grounding_audit?.total_reliability&&NBA_PREDICTION_RECORD_MODEL_VERSION!==NBA_TOTAL_RELIABILITY_MODEL_RELEASE)throw Error("NBA reliability receipt cannot publish under a parent model identifier");
+      if(g.grounding_audit?.total_reliability&&![NBA_TOTAL_RELIABILITY_MODEL_RELEASE,NBA_JOINT_EVIDENCE_MODEL_RELEASE].some(v=>v===modelRelease))throw Error("NBA reliability receipt cannot publish under a parent model identifier");
       if(nativeTotal?.receipt?.schema==="nba-native-total-receipt-r6"&&Date.parse(nativeTotal.evaluatedAt??"")>Date.parse(nbaDto.as_of))throw Error("NBA native Total evaluation is later than its captured source");
       // Build the row payload from current pipeline intel. Used for
       // BOTH the insert path (new row) and the update path (pre-lock
@@ -536,8 +541,8 @@ export async function createNbaPredictionRecords(
         odds_american: intel.current_price.odds_american,
         odds_decimal: null,
         model_used: "nba_professional_unified",
-        model_version: NBA_PREDICTION_RECORD_MODEL_VERSION,
-        calibration_version: market === "total" && (g.grounding_audit?.total_reliability as {status?:string}|undefined)?.status==="applied" ? NBA_TOTAL_RELIABILITY_RELEASE : market !== "total"&&nativeMargin?.status==="applied"?nativeMargin.release??NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE:market === "spread"&&conditionalMargin?NBA_CONDITIONAL_MARGIN_RELEASE:market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
+        model_version: modelRelease,
+        calibration_version: (g.grounding_audit?.joint_evidence as {status?:string}|undefined)?.status==="applied" ? NBA_JOINT_EVIDENCE_RELEASE : market === "total" && (g.grounding_audit?.total_reliability as {status?:string}|undefined)?.status==="applied" ? NBA_TOTAL_RELIABILITY_RELEASE : market !== "total"&&nativeMargin?.status==="applied"?nativeMargin.release??NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE:market === "spread"&&conditionalMargin?NBA_CONDITIONAL_MARGIN_RELEASE:market === "total" && (g.grounding_audit?.total_calibration as { status?: string } | undefined)?.status === "applied"
           ? (g.grounding_audit?.total_calibration as { release?: string } | undefined)?.release ?? NBA_TOTAL_CALIBRATION_RELEASE
           : market !== "total" && (g.grounding_audit?.margin_calibration as { status?: string } | undefined)?.status === "applied"
             ? NBA_MARGIN_CALIBRATION_RELEASE : null,
@@ -605,9 +610,9 @@ export async function createNbaPredictionRecords(
           refreshed_from_pipeline_reason: "pre_lock_intel_refresh",
         };
         const updatePayload: Partial<PredictionRecordRow> = {
-          ...(existing.model_version === NBA_PREDICTION_RECORD_MODEL_VERSION
+          ...(existing.model_version === modelRelease
             ? {}
-            : { model_version: NBA_PREDICTION_RECORD_MODEL_VERSION }),
+            : { model_version: modelRelease }),
           calibration_version: row.calibration_version,
           pick: row.pick,
           side: row.side,
