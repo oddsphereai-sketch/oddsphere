@@ -1,12 +1,14 @@
 /** Read-only staging audit. Ordinary beta login; GET/HEAD-only DB and stats.
  * No provider refresh, model/writer import, cron trigger, or credential output.
- * Usage: node --env-file=.env.local scripts/operator/audit-reader-data-freshness.mjs --origin=https://... --out=ops-local/reader-data-freshness-20261222
+ * Usage: node --env-file=.env.local scripts/operator/audit-reader-data-freshness.mjs --origin=https://... --out=ops-local/reader-data-freshness-20261222 --nfl-week=16
  */
 import{createClient}from'@supabase/supabase-js';
 import{gunzipSync}from'node:zlib';
 import{mkdir,writeFile}from'node:fs/promises';
 const arg=k=>process.argv.find(a=>a.startsWith(`--${k}=`))?.slice(k.length+3);
 const origin=arg('origin'),out=arg('out');
+const date=arg('date')??new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date()),season=Number(arg('season')??date.slice(0,4)),nflWeek=Number(arg('nfl-week'));
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(season)||!Number.isInteger(nflWeek)||nflWeek<1||nflWeek>18)throw Error('Valid date/season and explicit --nfl-week=1..18 required');
 if(!origin||!out||!/^https:\/\/oddsphere-[a-z0-9-]+\.vercel\.app$/.test(origin))throw Error('Explicit Oddsphere staging origin/output required');
 const db=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(u,o)=>{if(!['GET','HEAD'].includes(o?.method??'GET'))throw Error('Database is read-only');return fetch(u,o)}}});
 const read=async q=>{const r=await q;if(r.error)throw Error(r.error.message);return r.data};
@@ -14,7 +16,7 @@ const unpack=p=>p?.encoding==='gzip-base64'?JSON.parse(gunzipSync(Buffer.from(p.
 await mkdir(out,{recursive:true});
 const login=await fetch(origin+'/api/auth/login',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:process.env.LAB_BETA_PASSWORD,next:'/lab/daily-edge'}),signal:AbortSignal.timeout(15000)});
 const cookie=login.headers.get('set-cookie')?.split(';')[0];if(!cookie||login.status!==303)throw Error('Ordinary staging login failed');
-const profiles=[['nfl','nfl::daily-edge::2026::16::%'],['cfb','cfb::daily-edge::2026::%'],...['nba','cbb','nhl'].map(s=>[s,`${s}::2026-12-22::current-only::live-copy`]),['soccer','soccer::english_premier_league::current-week'],['ucl','soccer::uefa_champions_league::current-week']];
+const profiles=[['nfl',`nfl::daily-edge::${season}::${nflWeek}::%`],['cfb',`cfb::daily-edge::${season}::%`],...['nba','cbb','nhl'].map(s=>[s,`${s}::${date}::current-only::live-copy`]),['soccer','soccer::english_premier_league::current-week'],['ucl','soccer::uefa_champions_league::current-week']];
 const audit={checkedAt:new Date().toISOString(),origin,scope:'All published games/three core markets in seven active profiles; descriptive supplements per game. No claims of independent news verification for every player.',profiles:[],stats:[]};
 for(const[sport,key]of profiles){
  const rows=await read(db.from('lab_response_snapshots').select('snapshot_key,generated_at,payload').like('snapshot_key',key).order('generated_at',{ascending:false}).limit(1));
@@ -37,3 +39,5 @@ for(const[sport,key]of profiles){
  await writeFile(`${out}/audit.json`,JSON.stringify(audit,null,2));
 }
 console.log(JSON.stringify({checkedAt:audit.checkedAt,profiles:audit.profiles.length,stats:audit.stats.length,failures:audit.stats.filter(r=>r.http!==200).map(({sport,game,http,error})=>({sport,game,http,error}))}));
+
+if(audit.profiles.some(r=>r.error)||audit.stats.some(r=>r.http!==200))process.exitCode=1;
