@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import Module from "node:module";
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {loadSiteReaderData} from "../app/dev/reader-design-review/site/siteData";
+import {siteReviewSample} from "../app/dev/reader-design-review/site/siteSample";
+import {hasStatValue,hasReaderStats} from "../app/dev/reader-design-review/statPresentation";
+import {nbaSeasonStats} from "../app/dev/reader-design-review/site/nbaSeasonStats";
+import type {ReviewSample} from "../app/dev/reader-design-review/contracts";
+const extensions=(Module as unknown as {_extensions:Record<string,(m:{exports:unknown})=>void>})._extensions;
+extensions[".css"]=m=>{m.exports={__esModule:true,default:new Proxy({},{get:(_,name)=>String(name)})};};
+const dir="ops-local/learning-lab/reader-design-review-20261220/";
+async function main(){
+ Object.assign(process.env,{NODE_ENV:"development"});
+ const {StatsPanel,ModelPanel}=await import("../app/dev/reader-design-review/ReaderDesignReview");
+ assert(hasStatValue("0")&&hasStatValue("0.0%"));assert(!hasStatValue("—")&&!hasStatValue("Not reported"));
+ const data=await loadSiteReaderData("nba"),sample=siteReviewSample(data,data.snapshot.games[0].id),original=JSON.stringify(sample);
+ const missing=structuredClone(sample);missing.history={};missing.availability=null;delete missing.seasonTeamStats;
+ for(const market of Object.values(missing.game.markets))market.keyStats=[];
+ assert(!hasReaderStats(missing,"nba","moneyline"));
+ assert.equal(renderToStaticMarkup(<StatsPanel sample={missing} sport="nba" marketKey="moneyline"/>),"","An unsupported Stats panel should not reserve an empty layout");
+ missing.game.markets.moneyline.keyStats=[{label:"Adjusted offensive efficiency",source:"feature_snapshot",awayValue:"0.0",homeValue:null}];
+ const one=renderToStaticMarkup(<StatsPanel sample={missing} sport="nba" marketKey="moneyline"/>);
+ assert(one.includes("0.0")&&one.includes('aria-colspan="2"'),"One-sided real data, including zero, gets its own fact row");
+ assert(!one.includes("—")&&!one.includes("Injuries &amp; availability")&&!/not attached|not available|not reported/i.test(one));
+ missing.availability={eventId:String(missing.game.external_id),awayTeam:missing.game.awayTeam,homeTeam:missing.game.homeTeam,source:"ESPN",sourceLabel:"ESPN",sourceUrl:null,reportUpdatedAt:null,teams:[{abbreviation:missing.game.awayTeam,teamName:missing.game.awayTeam,players:[]},{abbreviation:missing.game.homeTeam,teamName:missing.game.homeTeam,players:[]}]};
+ const absent=renderToStaticMarkup(<StatsPanel sample={missing} sport="nba" marketKey="moneyline"/>);assert(!absent.includes("Reported player status"),"An empty source list is not an injury report or an all-clear");
+ missing.availability.verifiedClear=true;
+ assert(renderToStaticMarkup(<StatsPanel sample={missing} sport="nba" marketKey="moneyline"/>).includes("verified report"),"Actual source-confirmed clear reports remain visible");
+ const source=JSON.parse(readFileSync(dir+"nba-season-advanced-display.json","utf8"));
+ for(const g of data.snapshot.games){const supplement=nbaSeasonStats(g,source);assert(supplement?.rows.some(row=>row.label.startsWith("Pace")),`${g.id}: accessible pace is used`)}
+ assert.equal(nbaSeasonStats({...sample.game,lockState:"locked"},source),undefined,"New provider facts cannot replace a locked input sample");
+ assert.equal(nbaSeasonStats(sample.game,{...source,fetchedAt:"invalid"}),undefined);
+ const raw=JSON.parse(readFileSync(dir+"nfl-current-season.json","utf8")),current=JSON.parse(readFileSync(dir+"nfl-current-reader-stats.json","utf8"));
+ assert.equal(current.originalSourceSha256,createHash("sha256").update(JSON.stringify(raw)).digest("hex"));
+ assert.deepEqual(current.context.games.slice(0,raw.games.length),raw.games);assert.deepEqual(current.context.teamStats.slice(0,raw.teamStats.length),raw.teamStats);
+ assert.deepEqual(current.context.quarterbacks.slice(0,raw.stats.filter((r:{passing_attempts:number})=>r.passing_attempts>0).length),raw.stats.filter((r:{passing_attempts:number})=>r.passing_attempts>0));
+ assert.equal(current.context.partialWeek.completedGames,15);assert.equal(current.context.partialWeek.scheduledGames,16);
+ const locked=structuredClone(sample) as ReviewSample;locked.game.lockState="locked";locked.game.markets.moneyline.keyStats=[{label:"Original optional field",source:"feature_snapshot",awayValue:null,homeValue:"0"}];
+ const model=renderToStaticMarkup(<ModelPanel sample={locked} sport="nba" marketKey="moneyline"/>);assert(model.includes("Original optional field"));assert(model.includes("0"),"Original locked model rows stay literal in Model");
+ assert.equal(JSON.stringify(sample),original,"Presentation cannot mutate the original game or source");
+ console.log("PASS available stats: accessible NBA pace, append-only NFL box scores, no unsupported panels, one-sided facts/real zero, verified-clear precedence and original locked model evidence.");
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

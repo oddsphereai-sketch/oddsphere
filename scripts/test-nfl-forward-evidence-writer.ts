@@ -86,6 +86,12 @@ void (async () => {
   await proveNflCooperativeForecastRows();
   await proveNflPreReviewRosterSources();
   await assert.rejects(
+    runNflForwardEvidenceWriter({ apply: true, auditForceUnlockedCapture: true } as unknown as
+      Parameters<typeof runNflForwardEvidenceWriter>[0]),
+    /joint-impact audit options are forbidden on the authoritative writer/,
+    "read-only rehearsal must never alter authoritative collection cadence",
+  );
+  await assert.rejects(
     runNflForwardEvidenceWriter({ apply: true, auditJointImpact: () => {} } as unknown as
       Parameters<typeof runNflForwardEvidenceWriter>[0]),
     /joint-impact audit options are forbidden on the authoritative writer/,
@@ -472,7 +478,7 @@ assert.match(writer, /currentBooks/);
 assert.match(writer, /comparableCurrentBooks/);
 assert.match(writer, /multibook_consensus_unavailable/);
 assert.doesNotMatch(writer, /readLegacyNflForwardEvidence|readPriorNflForwardEvidence|readPreviousNflForwardEvidence/, "the live writer must not scan superseded large JSON releases");
-assert.match(writer, /nfl_forward_evidence_writer_2026_12_17_r128_current_price_receipt/);
+assert.match(writer, /NFL_FORWARD_WRITER_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES\.writer/);
 assert.match(writer, /fetchBalldontlieNflSlateAvailability\(availabilityMatchups, \{[\s\S]*?reportPolicy: NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE/);
 assert.match(writer, /buildNflMarketBrainShadow/);
 assert.match(writer, /readNflOwlsMarketBrainSplitEvidence/,

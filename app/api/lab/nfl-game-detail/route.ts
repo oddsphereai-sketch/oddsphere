@@ -45,6 +45,9 @@ export async function GET(request: NextRequest) {
     return Response.json({ game: null, availability: null }, { status: 404 });
   }
 
+  const expectedLock=request.nextUrl.searchParams.get("lock");
+  if(expectedLock!==null && expectedLock!==(game.lockedAt??"none"))return Response.json({error:"published_game_changed"},{status:409,headers:{"Cache-Control":"no-store"}});
+
   return Response.json(
     { game, availability: fixture.availability?.[game.id] ?? null },
     { headers: { "Cache-Control": "private, max-age=60" } },

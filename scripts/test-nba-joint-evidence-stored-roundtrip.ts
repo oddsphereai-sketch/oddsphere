@@ -1,3 +1,5 @@
+import { getProjection, categoryProjection } from "../app/lab/components/daily-edge/reader/readerProjectionValues";
+import { adaptNbaToDailyEdgeResponse } from "../lib/services/nba/adaptNbaToDailyEdgeResponse";
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
@@ -53,7 +55,16 @@ for (const entry of stored.sources) {
         assert(Math.abs(actual.model_prob_on_pick! - want.model_prob_on_pick) < 1e-9);
     }
     assert.deepEqual(game.grounding_audit!.native_margin_ensemble, a.native_margin_ensemble);
+    const packet={as_of:stored.capturedAt,slate_date_et:'2026-12-22',utc_window:{startISO:stored.capturedAt,endISO:dto.tip_iso_utc},provisional:true as const,notice:'',injury_ingest_enabled:true,market_signals_capability:'unavailable_unvalidated_source' as const,games:[game]};
+    const member=adaptNbaToDailyEdgeResponse(packet).games[0],sample={game:member} as Parameters<typeof categoryProjection>[0],memberBytes=JSON.stringify(member);
+    assert.deepEqual(getProjection(member),{away:game.projection.away_score,home:game.projection.home_score});
+    assert.equal(categoryProjection(sample,'total').value,`${game.projection.total.toFixed(1)} points`);
+    assert.equal(categoryProjection(sample,'moneyline').value,`${(game.intelligence.ml.model_prob_on_pick!*100).toFixed(1)}%`);
+    const old=adaptNbaToDailyEdgeResponse({...packet,games:[dto]}).games[0],locked={...old,lockState:'locked' as const,lockedAt:'2026-12-22T23:00:00Z'};
+    assert.deepEqual(getProjection(locked),{away:dto.projection.away_score,home:dto.projection.home_score});
+    assert.equal(JSON.stringify(member),memberBytes,'new reader cannot modify R52 evidence');
+
 }
 assert.equal(controlledRoundoffCases, 3, 'roundoff control executes on every platform');
 assert.equal(JSON.stringify(stored), before);
-console.log(JSON.stringify({ sameGamesAtLaterSourceTime: 3, nonidenticalDerivations, controlledRoundoffCases, sourceFieldsAndChecksumsUnchanged: true, wrongShiftProbabilityChecksumEventRefused: true, fullCurrentDtoContractsPass: true, additionalOutcomeEvidence: 0, productionWrites: 0 }));
+console.log(JSON.stringify({ sameGamesAtLaterSourceTime: 3, nonidenticalDerivations, controlledRoundoffCases, sourceFieldsAndChecksumsUnchanged: true, wrongShiftProbabilityChecksumEventRefused: true, fullCurrentDtoContractsPass: true, newReaderProjectionAndProbabilityExact:true, legacyReaderProjectionExact:true, additionalOutcomeEvidence: 0, productionWrites: 0 }));

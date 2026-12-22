@@ -1,3 +1,4 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import {planNflPublishedDeadlineLocks, readNflPublishedDeadlineLocks, withNflPublishedDeadlineLocks, buildNflPublishedDeadlineTrackingRecords, type NflPublishedLockProposal} from "./nflPublishedDeadlineTracking";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reportNflWriterResourceStage } from "./nflWriterResourceHealth";
@@ -166,8 +167,7 @@ import {
   type NflPaidProjectionShadow,
 } from "./balldontlieNflWeeklyProjectionShadow";
 
-export const NFL_FORWARD_WRITER_RELEASE =
-  "nfl_forward_evidence_writer_2026_12_17_r128_current_price_receipt" as const;
+export const NFL_FORWARD_WRITER_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.writer;
 
 const NFL_REGULAR_MARKETS = ["moneyline", "spread", "total"] as const;
 const NFL_OWLS_COVERAGE_DIAGNOSTICS = new Set([
@@ -301,6 +301,8 @@ export async function runNflForwardEvidenceWriter(args: {
   weatherProvider: IWeatherProvider | null;
   /** Read-only audit hook; never persists or mutates a payload. */
   auditPayloads?: (payloads: NflForwardEvidencePayload[]) => void;
+  /** Same-input rehearsal only; never changes production collection cadence. */
+  auditForceUnlockedCapture?: boolean;
   /** One-run, no-write comparison only; never stored or used for publication. */
   auditJointImpact?: (rows: NflJointMarketImpactAuditRow[]) => void;
   /** Same-input, no-write comparison of the upstream game tuple to the final semantic reader. */
@@ -343,7 +345,7 @@ export async function runNflForwardEvidenceWriter(args: {
     windowClosesAt: string;
   }>>;
 }): Promise<NflForwardWriterResult> {
-  if (args.apply && (args.auditJointImpact || args.auditSemanticImpact || args.playbookAuditOnlySkip)) {
+  if (args.apply && (args.auditJointImpact || args.auditSemanticImpact || args.playbookAuditOnlySkip || args.auditForceUnlockedCapture)) {
     throw new Error("NFL joint-impact audit options are forbidden on the authoritative writer.");
   }
   let marketBrainCaptureEnabled = args.marketBrainCaptureEnabled === true;
@@ -383,7 +385,7 @@ export async function runNflForwardEvidenceWriter(args: {
   const protectedGameIds = new Set([...frozenPublicIds, ...historicalExisting
     .filter(row => row.stage === "t60" || hasNflStoredLockedDecision(row)).map(row => row.providerGameId)]);
 
-  const need = determineNflForwardCollectionNeed({
+  const ordinaryNeed = determineNflForwardCollectionNeed({
     existing: sourceExisting,
     now: args.now,
     requiredPublicRelease: {
@@ -394,6 +396,9 @@ export async function runNflForwardEvidenceWriter(args: {
       collectorRelease: NFL_FORWARD_EVIDENCE_COLLECTOR_RELEASE,
     },
   });
+  const need = args.auditForceUnlockedCapture
+    ? {...ordinaryNeed,collect:true,reason:"read_only_unlocked_rehearsal",cadenceMinutes:0}
+    : ordinaryNeed;
   const rosterPreparationDue = nflPreReviewRosterDueGames({existing: historicalExisting,
     now: args.now, frozenGameIds: protectedGameIds});
   if (!need.collect && rosterPreparationDue.size === 0) {

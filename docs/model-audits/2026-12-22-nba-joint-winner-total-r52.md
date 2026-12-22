@@ -13,6 +13,15 @@ new candidate from tonight's outcomes. Starting remote-main SHA:
 `codex/nba-r52-combined-confidence-20261222`,
 `/private/tmp/oddsphere-nba-r52-combined-integration-20261222`.
 
+Fresh integration includes protected main
+`02b516f970a1214e496dfef184536046d64084bd` (reader/homepage PR1233). The sole
+overlap was the registry prepend: both complete entries and the common prior
+registry remain exact. NBA forecast artifacts and runtime behavior are unchanged.
+The new reader's score/probability helpers are tested against R52 member captures
+and exact original R51 locked projections, followed by fresh model/type/build and
+integration checks on the combined tree. Earlier-base previews are not release
+proof for this integration.
+
 ## Candidate and evidence boundaries
 
 The forecast is `spread_conditioned_winner_pool`; the leading policy is

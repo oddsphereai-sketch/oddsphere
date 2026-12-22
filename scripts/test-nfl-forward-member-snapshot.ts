@@ -209,6 +209,19 @@ async function main() {
   assert.deepEqual(read, snapshot);
   assert.equal(JSON.stringify(read?.fixture), JSON.stringify(fixture));
 
+  const currentPricePredecessor={...snapshot,
+    snapshotRelease:"nfl_forward_member_snapshot_2026_12_17_r77_current_price_receipt",
+    fixtureRelease:"nfl_weekly_member_fixture_2026_12_17_r84_current_price_receipt",
+    memberRelease:"nfl_v1_member_release_2026_12_17_r68_current_price_receipt",
+    decisionRelease:"nfl_v1_daily_edge_decision_2026_12_17_r70_current_price_receipt",
+    fixture:{...fixture,heldMemberFixtureRelease:"nfl_weekly_member_fixture_2026_12_17_r84_current_price_receipt"}};
+  storedKey=["nfl","daily-edge",2026,1,currentPricePredecessor.snapshotRelease,currentPricePredecessor.fixtureRelease,
+    currentPricePredecessor.memberRelease,currentPricePredecessor.decisionRelease].join("::");
+  storedPayload=currentPricePredecessor;
+  const originalPriceBytes=JSON.stringify(currentPricePredecessor);
+  const pricePredecessorRead=await readNflForwardMemberSnapshot({client,season:2026,week:1,now:"2026-08-27T12:02:00.000Z"});
+  assert.equal(JSON.stringify(pricePredecessorRead),originalPriceBytes,"the latest production predecessor remains literal under new starter semantics");
+
   const starterAuthorityPredecessor = {
     ...snapshot,
     snapshotRelease: "nfl_forward_member_snapshot_2026_11_05_r68_current_game_starter_authority",

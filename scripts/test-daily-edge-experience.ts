@@ -787,7 +787,7 @@ check(
 );
 check(
   "Soccer board cards keep the approved shared desktop and mobile scale",
-  candidateDailyEdgeSource.includes('className="flex flex-1 flex-col p-5 sm:p-6"') &&
+  candidateDailyEdgeSource.includes('className={compactBody ? "flex flex-1 flex-col p-5" : "flex flex-1 flex-col p-5 sm:p-6"}') &&
     candidateDailyEdgeSource.includes('className="text-[30px] font-black leading-none tracking-tight text-white sm:text-[34px]"') &&
     candidateDailyEdgeSource.includes('className="mt-4 grid grid-cols-3 gap-2"') &&
     candidateDailyEdgeSource.includes('min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5') &&
@@ -1333,8 +1333,10 @@ check(
     !candidateSource.includes('<DefaultSplitSummary market={market} sport={sport} compact={football} />'),
 );
 check(
-  "Daily Edge preserves the live product hierarchy with a compact selected reader by default",
-  candidateSource.includes("const [readerOpen, setReaderOpen] = useState(initialReaderRequested)") &&
+  "Daily Edge preserves the native compact default and permits explicit reader auto-opening",
+  candidateSource.includes("const [readerOpen, setReaderOpen] = useState(initialReaderRequested || autoOpen)") &&
+    candidateSource.includes('const autoOpen = readerPresentation?.autoOpen ?? (process.env.NODE_ENV === "development" && developmentAutoOpen)') &&
+    candidateSource.includes("useState(initialReaderRequested || autoOpen && !embeddedSample)") &&
     candidateSource.includes("function CollapsedReader") &&
     candidateSource.includes('aria-label="Selected Edge collapsed reader"') &&
     candidateSource.includes("Compact read · click any game or market below to open the full reader.") &&
@@ -1373,7 +1375,7 @@ check(
   candidateSource.includes("const initialReaderRequested = Boolean(") &&
     candidateSource.includes("displaySnapshot.games.some((candidate) => candidate.id === requestedGameId)") &&
     candidateSource.includes("isMarketKey(requestedMarket)") &&
-    candidateSource.includes("useState(initialReaderRequested)"),
+    candidateSource.includes("useState(initialReaderRequested || autoOpen)"),
 );
 check(
   "available offseason models remain selectable while schedule-only models are labeled separately",
@@ -2024,7 +2026,7 @@ check(
     candidateDailyEdgeSource.includes('if (sport !== "nfl" && sport !== "cfb" && sport !== "cbb" && !isUclGame(game)) return abbreviation') &&
     candidateDailyEdgeSource.includes('const readerTeam = sport === "nfl" || sport === "cfb" || isUclGame(game) ? team : fullName') &&
     candidateDailyEdgeSource.includes('aria-label={fullName} title={fullName}>{readerTeam}</p>') &&
-    candidateDailyEdgeSource.includes('function CompactMatchupIdentity({ game, sport }') &&
+    candidateDailyEdgeSource.includes('function CompactMatchupIdentity({ game, sport, brandedTeams=false }') &&
     candidateDailyEdgeSource.includes('grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2') &&
     !candidateDailyEdgeSource.includes('grid-cols-[1fr_auto_1fr] items-stretch gap-2'),
 );
@@ -2032,8 +2034,8 @@ check(
   "UCL board and reader show abbreviations with wrapped full club names and team-color accents",
   candidateDailyEdgeSource.includes('function isUclGame(game: DailyEdgeGameDto)') &&
     candidateDailyEdgeSource.includes('const ucl = isUclGame(game)') &&
-    candidateDailyEdgeSource.match(/<CompactMatchupIdentity game=\{game\} sport=\{sport\} \/>/g)?.length === 3 &&
-    candidateDailyEdgeSource.includes('isUclGame(game) || sport === "cbb" ? <CompactMatchupIdentity game={game} sport={sport} />') &&
+    candidateDailyEdgeSource.match(/<CompactMatchupIdentity game=\{game\} sport=\{sport\}(?: brandedTeams=\{brandedTeams\})? \/>/g)?.length === 3 &&
+    candidateDailyEdgeSource.includes('isUclGame(game) || sport === "cbb" ? <CompactMatchupIdentity game={game} sport={sport} brandedTeams={brandedTeams} />') &&
     candidateDailyEdgeSource.includes('const readerTeam = sport === "nfl" || sport === "cfb" || isUclGame(game) ? team : fullName') &&
     candidateDailyEdgeSource.includes('block break-words text-[9px] font-semibold leading-3 text-gray-400') &&
     candidateDailyEdgeSource.match(/isUclGame\(game\) \? <MatchupColorAccent game=\{game\} sport=\{sport\} \/> : null/g)?.length === 2 &&

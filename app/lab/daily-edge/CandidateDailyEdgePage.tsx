@@ -1,3 +1,8 @@
+import type { ComponentProps, ComponentType } from "react";
+import {currentSlateDate} from "@/lib/dates/slateDate";
+import {initialCbbSlateDate,cbbAnalyzedGamesForDate} from "@/app/lab/lib/cbbDailySlate";
+import {isReaderExperienceEnabled,isReaderStagingPreview} from "@/lib/config/readerExperience";
+import MemberReader from "@/app/lab/components/daily-edge/reader/MemberReader";
 import ActualDailyEdgePreview from "@/app/dev/experience-preview/ActualDailyEdgePreview";
 import type { DailyEdgeResponse } from "@/app/lab/lib/labTypes";
 import {
@@ -36,7 +41,12 @@ const MEMBER_SPORT_SWITCH_DESTINATIONS: Partial<Record<Sport, string>> = {
 
 export default async function CandidateDailyEdgePage({
   searchParams,
+  developmentReader,
+  developmentSnapshotObserver,
 }: {
+  /** Local review injection; never selected in a production build. */
+  developmentReader?: ComponentType<ComponentProps<typeof ActualDailyEdgePreview>>;
+  developmentSnapshotObserver?:(snapshot:DailyEdgeResponse,context:{history:ComponentProps<typeof ActualDailyEdgePreview>["history"];availability:NonNullable<ComponentProps<typeof ActualDailyEdgePreview>["initialAvailability"]>})=>string|undefined;
   searchParams: Promise<{
     sport?: string | string[];
     league?: string | string[];
@@ -61,9 +71,9 @@ export default async function CandidateDailyEdgePage({
   const cbbPublicationEnabled = sport === "cbb" && CBB_ACTIVATION.memberPublication;
   const publishedSnapshotOnly = sport === "mlb" || sport === "nba" || sport === "nhl" || sport === "wnba" || cbbPublicationEnabled;
   const eplRequested = competition === "premier_league";
-  const eplEnabled = process.env.PREMIER_LEAGUE_DAILY_EDGE_ENABLED === "true";
+  const eplEnabled = process.env.PREMIER_LEAGUE_DAILY_EDGE_ENABLED === "true" || isReaderStagingPreview();
   const uclRequested = competition === "champions_league";
-  const uclEnabled = resolveUclFeatureFlags().member;
+  const uclEnabled = resolveUclFeatureFlags().member || isReaderStagingPreview();
   const sportSwitchDestinations: Partial<Record<Sport, string>> = {
     ...MEMBER_SPORT_SWITCH_DESTINATIONS,
     soccer: eplEnabled
@@ -74,8 +84,8 @@ export default async function CandidateDailyEdgePage({
   };
   const nflRequested = sport === "nfl";
   const cfbRequested = sport === "cfb";
-  const nflEnabled = nflRequested && isNflDailyEdgeEnabled();
-  const cfbEnabled = cfbRequested && process.env.CFB_DAILY_EDGE_ENABLED === "true";
+  const nflEnabled = nflRequested && (isNflDailyEdgeEnabled() || isReaderStagingPreview());
+  const cfbEnabled = cfbRequested && (process.env.CFB_DAILY_EDGE_ENABLED === "true" || isReaderStagingPreview());
   const nflWeekOneEvidenceEnabled = nflEnabled && isNflWeekOneEvidenceBoardEnabled();
   const nflSeason = Number(process.env.NFL_FORWARD_SEASON ?? "2026");
   const configuredNflWeek = Number(process.env.NFL_FORWARD_WEEK ?? "1");
@@ -216,17 +226,22 @@ export default async function CandidateDailyEdgePage({
     snapshot = (await import("@/lib/services/dailyEdge/weeklyReaderLifecycle"))
       .filterWeeklyReaderSnapshot(snapshot, "soccer");
   }
+  const developmentFullReaderSource = process.env.NODE_ENV === "development" && developmentSnapshotObserver ? snapshot : undefined;
+  // Auto-open the existing initial selection with its full published evidence.
+  // Other games remain compact and use the same authenticated detail endpoint.
+  const initialPresentationGames=sport==="cbb"?cbbAnalyzedGamesForDate(snapshot.games,initialCbbSlateDate(snapshot,requestedGame??null,currentSlateDate("cbb"))):sport==="cfb"&&!requestedGame?snapshot.games.filter(game=>game.collegeFootballScope==="fbs_involved"):snapshot.games;
+  const initialReaderGameId=requestedGame??(isReaderExperienceEnabled()?initialPresentationGames[0]?.id:undefined);
   const cbbBoardProjection = cbbPublicationEnabled
     ? (await import("@/lib/services/cbb/cbbMemberBoardProjection"))
-      .projectCbbSnapshotForInitialBoard({snapshot, fullReaderGameId: requestedGame ?? null})
+      .projectCbbSnapshotForInitialBoard({snapshot, fullReaderGameId: initialReaderGameId ?? null})
     : null;
   if (cbbBoardProjection) snapshot = cbbBoardProjection.snapshot;
   const deferredCbbGameIds = cbbBoardProjection?.deferredGameIds ?? [];
-  const initialCfbReaderGameId = cfbFixture && requestedGame && snapshot.games.some((game) => game.id === requestedGame)
-    ? requestedGame
+  const initialCfbReaderGameId = cfbFixture && initialReaderGameId && snapshot.games.some((game) => game.id === initialReaderGameId)
+    ? initialReaderGameId
     : null;
-  const initialNflReaderGameId = nflFixture && requestedGame && snapshot.games.some((game) => game.id === requestedGame)
-    ? requestedGame
+  const initialNflReaderGameId = nflFixture && initialReaderGameId && snapshot.games.some((game) => game.id === initialReaderGameId)
+    ? initialReaderGameId
     : null;
   // Display-only source hierarchy: current Circa remains authoritative, while
   // a complete DraftKings pair silently occupies the same established split
@@ -315,6 +330,7 @@ export default async function CandidateDailyEdgePage({
     splitFallbackPromise ?? Promise.resolve(null),
   ]);
   const [history, pitcherFirstInningHistory] = historyRead;
+  const developmentSourceToken=developmentFullReaderSource && developmentSnapshotObserver ? developmentSnapshotObserver(developmentFullReaderSource,{history,availability:nflFixture?.availability??cfbFixture?.availability??{}}) : undefined;
   const cfbFbsGameCount = cfbFixture
     ? snapshot.games.filter((game) => game.collegeFootballScope === "fbs_involved").length
     : 0;
@@ -328,10 +344,12 @@ export default async function CandidateDailyEdgePage({
     ...(cbbRollingBoard ? ["cbb" as const] : []),
   ];
 
+  const Reader = process.env.NODE_ENV === "development" && developmentReader ? developmentReader : isReaderExperienceEnabled() ? MemberReader : ActualDailyEdgePreview;
   return (
     <>
       <DailyEdgeLiveRefresh initialGameCount={snapshot.games.length} />
-      <ActualDailyEdgePreview
+      <Reader
+        developmentSourceToken={developmentSourceToken}
         key={`${sport}-${snapshot.date}`}
         snapshot={snapshot}
         history={history}

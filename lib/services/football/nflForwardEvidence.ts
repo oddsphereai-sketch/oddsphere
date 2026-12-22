@@ -1,3 +1,4 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import { createHash } from "node:crypto";
 import type { DailyEdgeGameAvailability } from "@/lib/services/dailyEdge/gameAvailability";
 import type { WeatherForecastRecord } from "@/lib/providers/interfaces/IWeatherProvider";
@@ -29,8 +30,7 @@ export const NFL_FORWARD_EVIDENCE_PRIOR_SCHEMA_RELEASE =
   "nfl_forward_evidence_snapshot_2026_08_23_r3_member" as const;
 export const NFL_FORWARD_EVIDENCE_LEGACY_SCHEMA_RELEASE =
   "nfl_forward_evidence_snapshot_2026_08_22_r2_multibook" as const;
-export const NFL_FORWARD_EVIDENCE_COLLECTOR_RELEASE =
-  "nfl_forward_evidence_collector_2026_12_17_r40_current_price_receipt" as const;
+export const NFL_FORWARD_EVIDENCE_COLLECTOR_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.collector;
 
 export type NflForwardEvidenceStage = "opening" | "unlocked" | "t60";
 
@@ -259,7 +259,8 @@ export type NflForwardEvidencePayload = {
       | "nfl_v1_member_release_2026_11_16_r65_known_starter_prior"
       | "nfl_v1_member_release_2026_12_02_r66_verified_injury_fallback"
       | "nfl_v1_member_release_2026_12_03_r67_complete_total_context"
-      | "nfl_v1_member_release_2026_12_17_r68_current_price_receipt";
+      | "nfl_v1_member_release_2026_12_17_r68_current_price_receipt"
+      | typeof NFL_STARTER_RECONCILIATION_RELEASES.member;
     publicationEnabled: boolean;
     /** True only after the authoritative regular/postseason T-60 boundary validates the complete tuple. */
     trackingEnabled: boolean;

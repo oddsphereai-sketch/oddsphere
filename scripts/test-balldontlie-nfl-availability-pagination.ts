@@ -30,6 +30,7 @@ const designationFetch: typeof fetch = async (input) => {
       firstName: "Bucky",
       lastName: "Irving",
       practiceStatus: "full",
+      active: true,
       updatedAt: "2026-10-08T20:00:43.000Z",
     }),
     designationRow({
@@ -283,6 +284,7 @@ async function main(): Promise<void> {
       firstName: "Healthy",
       lastName: "Player",
       practiceStatus: "full",
+      active: true,
       updatedAt: "2026-10-15T21:30:05.381Z",
     }),
     designationRow({
@@ -292,6 +294,7 @@ async function main(): Promise<void> {
       firstName: "Another Healthy",
       lastName: "Player",
       practiceStatus: "full",
+      active: true,
       updatedAt: "2026-10-15T21:30:05.381Z",
     }),
   ], [matchup]);
@@ -306,6 +309,7 @@ async function main(): Promise<void> {
       firstName: "Healthy",
       lastName: "Player",
       practiceStatus: "full",
+      active: true,
       updatedAt: "2026-10-15T21:30:05.381Z",
     }),
   ], [matchup]);

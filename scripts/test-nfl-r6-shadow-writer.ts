@@ -169,8 +169,8 @@ const newerLimitedBackupReport: DailyEdgeGameAvailability = {
 assert.equal(
   resolveNflAvailabilityAdjustedQuarterbackDepth(staleBackupOutDepth, newerLimitedBackupReport)
     .expectedStartingQuarterback?.name,
-  "Mitchell Trubisky",
-  "a newer exact-game limited report supersedes an older depth-chart Out flag",
+  undefined,
+  "a newer practice-only limited report cannot clear a depth-chart Out flag",
 );
 const olderLimitedBackupReport: DailyEdgeGameAvailability = {
   ...newerLimitedBackupReport,
@@ -513,7 +513,7 @@ assert.equal(falsifiedLagT60.lockedAt, null);
 assert.ok(falsifiedLagT60.health.blockingReasons.includes("t60_capture_late"));
 
 const writer = readFileSync(path.resolve("lib/services/football/nflForwardEvidenceWriter.ts"), "utf8");
-assert.match(writer, /nfl_forward_evidence_writer_2026_12_17_r128_current_price_receipt/);
+assert.match(writer, /NFL_FORWARD_WRITER_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES\.writer/);
 assert.doesNotMatch(writer, /availabilityArbitrationShadow|buildNflAvailabilityArbitrationShadow/);
 assert.match(writer, /\.\.\.shadowMoneyline\.health\.blockingReasons/);
 assert.equal((writer.match(/readNflPlayerPropsCurrentSeasonState\(/g) ?? []).length, 1);

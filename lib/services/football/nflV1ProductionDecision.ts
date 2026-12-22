@@ -1,3 +1,4 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import { nflPairedReferenceBooksAt, nflMarketSourceAt, nflSportsbookFamily } from "./nflMarketQualification";
 import type { NflPreviewBookOdds } from "./balldontlieNflPreviewSlate";
 import {
@@ -13,16 +14,11 @@ import {
   type NflV1WeekOneOutcomeForecast,
 } from "./nflV1WeekOneOutcome";
 
-export const NFL_V1_PRODUCTION_MODEL_RELEASE =
-  "nfl_v1_daily_edge_model_2026_12_17_r61_current_price_receipt" as const;
-export const NFL_V1_PRODUCTION_CALIBRATION_RELEASE =
-  "nfl_v1_daily_edge_calibration_2026_12_17_r60_current_price_receipt" as const;
-export const NFL_V1_PRODUCTION_DECISION_RELEASE =
-  "nfl_v1_daily_edge_decision_2026_12_17_r70_current_price_receipt" as const;
-export const NFL_V1_GRADE_POLICY_RELEASE =
-  "nfl_v1_grade_policy_2026_12_17_r70_current_price_receipt" as const;
-export const NFL_V1_MEMBER_RELEASE =
-  "nfl_v1_member_release_2026_12_17_r68_current_price_receipt" as const;
+export const NFL_V1_PRODUCTION_MODEL_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.model;
+export const NFL_V1_PRODUCTION_CALIBRATION_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.calibration;
+export const NFL_V1_PRODUCTION_DECISION_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.decision;
+export const NFL_V1_GRADE_POLICY_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.grade;
+export const NFL_V1_MEMBER_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.member;
 
 /** Product tier semantics shared by ML, Spread and Total; not an empirically calibrated win-rate claim. */
 export const NFL_V1_BEST_ANGLE_MINIMUM_MODELED_WIN_PROBABILITY = 0.59 as const;
