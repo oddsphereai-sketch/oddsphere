@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, Fragment } from "react";
 import { createPortal } from "react-dom";
 import {CbbRecoveredMarketContext} from "@/app/lab/components/daily-edge/CbbRecoveredMarketContext";
 import {SoccerThreeWayForecast} from "@/app/lab/components/SoccerThreeWayForecast";
@@ -113,6 +113,7 @@ import type { NflWeekOneEvidenceBoard } from "@/lib/services/football/nflWeekOne
 import { cfbTeamIdentity } from "@/lib/services/football/cfbTeamIdentity";
 import { exactLockedEplScoreOutlook, impliedEplMatchResultScoreOutlook } from "@/lib/services/epl/eplDerivedMarketForecast";
 import { uclTeamAsset, uclTeamLogo } from "@/lib/services/ucl/uclTeamAssets";
+import {readerTeamLogo} from "@/app/lab/components/daily-edge/reader/readerTeamColors";
 import { teamPrimaryColor } from "@/app/lab/components/daily-edge/teamColors";
 import PredictionMarketPanel from "@/app/lab/components/daily-edge/PredictionMarketPanel";
 
@@ -825,21 +826,22 @@ function memberTeamLogo(game: DailyEdgeGameDto, side: "away" | "home"): string |
     : null;
 }
 
-function CompactMatchupIdentity({ game, sport }: { game: DailyEdgeGameDto; sport: Sport }) {
+function CompactMatchupIdentity({ game, sport, brandedTeams=false }: { game: DailyEdgeGameDto; sport: Sport; brandedTeams?:boolean }) {
+  const logoFor=(side:"away"|"home")=>brandedTeams?readerTeamLogo(game,sport,side):memberTeamLogo(game,side);
   const ucl = isUclGame(game);
   if (sport !== "cfb" && sport !== "cbb" && !ucl) {
-    return <div className="flex items-center gap-2"><TeamLogo src={memberTeamLogo(game, "away")} label={game.awayTeam} sport={sport} primaryColor={memberTeamColor(game, "away", sport)} /><strong className="text-sm text-white">{game.awayTeam}</strong><span className="text-[9px] text-gray-700">@</span><strong className="text-sm text-white">{game.homeTeam}</strong><TeamLogo src={memberTeamLogo(game, "home")} label={game.homeTeam} sport={sport} primaryColor={memberTeamColor(game, "home", sport)} /></div>;
+    return <div className="flex items-center gap-2"><TeamLogo key={brandedTeams?`${game.id}:away:${logoFor("away")}`:undefined} src={logoFor("away")} label={game.awayTeam} sport={sport} primaryColor={memberTeamColor(game, "away", sport)} /><strong className="text-sm text-white">{game.awayTeam}</strong><span className="text-[9px] text-gray-700">@</span><strong className="text-sm text-white">{game.homeTeam}</strong><TeamLogo key={brandedTeams?`${game.id}:home:${logoFor("home")}`:undefined} src={logoFor("home")} label={game.homeTeam} sport={sport} primaryColor={memberTeamColor(game, "home", sport)} /></div>;
   }
   const side = (role: "away" | "home") => {
     const abbreviation = role === "away" ? game.awayTeam : game.homeTeam;
-    const logo = memberTeamLogo(game, role);
+    const logo = logoFor(role);
     const fullName = memberTeamName(game, role, sport);
     const identity = ucl
       ? <span className={`block min-w-0 flex-1 overflow-hidden ${role === "home" ? "text-right" : ""}`}><strong className="block text-[12px] font-black uppercase tracking-[0.08em] text-white">{abbreviation}</strong><span className="mt-0.5 block break-words text-[9px] font-semibold leading-3 text-gray-400 [overflow-wrap:anywhere]" title={fullName}>{fullName}</span><span className="mt-0.5 block text-[7px] font-black uppercase tracking-[0.13em] text-gray-600">{role === "away" ? "Away" : "Home"}</span></span>
       : <span className={`block min-w-0 flex-1 overflow-hidden ${role === "home" ? "text-right" : ""}`}><strong className={sport === "cbb" ? "line-clamp-2 break-normal text-[11px] leading-3.5 text-white [overflow-wrap:normal] sm:text-[12px] sm:leading-4" : "line-clamp-2 break-words text-[11px] leading-3.5 text-white [overflow-wrap:anywhere] sm:text-[12px] sm:leading-4"} title={fullName}>{fullName}</strong><span className="block truncate text-[8px] font-black uppercase tracking-[0.13em] text-gray-500">{abbreviation}{role === "away" ? " · Away" : " · Home"}</span></span>;
     return role === "away"
-      ? <div className="flex min-w-0 items-center gap-2 overflow-hidden"><TeamLogo src={logo} label={abbreviation} sport={sport} primaryColor={memberTeamColor(game, role, sport)} />{identity}</div>
-      : <div className="flex min-w-0 items-center justify-end gap-2 overflow-hidden text-right">{identity}<TeamLogo src={logo} label={abbreviation} sport={sport} primaryColor={memberTeamColor(game, role, sport)} /></div>;
+      ? <div className="flex min-w-0 items-center gap-2 overflow-hidden"><TeamLogo key={brandedTeams?`${game.id}:${role}:${logo}`:undefined} src={logo} label={abbreviation} sport={sport} primaryColor={memberTeamColor(game, role, sport)} />{identity}</div>
+      : <div className="flex min-w-0 items-center justify-end gap-2 overflow-hidden text-right">{identity}<TeamLogo key={brandedTeams?`${game.id}:${role}:${logo}`:undefined} src={logo} label={abbreviation} sport={sport} primaryColor={memberTeamColor(game, role, sport)} /></div>;
   };
   return <div className={`grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 ${sport === "cbb" ? "w-full basis-full" : ""}`} aria-label={`${memberTeamName(game, "away", sport)} at ${memberTeamName(game, "home", sport)}`}>{side("away")}<span className="text-[9px] font-black text-gray-700">@</span>{side("home")}</div>;
 }
@@ -900,7 +902,7 @@ function ReaderSurface({ originalGame, game, market, marketKey, sport, history, 
   return (
     <section className="overflow-hidden rounded-2xl border border-violet-400/30 bg-[#100e18] shadow-[0_0_0_1px_rgba(124,58,237,0.10),0_24px_90px_-48px_rgba(124,58,237,0.95)]">
       {isUclGame(game) ? <MatchupColorAccent game={game} sport={sport} /> : null}
-      <ReaderHeader game={developmentReaderBody?(originalGame??game):game} market={developmentReaderBody?(originalGame??game).markets[marketKey]:market} sport={sport} onCollapse={onCollapse} index={index} total={total} />
+      <ReaderHeader game={developmentReaderBody?(originalGame??game):game} market={developmentReaderBody?(originalGame??game).markets[marketKey]:market} sport={sport} onCollapse={onCollapse} index={index} total={total} brandedTeams={!!developmentReaderBody} />
       {developmentReaderHeader?.({game:originalGame??game,marketKey,sport,variant:"desktop"})}
       <MarketStrip game={developmentReaderBody?(originalGame??game):game} sport={sport} active={marketKey} setActive={setMarket} gradeLabels={!!developmentReaderBody} />
       {detailState ? <ReaderDetailPending state={detailState} onRetry={onRetryDetail} /> : developmentReaderBody ? developmentReaderBody({ game:originalGame??game, marketKey, sport, variant: "desktop" }) : <>
@@ -940,14 +942,14 @@ const subscribeToReaderPortal = () => () => {};
 const readerPortalTarget = () => document.body;
 const serverReaderPortalTarget = () => null;
 
-function MobileReaderMatchup({ game, sport }: { game: DailyEdgeGameDto; sport: Sport }) {
+function MobileReaderMatchup({ game, sport, brandedTeams=false }: { game: DailyEdgeGameDto; sport: Sport; brandedTeams?:boolean }) {
   return <div className="min-w-0" data-mobile-reader-matchup>
     <div className="flex min-w-0 items-center gap-2" aria-label={`${memberTeamName(game, "away", sport)} at ${memberTeamName(game, "home", sport)}`}>
-      <TeamLogo src={memberTeamLogo(game, "away")} label={game.awayTeam} sport={sport} primaryColor={memberTeamColor(game, "away", sport)} compact />
+      <TeamLogo key={brandedTeams?`${game.id}:away:${readerTeamLogo(game,sport,"away")}`:undefined} src={brandedTeams?readerTeamLogo(game,sport,"away") : memberTeamLogo(game,"away")} label={game.awayTeam} sport={sport} primaryColor={memberTeamColor(game, "away", sport)} compact />
       <strong className={`min-w-0 flex-1 font-black text-white ${sport === "cbb" ? "line-clamp-2 break-words text-[10px] leading-3" : "truncate text-sm"}`} title={memberTeamName(game, "away", sport)}>{sport === "cbb" ? memberTeamName(game, "away", sport) : game.awayTeam}</strong>
       <span className="shrink-0 text-[10px] text-gray-500">@</span>
       <strong className={`min-w-0 flex-1 font-black text-white ${sport === "cbb" ? "line-clamp-2 break-words text-[10px] leading-3" : "truncate text-sm"}`} title={memberTeamName(game, "home", sport)}>{sport === "cbb" ? memberTeamName(game, "home", sport) : game.homeTeam}</strong>
-      <TeamLogo src={memberTeamLogo(game, "home")} label={game.homeTeam} sport={sport} primaryColor={memberTeamColor(game, "home", sport)} compact />
+      <TeamLogo key={brandedTeams?`${game.id}:home:${readerTeamLogo(game,sport,"home")}`:undefined} src={brandedTeams?readerTeamLogo(game,sport,"home") : memberTeamLogo(game,"home")} label={game.homeTeam} sport={sport} primaryColor={memberTeamColor(game, "home", sport)} compact />
     </div>
     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px]">
       <DailyEdgeGameStartTime game={game} className="text-gray-400" />
@@ -1008,7 +1010,7 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-violet-400/35 bg-[#0a0910] shadow-[0_-24px_80px_-35px_rgba(124,58,237,0.85)]">
         <div className="shrink-0 border-b border-white/[0.07] bg-[#100e18] px-3 pb-2 pt-3">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <MobileReaderMatchup game={reader.game} sport={reader.sport} />
+            <MobileReaderMatchup game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} brandedTeams={!!reader.developmentReaderBody} />
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Close reader" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/[0.08] text-2xl text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"><span aria-hidden="true">×</span></button>
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
@@ -1109,13 +1111,13 @@ function SoccerCompetitionBar({ active, reviewMode, hasGames, eplAvailable, uclA
   return <nav aria-label="Soccer competitions" className="relative mt-3 rounded-2xl border border-violet-300/35 bg-gradient-to-br from-violet-500/[0.14] via-[#11101a] to-sky-500/[0.06] p-3 shadow-[0_18px_50px_-38px_rgba(167,139,250,0.9)] sm:p-4"><span className="absolute -top-2 left-6 h-3 w-3 rotate-45 border-l border-t border-violet-300/35 bg-[#161321]" /><div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full border border-violet-300/30 bg-violet-400/15 text-[10px] font-black text-violet-100">2</span><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-white">Choose a soccer competition</p><p className="mt-0.5 text-[9px] text-gray-400">Soccer is selected above. Pick the league or tournament you want to view.</p></div></div><span className="rounded-full border border-violet-300/20 bg-violet-400/[0.08] px-3 py-1 text-[8px] font-black uppercase tracking-wider text-violet-100">Viewing · {items.find((item) => item.key === active)?.label}</span></div><div role="tablist" aria-label="Soccer competition" className="grid gap-2 sm:grid-cols-3">{items.map((item) => { const selected = active === item.key; return <Link key={item.key} role="tab" href={process.env.NODE_ENV === "development" ? developmentDestinations?.[item.key as SoccerCompetitionPreview["active"]] ?? item.href : item.href} aria-selected={selected} aria-current={selected ? "page" : undefined} className={`group rounded-xl border p-3.5 transition ${selected ? "border-violet-300 bg-violet-500/25 text-white shadow-[inset_0_0_0_1px_rgba(196,181,253,0.18),0_8px_24px_-16px_rgba(167,139,250,1)]" : "border-white/[0.10] bg-black/30 text-gray-300 hover:border-violet-300/40 hover:bg-violet-400/[0.08] hover:text-white"}`}><div className="flex items-center gap-3"><span className={`flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border px-1.5 ${selected ? "border-violet-200/40 bg-violet-100/10" : "border-white/[0.08] bg-white/[0.04]"}`}><Image src={item.logo} alt={`${item.label} logo`} width={48} height={34} unoptimized className={`object-contain ${item.key === "premier_league" ? "h-auto w-full" : "h-8 w-8 brightness-0 invert"}`} /></span><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="truncate text-[11px] font-black uppercase tracking-[0.08em]">{item.label}</span><span className={`text-[9px] font-black ${selected ? "text-violet-100" : "text-gray-700 group-hover:text-gray-400"}`}>{selected ? "✓" : "→"}</span></div><span className={`mt-1 flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-wider ${selected ? "text-violet-100" : "text-gray-600"}`}><i className={`h-1.5 w-1.5 rounded-full ${item.dot}`} />{selected ? `Selected · ${item.status}` : item.status}</span></div></div></Link>; })}</div></nav>;
 }
 
-function ReaderHeader({ game, market, sport, onCollapse, index, total }: { game: DailyEdgeGameDto; market: MarketEdgeDto; sport: Sport; onCollapse?: () => void; index: number; total: number }) {
+export function ReaderHeader({ game, market, sport, onCollapse, index, total, brandedTeams=false }: { game: DailyEdgeGameDto; market: MarketEdgeDto; sport: Sport; onCollapse?: () => void; index: number; total: number; brandedTeams?:boolean }) {
   return (
     <div className="flex flex-col gap-3 border-b border-white/[0.07] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div>
         <div className="flex items-center gap-2"><span className="h-4 w-1 rounded-full bg-violet-400" /><p className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-300">Selected Edge</p><span className="hidden text-[10px] text-gray-600 sm:inline">One read first. Complete evidence when you ask for it.</span></div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {isUclGame(game) || sport === "cbb" ? <CompactMatchupIdentity game={game} sport={sport} /> : <h2 className="text-lg font-black tracking-tight text-white sm:text-xl">{game.awayTeam} <span className="text-gray-600">{game.sport === "soccer" ? "vs" : "@"}</span> {game.homeTeam}</h2>}
+          {isUclGame(game) || sport === "cbb" ? <CompactMatchupIdentity game={game} sport={sport} brandedTeams={brandedTeams} /> : brandedTeams ? <h2 data-reader-matchup aria-label={`${game.awayTeam} ${game.sport === "soccer" ? "vs" : "@"} ${game.homeTeam}`} className="flex min-w-0 max-w-full items-center gap-2 text-lg font-black tracking-tight text-white sm:text-xl">{(["away","home"] as const).map((side,i)=><Fragment key={side}>{i===1?<span className="shrink-0 text-gray-600">{game.sport === "soccer"?"vs":"@"}</span>:null}<span className="flex min-w-0 items-center gap-1.5"><TeamLogo key={`${game.id}:${side}:${readerTeamLogo(game,sport,side)}`} src={readerTeamLogo(game,sport,side)} label={game[`${side}Team`]} sport={sport} primaryColor={memberTeamColor(game,side,sport)} compact/><span className="truncate" title={memberTeamName(game,side,sport)}>{game[`${side}Team`]}</span></span></Fragment>)}</h2> : <h2 className="text-lg font-black tracking-tight text-white sm:text-xl">{game.awayTeam} <span className="text-gray-600">{game.sport === "soccer" ? "vs" : "@"}</span> {game.homeTeam}</h2>}
           <VerdictBadge market={market} />
           <DailyEdgeGameStartTime game={game} className="text-[10px] text-gray-600" />
           <LockBadge lockState={game.lockState} lockedAt={game.lockedAt} scheduledLockAt={game.scheduledLockAt} className="font-black uppercase tracking-wider text-emerald-300" />
