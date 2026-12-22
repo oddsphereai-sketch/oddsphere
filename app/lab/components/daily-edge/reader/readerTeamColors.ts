@@ -93,19 +93,27 @@ function alternateTeamColor(game:DailyEdgeGameDto,sport:ReviewSport,side:"away"|
 const rgb=(color:string)=>{const hex=color.slice(1);const full=hex.length===3?[...hex].map(c=>c+c).join(""):hex;return [0,2,4].map(i=>parseInt(full.slice(i,i+2),16))};
 /** A visual separation guard, not a performance or probability calculation. */
 export function splitColorDistance(a:string,b:string) {const x=rgb(a),y=rgb(b);return Math.hypot(...x.map((v,i)=>(v-y[i])/255))}
-function visibleOnPanel(color:string){const light=rgb(color).map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});return (.2126*light[0]+.7152*light[1]+.0722*light[2]+.05)/.06>=2.5}
+function luminance(color:string){const light=rgb(color).map(v=>{const s=v/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});return .2126*light[0]+.7152*light[1]+.0722*light[2]}
+function hue(color:string){const [r,g,b]=rgb(color).map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),c=max-min;if(c<.08)return null;return ((max===r?(g-b)/c:max===g?(b-r)/c+2:(r-g)/c+4)*60+360)%360}
+export function splitColorsTooSimilar(a:string,b:string){
+  if(splitColorDistance(a,b)<.28)return true;
+  const x=luminance(a),y=luminance(b),contrast=(Math.max(x,y)+.05)/(Math.min(x,y)+.05),ha=hue(a),hb=hue(b);
+  // Two shades of red or blue can remain confusing despite a sizable RGB distance.
+  return contrast<2.5&&(ha===null&&hb===null||ha!==null&&hb!==null&&Math.min(Math.abs(ha-hb),360-Math.abs(ha-hb))<25);
+}
+function visibleOnPanel(color:string){return (luminance(color)+.05)/.06>=2.5}
 const shade=(color:string,toward:number)=>"#"+rgb(color).map(v=>Math.round(v+(toward-v)*.55).toString(16).padStart(2,"0")).join("").toUpperCase();
 /** Resolve a pair once by team identity so source order and the selected pick cannot swap colors. */
 export function readerTeamColorPair(game:DailyEdgeGameDto,sport:ReviewSport) {
   const away=readerTeamColor(game,sport,"away"),home=readerTeamColor(game,sport,"home");
-  if(splitColorDistance(away,home)>=.28)return {away,home};
-  const usable=(candidate:string|null,other:string):candidate is string=>!!validColor(candidate)&&splitColorDistance(candidate!,other)>=.28&&visibleOnPanel(candidate!);
+  if(!splitColorsTooSimilar(away,home))return {away,home};
+  const usable=(candidate:string|null,other:string):candidate is string=>!!validColor(candidate)&&!splitColorsTooSimilar(candidate!,other)&&visibleOnPanel(candidate!);
   const homeAlternate=alternateTeamColor(game,sport,"home");
   if(usable(homeAlternate,away))return {away,home:homeAlternate};
   const awayAlternate=alternateTeamColor(game,sport,"away");
   if(usable(awayAlternate,home))return {away:awayAlternate,home};
   // Unknown teams still get distinct, readable shades without guessing a club identity.
-  const fallback=[shade(home,255),shade(home,0),"#D9DDE7"].find(candidate=>usable(candidate,away))!;
+  const fallback=[shade(home,255),shade(home,0),"#F7F5FC","#70D0EF","#F0C36A"].find(candidate=>usable(candidate,away))!;
   return {away,home:fallback};
 }
 

@@ -46,7 +46,7 @@ async function main() {
   Object.freeze(section.rows); section.rows.forEach(Object.freeze); Object.freeze(section);
   for (const title of ["Public consensus", "Sharp book splits"]) {
     const html = renderToStaticMarkup(<SplitCard title={title} game={game} sport="nfl" marketKey="moneyline" section={section}/>);
-    assert(html.includes("width:7%;background-color:#0B162A") && html.includes("width:93%;background-color:#00338D"), "Color follows side identity, not provider order or selected pick");
+    assert(html.includes("width:7%;background-color:#0B162A") && html.includes("width:93%;background-color:#D50A0A"), "Color follows side identity, not provider order or selected pick");
     assert(html.indexOf(">CHI ") < html.indexOf(">BUF "));
     assert.equal((html.match(/class="splitSwatch"/g) ?? []).length, 4);
   }
