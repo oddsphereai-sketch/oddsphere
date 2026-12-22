@@ -1,0 +1,38 @@
+name: NBA joint evidence proof
+on:
+  pull_request:
+    paths:
+      - 'lib/automodel/nba/**'
+      - 'lib/services/nba/**'
+      - 'app/api/cron/pregame-sweep/route.ts'
+      - 'app/lab/lib/perPickHeadline.ts'
+      - 'app/lab/lib/labTypes.ts'
+      - 'scripts/test-nba-joint-evidence-*.ts'
+      - 'scripts/fixtures/nba/jointEvidenceR52*'
+      - 'package.json'
+      - '.github/workflows/nba-joint-evidence-proof.yml'
+permissions:
+  contents: read
+jobs:
+  nba-joint-evidence-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run model gate with isolated credentials
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test
+          SUPABASE_SERVICE_ROLE_KEY: test
+        run: |
+          printf '%s\n' 'NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1' 'NEXT_PUBLIC_SUPABASE_ANON_KEY=test' 'SUPABASE_SERVICE_ROLE_KEY=test' > .env.local
+          npm run verify:model-change
+      - name: Typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: npx tsc --noEmit --pretty false

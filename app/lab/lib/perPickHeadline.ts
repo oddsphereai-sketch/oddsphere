@@ -126,7 +126,12 @@ function rankedVerdictCandidates(g: DailyEdgeGameDto): VerdictCandidate[] {
  * has all 3 picks predicted).
  */
 export function headlinePrimaryMarket(g: DailyEdgeGameDto): HeadlineMarket {
-  const verdictMarket = rankedVerdictCandidates(g)[0]?.market;
+  const ranked = rankedVerdictCandidates(g);
+  const preferred = g.sport === "nba" && g.nbaHeadlineMarket
+    ? ranked.find(candidate => candidate.market === g.nbaHeadlineMarket) : undefined;
+  if (preferred && preferred.verdict === ranked[0]?.verdict &&
+      (preferred.verdict === "best_angle" || preferred.verdict === "lean")) return preferred.market;
+  const verdictMarket = ranked[0]?.market;
   if (verdictMarket !== undefined) return verdictMarket;
   return rankedCandidates(g)[0]?.market ?? null;
 }

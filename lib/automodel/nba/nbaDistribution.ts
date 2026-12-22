@@ -1,3 +1,4 @@
+import type { NbaJointEvidenceReceipt } from "./nbaJointEvidence";
 import { createNbaTotalReliabilityLaw, assertNbaTotalReliabilityParent, type NbaTotalReliabilityReceipt } from "./nbaTotalReliability";
 import {createNbaConditionalMarginLaw,type NbaConditionalMarginReceipt} from './nbaConditionalMargin';
 import { nbaNormalCdf as normalCdf, nbaErf as erf } from './nbaNormalProbability';
@@ -37,6 +38,7 @@ function clamp01(p: number): number {
 // ─────────────────────────────────────────────────────────────
 
 export type NbaMarketProbabilities = {
+  joint_evidence_used?: NbaJointEvidenceReceipt;
   conditional_margin_used?:NbaConditionalMarginReceipt;
   native_margin_used?:NbaCompleteNativeMarginReceipt;
   native_total_reliability_used?:NbaTotalReliabilityReceipt;

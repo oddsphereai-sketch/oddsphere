@@ -1,3 +1,4 @@
+import { assertNbaJointEvidenceMember } from "./nbaJointEvidenceMember";
 import { createNbaTotalReliabilityLaw, assertNbaTotalReliabilityParent, type NbaTotalReliabilityAudit } from "../../automodel/nba/nbaTotalReliability";
 import{isDeepStrictEqual}from"node:util";
 import type{NbaDailyEdgeGameDto}from"./buildNbaDailyEdgeDto";
@@ -5,6 +6,7 @@ import{NBA_NATIVE_TOTAL_RELEASE,createNbaNativeTotalLaw,type NbaNativeTotalAudit
 const near=(a:unknown,b:number)=>typeof a==="number"&&Number.isFinite(a)&&Math.abs(a-b)<=1e-9;
 /** New R6 authoring only. Never migrate or reinterpret an existing lock. */
 export function assertNbaNativeTotalMember(game:NbaDailyEdgeGameDto):boolean{
+ if(game.grounding_audit?.joint_evidence)return assertNbaJointEvidenceMember(game,assertNbaNativeTotalMember);
  const a=game.grounding_audit?.total_calibration as NbaNativeTotalAudit|undefined;if(!a)return false;if(a.release!==NBA_NATIVE_TOTAL_RELEASE){if((a.receipt as{schema?:string}|undefined)?.schema==="nba-native-total-receipt-r6")throw Error("NBA native Total release differs");return false;}
  if(a.status!=="applied"||!a.receipt)throw Error("NBA native Total authoring status differs");const law=createNbaNativeTotalLaw(a.receipt),r=law.receipt;
  if(r.eventId!==game.game_external_id||Date.parse(r.tip)!==Date.parse(game.tip_iso_utc??"")||a.headHash!==r.headHash||a.evaluatedAt!==r.evaluatedAt||a.stateAvailableAt!==r.stateAvailableAt||!isDeepStrictEqual(a.parent,r.parent)||!near(a.mean,law.mean)||!near(a.variance,law.variance)||!near(a.sigma**2,law.variance))throw Error("NBA native Total member identity/receipt differs");

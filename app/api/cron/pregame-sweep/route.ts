@@ -237,7 +237,7 @@ async function loadSlateCandidates(
 async function applyLocks(
   sport: Sport,
   date: string,
-  games: SlateCandidate[]
+  games: Array<SlateCandidate & {nbaModelRelease?:string}>
 ): Promise<{ locked: number; audit_written: number; errors: string[] }> {
   if (games.length === 0) {
     return { locked: 0, audit_written: 0, errors: [] };
@@ -302,12 +302,13 @@ async function applyLocks(
       continue;
     }
     if (sport === "nba") {
+      const nbaModelRelease=g.nbaModelRelease??NBA_PREDICTION_RECORD_RELEASE;
       const { data: lockedRows, error: nbaLockError } = await supabase
         .from("prediction_records")
         .update({ locked_at: lockedAt })
         .eq("game_id", g.game_id)
         .eq("sport", "nba")
-        .eq("model_version", NBA_PREDICTION_RECORD_RELEASE)
+        .eq("model_version", nbaModelRelease)
         .in("market", [...NBA_PREDICTION_RECORD_LOCK_MARKETS])
         .is("locked_at", null)
         .select("id, market");
@@ -330,7 +331,7 @@ async function applyLocks(
           external_id: g.external_id,
           game_date: g.game_date,
           markets: [...NBA_PREDICTION_RECORD_LOCK_MARKETS],
-          model_version: NBA_PREDICTION_RECORD_RELEASE,
+          model_version: nbaModelRelease,
           locked_at: lockedAt,
         },
         source_type: "real_api",
@@ -882,7 +883,7 @@ async function runPregameSweepForDate(request: Request, date: string, requestSta
       const modelDeferredGames = partition.entering_lock.filter(
         (game) => !modelEligibleGames.some((eligible) => eligible.game_id === game.game_id),
       );
-      let gamesReadyForLock = modelEligibleGames;
+      let gamesReadyForLock: Array<SlateCandidate & {nbaModelRelease?:string}> = modelEligibleGames;
       let lockCoherence: {
         release: string;
         checked: number;
@@ -993,10 +994,9 @@ async function runPregameSweepForDate(request: Request, date: string, requestSta
         try {
           const { data: storedRows, error: storedError } = await supabase
             .from("prediction_records")
-            .select("game_id, market, pick, line_value, model_version, locked_at, snapshot_json")
+            .select("game_id, market, pick, line_value, odds_american, model_probability, model_version, locked_at, snapshot_json")
             .eq("sport", "nba")
             .eq("slate_date", date)
-            .eq("model_version", NBA_PREDICTION_RECORD_RELEASE)
             .in("game_id", enteringGameIds)
             .is("locked_at", null);
           if (storedError) throw new Error(storedError.message);
@@ -1015,7 +1015,7 @@ async function runPregameSweepForDate(request: Request, date: string, requestSta
             errors: assessment.errors,
           };
           const coherentIds = new Set(assessment.coherentGameIds);
-          gamesReadyForLock = modelEligibleGames.filter((game) => coherentIds.has(game.game_id));
+          gamesReadyForLock = modelEligibleGames.filter((game) => coherentIds.has(game.game_id)).map(game=>({...game,nbaModelRelease:storedRows!.find(row=>row.game_id===game.game_id)!.model_version}));
         } catch (error) {
           gamesReadyForLock = [];
           lockCoherence = {

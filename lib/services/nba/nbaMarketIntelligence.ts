@@ -1,3 +1,4 @@
+import { createNbaJointEvidenceLaw, type NbaJointEvidenceReceipt } from "../../automodel/nba/nbaJointEvidence";
 /**
  * Phase 7B v0c-DE — NBA per-market intelligence assembly.
  *
@@ -487,6 +488,7 @@ function exactLineProbability(opts: {
 } | null {
   const candidate = opts.prediction as NbaAutoModelOutput & {
     v1_probabilities?: {
+      joint_evidence_used?: NbaJointEvidenceReceipt;
       conditional_margin_used?:import('../../automodel/nba/nbaConditionalMargin').NbaConditionalMarginReceipt;
       native_margin_used?:import('../../automodel/nba/nbaCompleteNativeMargin').NbaCompleteNativeMarginReceipt;
       native_total_reliability_used?:import("../../automodel/nba/nbaTotalReliability").NbaTotalReliabilityReceipt;
@@ -503,7 +505,9 @@ function exactLineProbability(opts: {
     v1_breakdown?: { applied_caps: Array<{ cap: number }> };
   };
   if (!candidate.v1_probabilities) return null;
-  const probabilities = computeNbaMarketProbabilities({
+  const joint=candidate.v1_probabilities.joint_evidence_used;
+  const jointLaw=joint?createNbaJointEvidenceLaw(joint,{margin:candidate.v1_probabilities.native_margin_used as import("../../automodel/nba/nbaNativeMarginLocation").NbaNativeLocationReceipt,total:candidate.v1_probabilities.native_total_reliability_used!}):null;
+  const probabilities = jointLaw?{ml_home_win_prob:jointLaw.margin.survival(0),spread_home_cover_prob:opts.spreadHome===null?null:jointLaw.margin.survival(-opts.spreadHome),total_over_prob:opts.total===null?null:jointLaw.total.survival(opts.total)}:computeNbaMarketProbabilities({
     conditional_margin:candidate.v1_probabilities.conditional_margin_used,
     native_margin:candidate.v1_probabilities.native_margin_used,
     native_total:candidate.v1_probabilities.native_total_used,

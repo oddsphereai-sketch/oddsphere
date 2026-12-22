@@ -1,7 +1,7 @@
 import type{NbaDailyEdgeGameDto}from"./buildNbaDailyEdgeDto";
 import{createNbaNativeLocationLaw,NBA_NATIVE_MARGIN_LOCATION_RELEASE,type NbaNativeLocationAudit}from"../../automodel/nba/nbaNativeMarginLocation";
 import{nbaNativeMarginFeedback}from"../../automodel/nba/nbaNativeMarginEnsemble";
-import{NBA_NATIVE_MARGIN_HEAD,validateNbaNativeGateFeedback,type NbaNativeGateFeedback}from"../../automodel/nba/nbaNativeMarginState";
+import{NBA_NATIVE_MARGIN_HEAD,validateNbaNativeGateFeedback,nbaNativeGateMatchesRecomputedLaw,type NbaNativeGateFeedback}from"../../automodel/nba/nbaNativeMarginState";
 import{computeNbaMarketProbabilities}from"../../automodel/nba/nbaDistribution";
 import{createNbaConditionalMarginLaw,type NbaConditionalMarginReceipt}from"../../automodel/nba/nbaConditionalMargin";
 import{isSupportedNbaMarginParent}from"../../automodel/nba/nbaMarginReceiptLineage";
@@ -34,5 +34,5 @@ export function assertNbaNativeLocationMember(game:NbaDailyEdgeGameDto):boolean{
   if(market==="spread"){if(row.consensus_line===null){if(row.current_price.odds_american===null&&row.grade==="no_market")continue;throw Error("NBA complete location executable spread lacks a line");}if(!Number.isFinite(row.consensus_line))throw Error("NBA complete location spread is not finite");homeLine=row.pick_side==="home"?row.consensus_line:-row.consensus_line;}
   const q=law.survival(market==="ml"?0:-homeLine!),selected=row.pick_side==="home"?q:1-q;if(selected<.5-1e-12||!near(row.model_prob_on_pick,selected))throw Error("NBA complete location contract probability differs");
  }
- if(!a.baseFeedback)throw Error("NBA complete location parent feedback is absent");validateNbaNativeGateFeedback(a.baseFeedback);if(a.baseFeedback.sha256!==nbaNativeMarginFeedback(base,homeLine).sha256)throw Error("NBA complete location original feedback contract differs");return true;
+ if(!a.baseFeedback)throw Error("NBA complete location parent feedback is absent");validateNbaNativeGateFeedback(a.baseFeedback);if(!nbaNativeGateMatchesRecomputedLaw(a.baseFeedback,nbaNativeMarginFeedback(base,homeLine)))throw Error("NBA complete location original feedback contract differs");return true;
 }

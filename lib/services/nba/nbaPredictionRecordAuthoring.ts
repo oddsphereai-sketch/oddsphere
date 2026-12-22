@@ -1,5 +1,8 @@
 export const NBA_PREDICTION_RECORD_WRITER_RELEASE =
-  "nba_prediction_record_writer_2026_12_05_r1_pregame_boundary" as const;
+  "nba_prediction_record_writer_2026_12_22_r2_joint_contract" as const;
+export function isSupportedNbaPregameWriter(release:unknown):boolean {
+  return release===NBA_PREDICTION_RECORD_WRITER_RELEASE||release==="nba_prediction_record_writer_2026_12_05_r1_pregame_boundary";
+}
 
 /** All clocks are actual observations; never infer a pregame forecast from
  * the slate date or accept a post-tip fallback merely because no lock exists. */

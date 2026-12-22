@@ -1,5 +1,8 @@
+import { assertNbaJointEvidenceMember } from "./nbaJointEvidenceMember";
+import { assertNbaNativeMarginMember } from "./nbaNativeMarginMember";
+import type { NbaJointEvidenceAudit } from "./nbaJointEvidenceAuthor";
 import { createNbaTotalReliabilityLaw, type NbaTotalReliabilityAudit } from "../../automodel/nba/nbaTotalReliability";
-import { NBA_PREDICTION_RECORD_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
+import { NBA_PREDICTION_RECORD_RELEASE, NBA_TOTAL_RELIABILITY_MODEL_RELEASE } from "../../automodel/nba/nbaChampionRuntime";
 import { createNbaConditionalMarginLaw, type NbaConditionalMarginReceipt } from "../../automodel/nba/nbaConditionalMargin";
 import { createNbaCompleteNativeMarginLaw, type NbaCompleteNativeMarginReceipt } from "../../automodel/nba/nbaCompleteNativeMargin";
 import{createNbaNativeTotalLaw,NBA_NATIVE_TOTAL_RELEASE,type NbaNativeTotalReceipt}from"../../automodel/nba/nbaNativeTotal";
@@ -8,7 +11,7 @@ import { assertNbaConditionalMarginMember } from "./nbaConditionalMarginMember";
 import type { NbaDailyEdgeGameDto } from "./buildNbaDailyEdgeDto";
 
 export const NBA_LOCK_COHERENCE_RELEASE =
-  "nba_lock_coherence_2026_12_18_r7_source_preserving_total" as const;
+  "nba_lock_coherence_2026_12_22_r8_joint_source_preserving" as const;
 
 export type NbaLockRow = {
   game_id: number;
@@ -16,17 +19,20 @@ export type NbaLockRow = {
   pick: string;
   line_value: number | null;
   model_version: string;
+  odds_american?:number|null;
+  model_probability?:number|null;
   locked_at: string | null;
   snapshot_json: unknown;
 };
 
 type NbaLockSnapshot = {
+  model_version?:string;
   predicted_home_score?: number;
   predicted_away_score?: number;
   predicted_total?: number;
   predicted_spread_home?: number;
   nba_game_dto_at_capture?: NbaDailyEdgeGameDto;
-  nba_grounding_audit?: { total_reliability?: NbaTotalReliabilityAudit; conditional_margin_calibration?: {
+  nba_grounding_audit?: { model_release?:string; joint_evidence_context?:{status?:string};total_reliability_context?:{status?:string}; joint_evidence?:NbaJointEvidenceAudit; total_reliability?: NbaTotalReliabilityAudit; conditional_margin_calibration?: {
     status?: string; receipt?: NbaConditionalMarginReceipt;
   }; native_margin_ensemble?: {status?:string;receipt?:NbaCompleteNativeMarginReceipt};total_calibration?:{status?:string;release?:string;receipt?:NbaNativeTotalReceipt} };
   displayed_context_markets?: {
@@ -130,8 +136,19 @@ export function assessNbaLockCoherence(opts: {
           margin: first.predicted_spread_home,
         })
       : null;
-    const releaseCoherent = identity !== null && decoded.every(({ row, snapshot }) => (
-      row.model_version === NBA_PREDICTION_RECORD_RELEASE &&
+    const fallbackRelease=rows[0]?.model_version;
+    const fallback=fallbackRelease!==NBA_PREDICTION_RECORD_RELEASE&&[NBA_TOTAL_RELIABILITY_MODEL_RELEASE,"nba_professional_unified_2026_12_15_r50_complete_game_learning"].includes(fallbackRelease)&&decoded.every(({snapshot})=>{
+      const a=snapshot?.nba_game_dto_at_capture?.grounding_audit;
+      return snapshot?.model_version===fallbackRelease&&snapshot.nba_grounding_audit?.model_release===fallbackRelease&&a?.model_release===fallbackRelease&&!a.joint_evidence&&((a.joint_evidence_context as {status?:string}|undefined)?.status==="whole_original_parent"||(a.total_reliability_context as {status?:string}|undefined)?.status==="whole_original_parent");
+    });
+    const fallbackContractsCoherent=!fallback||decoded.every(({row,snapshot})=>{
+      const key=row.market==='moneyline'?'ml':row.market;
+      if(key!=='ml'&&key!=='spread'&&key!=='total')return false;
+      const intel=snapshot?.nba_game_dto_at_capture?.intelligence[key];
+      return intel!==undefined&&row.odds_american===intel.current_price.odds_american&&finite(row.model_probability)&&finite(intel.model_prob_on_pick)&&Math.abs(row.model_probability-intel.model_prob_on_pick)<=1.1e-6;
+    });
+    const releaseCoherent = identity !== null && fallbackContractsCoherent && decoded.every(({ row, snapshot }) => (
+      row.model_version === (fallback?fallbackRelease:NBA_PREDICTION_RECORD_RELEASE) &&
       row.locked_at === null &&
       snapshot !== null &&
       JSON.stringify({
@@ -144,6 +161,23 @@ export function assessNbaLockCoherence(opts: {
     if (!releaseCoherent || !first) {
       blockedGameIds.push(gameId);
       errors.push(`game_id=${gameId}: NBA score/release tuple is incoherent`);
+      continue;
+    }
+    if(decoded.some(({snapshot})=>snapshot?.nba_grounding_audit?.joint_evidence||snapshot?.nba_game_dto_at_capture?.grounding_audit?.joint_evidence)){
+      let coherent=true;
+      try{
+        const joint=first.nba_grounding_audit?.joint_evidence;
+        if(!joint)coherent=false;
+        for(const {row,snapshot}of decoded){
+          const dto=snapshot?.nba_game_dto_at_capture;
+          if(!snapshot||!dto||!same(snapshot.nba_grounding_audit?.joint_evidence,joint)||!same(dto.grounding_audit?.joint_evidence,joint)||!assertNbaJointEvidenceMember(dto,assertNbaNativeMarginMember)||!assertNbaJointEvidenceMember(dto,assertNbaNativeTotalMember)) {coherent=false;break;}
+          const key=row.market==='moneyline'?'ml':row.market;
+          if(key!=='ml'&&key!=='spread'&&key!=='total'){coherent=false;break;}
+          const intel=dto.intelligence[key];
+          if(row.pick!==intel.pick_side||row.line_value!==(key==='ml'?null:intel.consensus_line)||row.odds_american!==intel.current_price.odds_american||!finite(row.model_probability)||!finite(intel.model_prob_on_pick)||Math.abs(row.model_probability-intel.model_prob_on_pick)>1.1e-6||Math.abs(dto.projection.home_score-snapshot.predicted_home_score!)>1e-9||Math.abs(dto.projection.away_score-snapshot.predicted_away_score!)>1e-9||Math.abs(dto.projection.spread_home-snapshot.predicted_spread_home!)>1e-9||Math.abs(dto.projection.total-snapshot.predicted_total!)>1e-9){coherent=false;break;}
+        }
+      }catch{coherent=false;}
+      if(coherent)coherentGameIds.push(gameId);else{blockedGameIds.push(gameId);errors.push(`game_id=${gameId}: NBA joint evidence contract/receipt is incoherent`);}
       continue;
     }
     if(decoded.some(({snapshot})=>hasNativeTotal(snapshot))){let coherent=false;try{coherent=nativeTotalsCoherent(decoded);}catch{/* Typed source failure remains blocked. */}if(!coherent){blockedGameIds.push(gameId);errors.push(`game_id=${gameId}: NBA native Total contract/receipt is incoherent`);continue;}}

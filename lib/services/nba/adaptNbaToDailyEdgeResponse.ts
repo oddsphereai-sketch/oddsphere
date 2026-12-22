@@ -1,3 +1,5 @@
+import { selectNbaSourceLeadingTie } from "./nbaLeadingSelection";
+import type { NbaJointEvidenceAudit } from "./nbaJointEvidenceAuthor";
 /**
  * Phase 7F (Path A) — NBA → DailyEdgeResponse adapter.
  *
@@ -594,7 +596,7 @@ function adaptGame(
     "No Play";
   const modelBreakdown = `Model lean: ${intel.ml.pick_label}. Spread read: ${intel.spread.pick_label} (${labelFor(intel.spread.grade)}). Total read: ${intel.total.pick_label} (${labelFor(intel.total.grade)}).${intel.sources.limited_book_coverage ? ` Limited book coverage (${intel.sources.book_count} ${intel.sources.book_count === 1 ? "book" : "books"}).` : ""}`.trim();
 
-  return {
+  const output: DailyEdgeGameDto = {
     id: `nba-${game.game_external_id}`,
     sport: "nba",
     external_id: game.game_external_id,
@@ -671,6 +673,12 @@ function adaptGame(
       modelBreakdown,
     },
   };
+  const joint=game.grounding_audit?.joint_evidence as NbaJointEvidenceAudit|undefined;
+  if(joint?.status==='applied' && joint.leadingRelease==='nba_leading_2026_12_22_r1_source_strongest_grade_tie' && joint.sourceLeadingMarket){
+    const selected=selectNbaSourceLeadingTie(output,joint.sourceLeadingMarket);
+    if(selected)output.nbaHeadlineMarket=selected;
+  }
+  return output;
 }
 
 export function adaptNbaToDailyEdgeResponse(

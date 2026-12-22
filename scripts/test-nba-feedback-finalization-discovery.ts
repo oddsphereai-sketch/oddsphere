@@ -44,6 +44,8 @@ async function run() {
   await assert.rejects(()=>visitNbaFinalizedFeedbackRows({client:huge as unknown as SupabaseClient,market:"total",columns:"id,graded_at",calibrationRelease:"test-current-release",since,through,consume:()=>{}}),/page budget/);
   assert.equal(huge.calls,20,"work is bounded even when exhaustion cannot be proven");
   await assert.rejects(()=>visitNbaFinalizedFeedbackRows({client:db as unknown as SupabaseClient,market:"total",columns:"id,graded_at",calibrationRelease:"test-current-release",since:through,through:since,consume:()=>{}}),/window/);
+  const six=new Db([]);await visitNbaFinalizedFeedbackRows({client:six as unknown as SupabaseClient,market:"spread",columns:"id,graded_at",calibrationRelease:"test",compatibleRootReleases:Array.from({length:6},(_,i)=>`root-${i}`),since,through,consume:()=>{}});assert.equal(six.calls,1);
+  await assert.rejects(()=>visitNbaFinalizedFeedbackRows({client:six as unknown as SupabaseClient,market:"spread",columns:"id,graded_at",calibrationRelease:"test",compatibleRootReleases:Array.from({length:7},(_,i)=>`root-${i}`),since,through,consume:()=>{}}),/root membership/);assert.equal(six.calls,1);
   console.log("PASS NBA finalization discovery: older IDs, same-clock pages, microsecond order, future refusal, duplicate refusal and bounded fail-closed reads; zero writes/providers.");
 }
 void run();

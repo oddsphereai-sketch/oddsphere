@@ -1,3 +1,4 @@
+import { NBA_JOINT_EVIDENCE_RELEASE, NBA_JOINT_EVIDENCE_MODEL_RELEASE } from "../lib/automodel/nba/nbaJointEvidence";
 import { NBA_TOTAL_RELIABILITY_RELEASE } from "../lib/automodel/nba/nbaTotalReliability";
 import { NBA_TOTAL_RELIABILITY_MODEL_RELEASE } from "../lib/automodel/nba/nbaChampionRuntime";
 import { NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE } from "../lib/automodel/nba/nbaNativeMarginState";
@@ -77,6 +78,7 @@ async function scenario(options: {
   };
   const member = { external_id: 123, markets: Object.fromEntries(["moneyline", "first_inning", "total"].map(market => [market, { publicSplits: [], oddsTrail: [], lineTrail: [] }])) };
   const imports: Record<string, unknown> = {
+    "../../automodel/nba/nbaJointEvidence": { NBA_JOINT_EVIDENCE_RELEASE, NBA_JOINT_EVIDENCE_MODEL_RELEASE },
     "../../automodel/nba/nbaTotalReliability": { NBA_TOTAL_RELIABILITY_RELEASE },
     "../../automodel/nba/nbaNativeMarginState": { NBA_NATIVE_MARGIN_ENSEMBLE_RELEASE },
     "./nbaPredictionRecordAuthoring": { NBA_PREDICTION_RECORD_WRITER_RELEASE, nbaRecordAuthoringFailure },
@@ -130,7 +132,7 @@ async function main() {
     for (const row of normal.writes) {
       assert.equal(row.locked_at, null); assert.equal(row.odds_american, -110);
       assert.equal(row.play_grade, "lean"); assert.equal(row.model_probability, .56);
-      assert.equal((row.snapshot_json as Row).nba_prediction_record_writer_release, "nba_prediction_record_writer_2026_12_05_r1_pregame_boundary");
+      assert.equal((row.snapshot_json as Row).nba_prediction_record_writer_release, NBA_PREDICTION_RECORD_WRITER_RELEASE);
     }
     const t60 = await scenario({ existing, now: "2026-12-05T19:30:00Z" });
     assert.equal(t60.result.errors.length, 0);
