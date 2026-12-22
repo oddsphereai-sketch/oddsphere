@@ -14,11 +14,13 @@ async function main(){
   const {MARKETING_DEMO_SPORTS,marketingDemoPreview,marketingDemoSample}=await import("../app/lab/components/daily-edge/reader/marketingDemoData");
   const {MARKETING_PREVIEW_BY_SPORT}=await import("../app/lab/components/daily-edge/DailyEdgeShell");
   const {StatsPanel,MarketPanel}=await import("../app/lab/components/daily-edge/reader/ReaderPanels");
+  const {initialCbbSlateDate,cbbAnalyzedGamesForDate}=await import("../app/lab/lib/cbbDailySlate");
   const {ReaderScoreline}=await import("../app/lab/components/daily-edge/reader/readerProjection");
   const before=JSON.stringify(MARKETING_PREVIEW_BY_SPORT);let views=0;
   for(const sport of MARKETING_DEMO_SPORTS){
    const preview=marketingDemoPreview(sport),g=preview.snapshot.games[0],frozen=JSON.stringify(g);
    assert(g.id.startsWith("marketing-"));
+   if(sport==="cbb")assert.equal(cbbAnalyzedGamesForDate(preview.snapshot.games,initialCbbSlateDate(preview.snapshot,null,preview.snapshot.date)).length,1,"The fictional CBB matchup stays on its authored slate date");
    const score=renderToStaticMarkup(<ReaderScoreline game={g}/>);
    assert.equal((score.match(/<img /g)??[]).length,2,`${sport}: score strip has both marks`);
    assert.equal((score.match(/data-leading="true"/g)??[]).length,g.projected.away===g.projected.home?0:1,`${sport}: exactly one projected leader; ties neutral`);
@@ -42,6 +44,7 @@ async function main(){
   const negative=statBarPair("-2","4")!;assert(Math.abs(negative.zero-100/3)<1e-10);assert.equal(negative.away.left,0);assert.equal(negative.home.left,negative.zero);assert(Math.abs(negative.away.width+negative.home.width-100)<1e-10);
   assert.equal(statBarPair("20%","40%")!.home.width,40);assert.equal(statBarPair("1/2","3/4")!.away.width,50);
   const path="app/dev/experience-preview/ActualDailyEdgePreview.tsx",source=readFileSync(path,"utf8"),ast=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  assert(source.includes('embeddedSample ? displaySnapshot.date : currentSlateDate("cbb")'),"Fictional CBB uses its authored slate date rather than the live calendar");
   const fn=ast.statements.filter(ts.isFunctionDeclaration).find(n=>n.name?.text==="previewSportAvailability")!;
   const js=ts.transpileModule(fn.getText()+"\nreturn previewSportAvailability;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   const availability=new Function("DAILY_EDGE_SPORT_AVAILABILITY",js)(DAILY_EDGE_SPORT_AVAILABILITY);

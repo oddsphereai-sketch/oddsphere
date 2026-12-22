@@ -282,7 +282,7 @@ export default function ActualDailyEdgePreview({
   const requestedMarket = searchParams.get("market");
   const cbbDays = useMemo(() => sport === "cbb" ? cbbSlateDays(displaySnapshot) : [], [displaySnapshot, sport]);
   const [cbbBoardDate, setCbbBoardDate] = useState(() => sport === "cbb"
-    ? initialCbbSlateDate(displaySnapshot, requestedGameId, currentSlateDate("cbb")) : "");
+    ? initialCbbSlateDate(displaySnapshot, requestedGameId, embeddedSample ? displaySnapshot.date : currentSlateDate("cbb")) : "");
   const [selectedCbbScheduleId, setSelectedCbbScheduleId] = useState<number | null>(null);
   const cbbSnapshotDate = useRef(displaySnapshot.date);
   const cbbDailySchedule = useMemo(() => sport === "cbb"
@@ -329,7 +329,7 @@ export default function ActualDailyEdgePreview({
 
   useEffect(() => {
     if (sport !== "cbb") return;
-    const today = currentSlateDate("cbb");
+    const today = embeddedSample ? displaySnapshot.date : currentSlateDate("cbb");
     if (displaySnapshot.date !== cbbSnapshotDate.current || !cbbDays.some((day) => day.date === cbbBoardDate)) {
       cbbSnapshotDate.current = displaySnapshot.date;
       const frame = window.requestAnimationFrame(() => {
@@ -340,7 +340,7 @@ export default function ActualDailyEdgePreview({
       });
       return () => window.cancelAnimationFrame(frame);
     }
-  }, [cbbBoardDate, cbbDays, displaySnapshot, requestedGameId, sport]);
+  }, [cbbBoardDate, cbbDays, displaySnapshot, embeddedSample, requestedGameId, sport]);
 
   useEffect(() => {
     if (sport !== "cbb" || selectedCbbScheduleId === null) return;

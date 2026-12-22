@@ -31,7 +31,7 @@ export function marketingDemoPreview(sport:DemoSport){
  if(sport==="cbb"){
   base.snapshot.sport="cbb";
   base.snapshot.games=base.snapshot.games.slice(0,1).map(g=>{
-   const game:DailyEdgeGameDto={...g,id:"marketing-cbb-example",sport:"cbb",awayTeam:"DUKE",homeTeam:"UNC",awayTeamDisplayName:"Duke Blue Devils",homeTeamDisplayName:"North Carolina Tar Heels",awayTeamLogo:"https://a.espncdn.com/i/teamlogos/ncaa/500/150.png",homeTeamLogo:"https://a.espncdn.com/i/teamlogos/ncaa/500/153.png",awayTeamPrimaryColor:"#003087",homeTeamPrimaryColor:"#7BAFD4",projected:{away:78.4,home:73.1}};
+   const game:DailyEdgeGameDto={...g,id:"marketing-cbb-example",sport:"cbb",gameStartAt:`${base.snapshot.date}T23:00:00.000Z`,gameTime:"7:00 PM",awayTeam:"DUKE",homeTeam:"UNC",awayTeamDisplayName:"Duke Blue Devils",homeTeamDisplayName:"North Carolina Tar Heels",awayTeamLogo:"https://a.espncdn.com/i/teamlogos/ncaa/500/150.png",homeTeamLogo:"https://a.espncdn.com/i/teamlogos/ncaa/500/153.png",awayTeamPrimaryColor:"#003087",homeTeamPrimaryColor:"#7BAFD4",projected:{away:78.4,home:73.1}};
    game.markets.moneyline={...g.markets.moneyline,pick:"DUKE",keyStats:[]};
    game.markets.total={...g.markets.total,pick:"Over",line:148.5,modelTotal:151.5,marketTotal:148.5,keyStats:[]};
    game.markets.first_inning={...g.markets.first_inning,pick:"DUKE -3.5",line:-3.5,keyStats:[]};
