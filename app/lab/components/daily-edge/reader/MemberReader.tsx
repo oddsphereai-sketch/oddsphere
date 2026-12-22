@@ -54,6 +54,6 @@ export default function MemberReader(props:ComponentProps<typeof ActualDailyEdge
   const game=props.snapshot.games.find(row=>row.id===request.game.id)??request.game;
   return <CompactCardBody {...request} game={game} market={game.markets[request.marketKey]}/>;
  },[props.snapshot.games]);
- const presentation=useMemo(()=>({body,card,header:(({game})=><ReaderScoreline game={game}/>) as DevelopmentReaderBody,autoOpen:true}),[body,card]);
+ const presentation=useMemo(()=>({body,card,header:(({game})=><ReaderScoreline game={game}/>) as DevelopmentReaderBody,autoOpen:true,autoOpenMobile:false}),[body,card]);
  return <ActualDailyEdgePreview {...props} readerPresentation={presentation}/>;
 }
