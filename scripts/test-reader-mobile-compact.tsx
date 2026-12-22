@@ -6,6 +6,7 @@ import {dirname,resolve} from "node:path";
 import React from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import ts from "typescript";
+import {mobileHeaderShouldCompact,mobileHeaderMotionStyles} from "../app/lab/components/daily-edge/reader/mobileHeaderMotion";
 const base="02b516f970a1214e496dfef184536046d64084bd";
 const extensions=(Module as unknown as {_extensions:Record<string,(m:{exports:unknown})=>void>})._extensions;
 extensions[".css"]=m=>{m.exports={__esModule:true,default:new Proxy({},{get:(_,name)=>String(name)})}};
@@ -17,6 +18,14 @@ function compile<P>(path:string,source:string,expose:string[]=[]):Record<string,
  return result.exports;
 }
 async function main(){
+ let state=false,changes=0;
+ for(const top of [0,70,95,111,112,111,113,90,20,5,4,0]){const next=mobileHeaderShouldCompact(state,top,1400,844);if(next!==state)changes++;state=next}
+ assert.equal(changes,2,"One collapse and one expansion across threshold chatter; resizing cannot toggle the layout repeatedly");
+ for(const top of [0,80,112,135])assert.equal(mobileHeaderShouldCompact(false,top,575,844),false,"Short panels retain their scroll position without a collapse loop");
+ assert.equal(mobileHeaderShouldCompact(true,5,1400,844),true,"Keep the compact mode until the reader actually reaches the top");
+ assert.equal(mobileHeaderShouldCompact(true,0,575,844),false,"Returning to the top restores the full header");
+ assert(mobileHeaderMotionStyles.frame.includes("transition-[height]")&&mobileHeaderMotionStyles.frame.includes("duration-[280ms]")&&mobileHeaderMotionStyles.frame.includes("motion-reduce:transition-none"));
+ assert(mobileHeaderMotionStyles.layer.includes("transition-opacity")&&mobileHeaderMotionStyles.layer.includes("motion-reduce:delay-0"));
  const originalFetch=globalThis.fetch;let requests=0;globalThis.fetch=async()=>{requests++;throw Error("Presentation parity must never fetch or write data")};
  try{
   const {MARKETING_DEMO_SPORTS,marketingDemoPreview,marketingDemoSample}=await import("../app/lab/components/daily-edge/reader/marketingDemoData");
@@ -34,6 +43,13 @@ async function main(){
   assert.equal(opens(false,true,{autoOpenMobile:true}),true,"Explicit demo/review opt-in remains supported");
   const Before=compile<BodyProps>(bodyPath,execFileSync("git",["show",`${base}:${bodyPath}`],{encoding:"utf8"})).ReaderBody;
   const After=compile<BodyProps>(bodyPath,readFileSync(bodyPath,"utf8")).ReaderBody;
+  const Motion=compile<{compact:boolean;expanded:React.ReactNode;collapsed:React.ReactNode}>(nativePath,nativeSource,["MobileReaderMotionHeader"]).MobileReaderMotionHeader;
+  for(const compact of [false,true]){
+   const html=renderToStaticMarkup(<Motion compact={compact} expanded={<button>Expanded prediction</button>} collapsed={<button>Compact prediction</button>}/>);
+   assert(html.includes(`data-mobile-header-layer="expanded" aria-hidden="${compact}"${compact?' inert=""':''}`));
+   assert(html.includes(`data-mobile-header-layer="compact" aria-hidden="${!compact}"${!compact?' inert=""':''}`));
+   assert.equal((html.match(/ inert=/g)??[]).length,1,"Only one measured header is interactive or announced during a crossfade");
+  }
   const nativeBefore=compile<StripProps>(nativePath,execFileSync("git",["show",`${base}:${nativePath}`],{encoding:"utf8"}),["MarketStrip"]);
   const nativeAfter=compile<StripProps>(nativePath,readFileSync(nativePath,"utf8"),["MarketStrip"]);
   const OldStrip=nativeBefore.MarketStrip,NewStrip=nativeAfter.MarketStrip;
