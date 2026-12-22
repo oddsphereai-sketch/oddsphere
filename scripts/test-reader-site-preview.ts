@@ -42,8 +42,8 @@ async function main() {
   Object.assign(process.env, { NODE_ENV: oldEnv });
 
   // Protect the user's explicit requirement: reuse the actual board, cards,
-  // scores and reader controls. Compare every function outside the five
-  // intentional composition points against the exact starting production base.
+  // scores and reader controls. Compare unchanged functions against the exact production base; the three
+  // approved header identity hooks also need rendered default parity below.
   const path = "app/dev/experience-preview/ActualDailyEdgePreview.tsx";
   const base = execFileSync("git", ["show", `3862309f85c5574bd955d7b59c39a40292dd5302:${path}`], { encoding: "utf8" });
   const current = readFileSync(path, "utf8");
@@ -51,7 +51,7 @@ async function main() {
     const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     return new Map(file.statements.filter(ts.isFunctionDeclaration).map(node => [node.name?.text, node.getText(file)]));
   };
-  const allowed = new Set(["ActualDailyEdgePreview", "ReaderSurface", "MobileReaderSheet", "SlateHeader", "SoccerCompetitionBar", "EdgeBoard", "BoardGameCard", "MarketStrip"]);
+  const allowed = new Set(["ActualDailyEdgePreview", "ReaderSurface", "MobileReaderSheet", "SlateHeader", "SoccerCompetitionBar", "EdgeBoard", "BoardGameCard", "MarketStrip", "ReaderHeader", "CompactMatchupIdentity", "MobileReaderMatchup"]);
   const after = functions(current);
   let unchanged = 0;
   for (const [name, text] of functions(base)) {
@@ -59,6 +59,7 @@ async function main() {
     assert.equal(after.get(name), text, `${name}: preserve existing production component`);
     unchanged++;
   }
+  console.log(execFileSync(process.execPath, ["--import", "tsx", "scripts/test-reader-native-identity-parity.tsx"], {encoding:"utf8"}).trim());
   assert(current.includes('process.env.NODE_ENV === "development" ? developmentReaderBody : undefined'));
   const page = readFileSync("app/dev/reader-design-review/site/page.tsx", "utf8");
   assert(page.includes('process.env.NODE_ENV !== "development") notFound()'));
