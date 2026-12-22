@@ -26,7 +26,7 @@ function originalVerdict(row:OriginalArchiveRecord):MarketEdgeDto["verdict"]{
  const key=raw==="best_angle"?"best_angle":raw==="lean"?"lean":raw==="caution"?"caution":raw==="no_play"||raw==="no_bet"||raw==="held"?"no_play":"watchlist";
  return {key,label:raw?raw.replaceAll("_"," ").replace(/^./,c=>c.toUpperCase()):"Grade not stored"};
 }
-function literalMlbMarket(row:OriginalArchiveRecord,away:string,home:string,externalId:number):MarketEdgeDto{
+export function literalMlbMarket(row:OriginalArchiveRecord,away:string,home:string,externalId:number):MarketEdgeDto{
  const s=row.snapshot_json,member=obj(s.member_facing_at_lock),fi=obj(s.fi_v2_audit),rawPick=str(member.pick)??row.pick;
  const pick=rawPick==="away"?away:rawPick==="home"?home:rawPick==="over"?"Over":rawPick==="under"?"Under":rawPick;
  const price=Object.hasOwn(member,"odds_american")?num(member.odds_american):row.odds_american;

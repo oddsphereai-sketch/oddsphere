@@ -1154,7 +1154,7 @@ function MarketStrip({ game, sport, active, setActive, gradeLabels = false }: { 
           <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} className={`min-w-0 rounded-lg border px-2 py-2.5 text-left transition sm:rounded-xl sm:px-4 sm:py-3 ${selected ? "border-violet-400/55 bg-gradient-to-br from-violet-500/25 to-violet-900/10 shadow-[0_0_22px_-12px_rgba(124,58,237,0.9)]" : "border-white/[0.07] bg-white/[0.025] hover:border-violet-400/25"}`}>
             <div className="flex min-w-0 items-center justify-between gap-1"><span className={`truncate text-[7px] font-black uppercase tracking-[0.08em] sm:text-[9px] sm:tracking-[0.15em] ${selected ? "text-violet-200" : "text-gray-600"}`}>{marketLabelFor(key, sport)}</span><span className="shrink-0 text-[8px] font-black text-gray-500 sm:text-[9px]">{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span></div>
             <div className="mt-1.5 flex min-w-0 items-center justify-between gap-1 sm:mt-2 sm:gap-2"><span className="truncate text-xs font-black text-white sm:text-base">{predictionLabel}</span><VerdictGlyph market={market} /></div>
-            <p className={`mt-1 truncate text-[9px] ${process.env.NODE_ENV === "development" && gradeLabels ? "block text-violet-200/80" : `hidden sm:block ${selected ? "text-violet-200/65" : "text-gray-700"}`}`}>{process.env.NODE_ENV === "development" && gradeLabels ? verdict.label : predictionContext}</p>
+            <p className={`mt-1 truncate text-[9px] ${gradeLabels ? "block text-violet-200/80" : `hidden sm:block ${selected ? "text-violet-200/65" : "text-gray-700"}`}`}>{gradeLabels ? verdict.label : predictionContext}</p>
           </button>
         );
       })}

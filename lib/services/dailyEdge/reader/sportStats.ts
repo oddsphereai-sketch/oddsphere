@@ -32,16 +32,21 @@ export async function attachNhlStats(sample:ReviewSample,season:number){
 
 export async function attachNflStats(sample:ReviewSample,season:number){
  const {readNflPlayerPropsCurrentSeasonState}=await import("@/lib/services/football/nflPlayerPropsCurrentSeasonState");
- const state=await readerStatsRead(`nfl-state:${season}`,60_000,()=>readNflPlayerPropsCurrentSeasonState({client:supabase,season}));if(!state)return;
- const context={release:state.release,updatedAt:state.updatedAt,completeThroughWeek:state.completeThroughWeek,games:state.games,teamStats:state.teamStats,quarterbacks:state.stats.filter(r=>r.passing_attempts>0)};
+ const context=await readerStatsRead(`nfl-reader-context-v2:${season}`,60_000,async()=>{
+  const state=await readNflPlayerPropsCurrentSeasonState({client:supabase,season});
+  if(!state)return null;
+  // The full props state exceeds the shared cache entry limit. Retain only
+  // the descriptive football fields this reader uses, before caching.
+  return {release:state.release,updatedAt:state.updatedAt,completeThroughWeek:state.completeThroughWeek,games:state.games,teamStats:state.teamStats,quarterbacks:state.stats.filter(r=>r.passing_attempts>0)};
+ });if(!context)return;
  sample.nflContext=context;
  // Supplement only actual completed games since the durable season state.
  // The provider lookup changes descriptive Stats, never the original game DTO.
  try{
-  const enriched=await readerStatsRead(`nfl-recent-boxes:${season}:${state.updatedAt}`,300_000,async()=>{
-   const week=Math.min(18,state.completeThroughWeek+1),rows=await bdlRows("nfl/v1/games",{"seasons[]":String(season),"season_type[]":"2","weeks[]":String(week)});
+  const enriched=await readerStatsRead(`nfl-recent-boxes:${season}:${context.updatedAt}`,300_000,async()=>{
+   const week=Math.min(18,context.completeThroughWeek+1),rows=await bdlRows("nfl/v1/games",{"seasons[]":String(season),"season_type[]":"2","weeks[]":String(week)});
    type Row={id:number;season:number;week:number;date:string;status_state:string;home_team_score:number;visitor_team_score:number;home_team:{abbreviation:string};visitor_team:{abbreviation:string}};
-   const team=(s:string)=>({LAR:"LA",WSH:"WAS"}[s]??s),existing=new Set(state.games.map(g=>g.gameId));
+   const team=(s:string)=>({LAR:"LA",WSH:"WAS"}[s]??s),existing=new Set(context.games.map(g=>g.gameId));
    const games=(rows as unknown as Row[]).filter(g=>g.status_state==="final"&&!existing.has(String(g.id))&&Date.parse(g.date)<Date.now()&&Number.isFinite(g.home_team_score)&&Number.isFinite(g.visitor_team_score)).map(g=>({gameId:String(g.id),season:g.season,week:g.week,scheduledStart:g.date,status:"final",awayTeam:team(g.visitor_team.abbreviation),homeTeam:team(g.home_team.abbreviation),awayScore:g.visitor_team_score,homeScore:g.home_team_score}));
    if(!games.length)return context;
    const ids=games.map(g=>g.gameId),byId=new Map(games.map(g=>[g.gameId,g]));

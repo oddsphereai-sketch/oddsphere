@@ -55,6 +55,7 @@ const PRIVATE_REVIEW_TABS: Tab[] = [
 // in-progress Daily Edge prototype, so the Daily Edge tab should read
 // as active while we're reviewing it.
 const ALIASED_AS: Record<string, string> = {
+  "/lab/reader-review": "/lab/daily-edge",
   "/lab/design-preview": "/lab/daily-edge",
   "/dev/reader-design-review": "/lab/daily-edge",
   "/dev/reader-design-review/site": "/lab/daily-edge",
@@ -91,7 +92,7 @@ export default function LabAppNav() {
   return (
     <header className="sticky top-0 z-40 bg-gray-950/85 backdrop-blur-md border-b border-gray-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2 sm:h-16 sm:flex-nowrap sm:gap-4 sm:py-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2 sm:gap-4 xl:h-16 xl:flex-nowrap xl:py-0">
           {/* Left: real OddSphere brand mark — matches production Navbar
               pattern (icon-logo on mobile, full wordmark on sm+). */}
           <Link
@@ -121,7 +122,7 @@ export default function LabAppNav() {
           <nav
             role="tablist"
             aria-label="Lab sections"
-            className="order-3 flex w-full justify-center overflow-visible sm:order-none sm:mx-0 sm:w-auto sm:flex-1"
+            className="order-3 flex w-full justify-center overflow-visible sm:mx-0 xl:order-none xl:w-auto xl:flex-1"
           >
             <div className="flex w-full justify-between gap-0.5 sm:w-auto sm:min-w-max sm:justify-start sm:gap-1">
               {tabs.map((t) => {
