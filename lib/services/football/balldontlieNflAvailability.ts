@@ -1,8 +1,10 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import type {
   DailyEdgeAvailabilityPlayer,
   DailyEdgeGameAvailability,
   DailyEdgeTeamAvailability,
 } from "@/lib/services/dailyEdge/gameAvailability";
+import {isNflPracticeParticipation} from "./nflAvailabilitySemantics";
 
 export type NflAvailabilityMatchup = {
   id: string;
@@ -62,8 +64,7 @@ const NFL_INJURIES_ENDPOINT = "https://api.balldontlie.io/nfl/v1/player_injuries
 const NFL_DESIGNATIONS_ENDPOINT = "https://api.balldontlie.io/nfl/v1/player_designations";
 const NFL_TEAMS_ENDPOINT = "https://api.balldontlie.io/nfl/v1/teams";
 const NFL_INJURIES_DOCS = "https://nfl.balldontlie.io/#player-designations";
-export const NFL_AVAILABILITY_CONTINUITY_RELEASE =
-  "nfl_availability_continuity_2026_11_06_r2_exact_player_reports" as const;
+export const NFL_AVAILABILITY_CONTINUITY_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.availability;
 export const NFL_VERIFIED_AVAILABILITY_FALLBACK_RELEASE =
   "nfl_availability_fallback_2026_12_02_r1_verified_report" as const;
 // A full 32-team regular-season slate currently exceeds four 100-row pages
@@ -403,12 +404,7 @@ function normalizeNflDesignationGames(
 
 function designationIsClear(row: BdlNflDesignationRow, status: string | undefined): boolean {
   return status === "available" || status === "active" ||
-    status === undefined && (row.active === true || Array.isArray(row.practice_reports) &&
-      row.practice_reports.some((report: unknown) => {
-        if (report === null || typeof report !== "object") return false;
-        const practice = report as BdlNflPracticeReport;
-        return isoDate(practice.date) !== null && stringValue(practice.status)?.toLowerCase() === "full";
-      }));
+    status === undefined && row.active === true;
 }
 
 function latestUnambiguousDesignationRows(rows: BdlNflDesignationRow[]): BdlNflDesignationRow[] | null {
@@ -468,6 +464,7 @@ function normalizeNflDesignationPlayer(row: BdlNflDesignationRow): DailyEdgeAvai
     detail: injury,
     position: stringValue(row.player?.position_abbreviation) ?? stringValue(row.player?.position),
     reportedAt: isoTimestamp(row.updated_at),
+    ...(practiceStatus ? {practiceParticipation:titleCaseStatus(practiceStatus),practiceReportedAt:isoTimestamp(row.updated_at)} : {}),
   };
 }
 
@@ -613,6 +610,13 @@ export function mergeNflAvailabilityWithPrior(
           reportTime(player) > reportTime(priorPlayer) &&
           (hasKnownAvailabilityStatus(player.status) || !hasKnownAvailabilityStatus(priorPlayer.status))) {
         players.set(key, player);
+      } else if (isNflPracticeParticipation(player.practiceParticipation??player.status) && reportTime(player) > reportTime(priorPlayer)) {
+        // Retain the original game designation and its clock while recording
+        // the newer workload observation; it is not an eligibility clearance.
+        const practiceAt=Date.parse(priorPlayer.practiceReportedAt??"");
+        if(!Number.isFinite(practiceAt)||reportTime(player)>practiceAt)players.set(key,{...priorPlayer,
+          practiceParticipation:player.practiceParticipation??player.status,
+          practiceReportedAt:player.practiceReportedAt??player.reportedAt});
       }
     }
     return { ...team, players: [...players.values()].filter(player => {
@@ -641,7 +645,7 @@ function availabilityPlayerKey(name: string): string {
 }
 
 function hasKnownAvailabilityStatus(status: string): boolean {
-  return !["", "unknown", "status unavailable", "unavailable", "unspecified", "not reported", "unreported"]
+  return !isNflPracticeParticipation(status) && !["", "unknown", "status unavailable", "unavailable", "unspecified", "not reported", "unreported"]
     .includes(status.trim().toLowerCase());
 }
 

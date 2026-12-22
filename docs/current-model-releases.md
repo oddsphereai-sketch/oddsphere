@@ -1,3 +1,19 @@
+## December22 NFL practice/designation reconciliation — staging candidate
+
+Owner-directed personnel correctness repair; production remains the December17 family until explicit release approval. Candidate NFL identifiers:
+
+- Availability: `nfl_availability_continuity_2026_12_22_r3_practice_designation_separation`
+- Starter kernel decision: `nfl_market_led_moneyline_lean_shadow_2026_12_22_r10_practice_designation_separation`
+- Collector: `nfl_forward_evidence_collector_2026_12_22_r41_practice_designation_separation`
+- Model: `nfl_v1_daily_edge_model_2026_12_22_r62_practice_designation_separation`
+- Calibration: `nfl_v1_daily_edge_calibration_2026_12_22_r61_practice_designation_separation`
+- Decision/grade: `nfl_v1_daily_edge_decision_2026_12_22_r71_practice_designation_separation` / `nfl_v1_grade_policy_2026_12_22_r71_practice_designation_separation`
+- Member/fixture/snapshot: `nfl_v1_member_release_2026_12_22_r69_practice_designation_separation` / `nfl_weekly_member_fixture_2026_12_22_r85_practice_designation_separation` / `nfl_forward_member_snapshot_2026_12_22_r78_practice_designation_separation`
+- Sole writer: `nfl_forward_evidence_writer_2026_12_22_r129_practice_designation_separation` under `prediction_pipeline:nfl`.
+- NFL props input context: `nfl_player_props_inference_context_2026_12_22_r9_practice_designation_separation`; fresh unlocked direct/shared contexts use the same starter resolver, while stored T60 contexts retain original starter pointers. No paid review, prompt, private grading law or model coefficients change.
+
+Practice DNP/Limited/Full does not supersede a game designation or establish clearance. Explicit newer game designations/clearances still permit return; DNP alone does not exclude a healthy player. Original designation clocks, locks and predecessor payloads remain authoritative. No new score law, coefficients, grade thresholds, stake, cadence or independent writer. Source/impact proof: [predeclaration](model-audits/2026-12-22-nfl-starter-reconciliation-predeclaration.md). Staging/shadow only until all required checks and owner approval; MLB/WNBA and all other model releases unchanged.
+
 ## December18 validated exact counted dispatch R14
 
 Prospective schedule `player_props_ai_schedule_2026_12_18_r14_validated_counted_dispatch`,

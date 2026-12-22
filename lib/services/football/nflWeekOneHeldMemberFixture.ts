@@ -1,3 +1,4 @@
+import {NFL_STARTER_RECONCILIATION_RELEASES} from "./nflStarterReconciliationReleases";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -47,8 +48,7 @@ import type { NflRegularSharpMarket, NflRegularSharpSplit } from "./sharpApiNflS
 import { isVerifiedEventOpening } from "../dailyEdge/marketCycleOpening";
 import { verifiedTrailMovementDirection } from "../dailyEdge/verifiedTrailMovement";
 
-export const NFL_WEEK_ONE_HELD_MEMBER_FIXTURE_RELEASE =
-  "nfl_weekly_member_fixture_2026_12_17_r84_current_price_receipt" as const;
+export const NFL_WEEK_ONE_HELD_MEMBER_FIXTURE_RELEASE = NFL_STARTER_RECONCILIATION_RELEASES.fixture;
 const NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR_MEMBER_RELEASE = "nfl_v1_member_release_2026_11_16_r65_known_starter_prior" as const;
 const NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR_DECISION_RELEASE = "nfl_v1_daily_edge_decision_2026_11_16_r67_known_starter_prior" as const;
 const NFL_KNOWN_STARTER_PREDECESSOR_MEMBER_RELEASE = "nfl_v1_member_release_2026_11_06_r64_exact_player_availability_continuity" as const;
@@ -191,6 +191,7 @@ const NFL_PAID_SCORE_PRECEDING_DECISION_RELEASE =
   "nfl_v1_daily_edge_decision_2026_09_28_r24_paid_team_score" as const;
 
 const NFL_EXPECTED_SCORE_TENTHS_COLLECTOR_RELEASES = new Set<string>([
+  "nfl_forward_evidence_collector_2026_12_17_r40_current_price_receipt",
   "nfl_forward_evidence_collector_2026_09_28_r16_injury_continuity",
   "nfl_forward_evidence_collector_2026_10_06_r17_hourly_market_freshness",
   "nfl_forward_evidence_collector_2026_10_08_r18_game_designation_continuity",
@@ -397,6 +398,8 @@ function latestCompleteRows(rows: NflForwardStoredEvidence[], preservedLockedIds
     row.payload.decisions.evaluatedBets.every((decision) =>
       decision.decisionRelease === NFL_V1_ACTIONABLE_GRADE_DECISION_RELEASE);
   const isPreviousAuthority = (row: NflForwardStoredEvidence & { payload: NflForwardEvidencePayload }) =>
+    (row.payload.decisions.modelPromotionStatus === "nfl_v1_member_release_2026_12_17_r68_current_price_receipt" &&
+      row.payload.decisions.evaluatedBets.every(d => d.decisionRelease === "nfl_v1_daily_edge_decision_2026_12_17_r70_current_price_receipt")) ||
     (row.payload.decisions.modelPromotionStatus === "nfl_v1_member_release_2026_12_03_r67_complete_total_context" &&
       row.payload.decisions.evaluatedBets.every(d => d.decisionRelease === "nfl_v1_daily_edge_decision_2026_12_03_r69_complete_total_context")) ||
     (row.payload.decisions.modelPromotionStatus === NFL_VERIFIED_INJURY_FALLBACK_PREDECESSOR_MEMBER_RELEASE &&
