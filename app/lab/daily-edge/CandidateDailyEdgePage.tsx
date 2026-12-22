@@ -38,9 +38,11 @@ const MEMBER_SPORT_SWITCH_DESTINATIONS: Partial<Record<Sport, string>> = {
 export default async function CandidateDailyEdgePage({
   searchParams,
   developmentReader,
+  developmentSnapshotObserver,
 }: {
   /** Local review injection; never selected in a production build. */
   developmentReader?: ComponentType<ComponentProps<typeof ActualDailyEdgePreview>>;
+  developmentSnapshotObserver?:(snapshot:DailyEdgeResponse,context:{history:ComponentProps<typeof ActualDailyEdgePreview>["history"];availability:NonNullable<ComponentProps<typeof ActualDailyEdgePreview>["initialAvailability"]>})=>string|undefined;
   searchParams: Promise<{
     sport?: string | string[];
     league?: string | string[];
@@ -220,6 +222,7 @@ export default async function CandidateDailyEdgePage({
     snapshot = (await import("@/lib/services/dailyEdge/weeklyReaderLifecycle"))
       .filterWeeklyReaderSnapshot(snapshot, "soccer");
   }
+  const developmentFullReaderSource = process.env.NODE_ENV === "development" && developmentSnapshotObserver ? snapshot : undefined;
   const cbbBoardProjection = cbbPublicationEnabled
     ? (await import("@/lib/services/cbb/cbbMemberBoardProjection"))
       .projectCbbSnapshotForInitialBoard({snapshot, fullReaderGameId: requestedGame ?? null})
@@ -319,6 +322,7 @@ export default async function CandidateDailyEdgePage({
     splitFallbackPromise ?? Promise.resolve(null),
   ]);
   const [history, pitcherFirstInningHistory] = historyRead;
+  const developmentSourceToken=developmentFullReaderSource && developmentSnapshotObserver ? developmentSnapshotObserver(developmentFullReaderSource,{history,availability:nflFixture?.availability??cfbFixture?.availability??{}}) : undefined;
   const cfbFbsGameCount = cfbFixture
     ? snapshot.games.filter((game) => game.collegeFootballScope === "fbs_involved").length
     : 0;
@@ -337,6 +341,7 @@ export default async function CandidateDailyEdgePage({
     <>
       <DailyEdgeLiveRefresh initialGameCount={snapshot.games.length} />
       <Reader
+        developmentSourceToken={developmentSourceToken}
         key={`${sport}-${snapshot.date}`}
         snapshot={snapshot}
         history={history}

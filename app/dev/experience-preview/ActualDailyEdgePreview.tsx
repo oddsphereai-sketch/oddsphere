@@ -217,6 +217,7 @@ export default function ActualDailyEdgePreview({
   developmentCardBody,
   developmentSportActivity,
   developmentDetailEndpoint,
+  developmentSourceToken,
   developmentReaderHeader,
   developmentAutoOpen = false,
 }: {
@@ -225,6 +226,7 @@ export default function ActualDailyEdgePreview({
   developmentCardBody?: DevelopmentCardBody;
   developmentSportActivity?: DailyEdgeSportActivityMap;
   developmentDetailEndpoint?: string;
+  developmentSourceToken?: string;
   developmentReaderHeader?: DevelopmentReaderBody;
   developmentAutoOpen?: boolean;
   snapshot: DailyEdgeResponse;
@@ -539,7 +541,7 @@ export default function ActualDailyEdgePreview({
       : sport === "cbb" ? "/api/lab/cbb-game-detail"
       : "/api/lab/cfb-game-detail";
     const localDetail = process.env.NODE_ENV === "development" && developmentDetailEndpoint === "/dev/reader-design-review/live/detail";
-    if (localDetail) { params.set("sport", sport); params.set("asOf", detailAsOf); params.set("lock", displaySnapshot.games.find(candidate => candidate.id === gameIdToLoad)?.lockedAt ?? "none"); }
+    if (localDetail) { if(developmentSourceToken)params.set("source",developmentSourceToken); params.set("sport", sport); params.set("asOf", detailAsOf); params.set("lock", displaySnapshot.games.find(candidate => candidate.id === gameIdToLoad)?.lockedAt ?? "none"); }
     const request = fetch(`${localDetail ? developmentDetailEndpoint : detailEndpoint}?${params.toString()}`, { signal: AbortSignal.timeout(10_000) })
       .then((response) => { if (localDetail && response.status === 409) router.refresh(); return response.ok ? response.json() : null; })
       .then((body: { game?: DailyEdgeGameDto; availability?: DailyEdgeGameAvailability | null } | null) => {

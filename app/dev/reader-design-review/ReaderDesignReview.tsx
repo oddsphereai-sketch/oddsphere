@@ -98,6 +98,7 @@ export function SelectedRead({ sample, marketKey, onOpenModel }: { sample: Revie
 
 function OutcomeName({ sample, tape }: { sample: ReviewSample; tape: OutcomeTape }) {
   const g = sample.game;
+  if(tape.side.includes("_or_"))return <strong className={styles.outcomeName}>{tape.label}</strong>;
   const side = tape.side === "away" || tape.label.toUpperCase().startsWith(g.awayTeam.toUpperCase()) ? "away" : tape.side === "home" || tape.label.toUpperCase().startsWith(g.homeTeam.toUpperCase()) ? "home" : null;
   return side ? <Identity game={g} side={side} compact/> : <strong className={styles.outcomeName}>{tape.label}</strong>;
 }
@@ -152,8 +153,9 @@ function SplitCard({ title, section }: { title: string; section: MarketSplitDisp
   return <section className={styles.splitCard}><h4>{title}</h4><p className={styles.splitSource}>{section?.label ?? "Source not captured"}</p>{rows.length ? ([['moneyPct', 'Money'], ['betsPct', 'Tickets']] as const).map(([key, label]) => { const complete = rows.every(r => finite(r[key])) && Math.abs(rows.reduce((n, r) => n + (r[key] ?? 0), 0) - 100) <= 1; return <div className={styles.splitMeasure} key={key}><span>{label}</span>{complete ? <div className={styles.splitBar} aria-hidden="true">{rows.map((row, i) => <i key={row.side} data-side={i} style={{ width: `${row[key]}%` }}/>)}</div> : <p className={styles.muted}>Incomplete published breakdown</p>}<div className={styles.splitLabels}>{rows.map((row, i) => <span data-side={i} key={row.side}>{row.label} <b>{finite(row[key]) ? splitPercent(row[key]) : "not reported"}</b></span>)}</div></div>; }) : <Empty>No splits reported for this market. Missing values are not 50/50.</Empty>}<p className={styles.splitSummary}>{signal.moneyLeader && signal.ticketLeader && signal.moneyLeader === signal.ticketLeader ? `Money and tickets favor ${signal.moneyLeader}` : signal.moneyLeader || signal.ticketLeader ? `Money: ${signal.moneyLeader ?? "no unique leader"} · Tickets: ${signal.ticketLeader ?? "no unique leader"}` : rows.length ? "No unique reported leader" : ""}</p><small>{section?.rows.some(r => r.isStale) ? "Retained / stale · " : ""}{section?.lastUpdated ? timestamp(section.lastUpdated) : "Observation time not attached"}</small></section>;
 }
 
-export function StatsPanel({ sample, sport, marketKey }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey }) {
-  const [period, setPeriod] = useState<5 | 10 | "season">(5);
+export function StatsPanel({ sample, sport, marketKey, selectedPeriod, onPeriodChange }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey;selectedPeriod?:5|10|"season";onPeriodChange?:(period:5|10|"season")=>void }) {
+  const [localPeriod, setLocalPeriod] = useState<5 | 10 | "season">(5);
+  const period=selectedPeriod??localPeriod,setPeriod=onPeriodChange??setLocalPeriod;
   const football = sport === "nfl" && sample.nflContext;
   const category = statCategory(sport, marketKey);
   const hasHistory = !!football || (["away", "home"] as const).some(side => storedHistory(sample, side).length) || !!(sport === "cfb" && sample.cfbContext && cfbStatsGames(sample, sample.cfbContext, "away", 5).length && cfbStatsGames(sample, sample.cfbContext, "home", 5).length);

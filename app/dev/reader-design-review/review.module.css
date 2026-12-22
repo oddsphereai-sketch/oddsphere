@@ -431,3 +431,10 @@
  .statTableRow strong { font-size:12px; }
  .statTableHeader .logo { display:none; }
 }
+.extraCategory { margin-top:20px; border:1px solid #675078; border-radius:10px; overflow:hidden; background:#15101e; }
+.extraCategory > summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; cursor:pointer; color:#d5c4e7; font-size:12px; }
+.extraCategory > summary strong { display:block; margin-top:4px; color:#f0e8fa; font-size:14px; }
+.extraCategory > summary > span:last-child { font-size:10px; color:#bfa8d4; }
+.extraCategory > section { border-top:1px solid #675078; }
+.extraCategory .selectedRead { grid-template-columns:1fr; }
+.extraCategory .quote { border-left:0; border-top:1px solid #614972; padding:12px 0 0; }

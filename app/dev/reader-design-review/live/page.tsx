@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import CandidateDailyEdgePage from "@/app/lab/daily-edge/CandidateDailyEdgePage";
 import ProductAppFrame from "@/app/lab/components/ProductAppFrame";
 import LiveReaderServer from "./LiveReaderServer";
+import {rememberLiveBoard} from "./snapshotRegistry";
+import type {ReviewSport} from "../contracts";
 import { withReadOnlyPreview } from "./readOnly";
 import styles from "../review.module.css";
 export const dynamic = "force-dynamic";
@@ -12,6 +14,6 @@ export default async function LiveReaderPage({ searchParams }: { searchParams: P
   await connection();
   const query=await searchParams;
   const effectiveQuery=query.sport==="soccer"&&!query.league?{...query,league:"epl"}:query;
-  const board = await withReadOnlyPreview(() => CandidateDailyEdgePage({searchParams:Promise.resolve(effectiveQuery), developmentReader: LiveReaderServer}));
+  const board = await withReadOnlyPreview(() => CandidateDailyEdgePage({searchParams:Promise.resolve(effectiveQuery), developmentReader: LiveReaderServer,developmentSnapshotObserver:(snapshot,context)=>{if(effectiveQuery.league!=="world-cup")return rememberLiveBoard(effectiveQuery.league==="ucl"||effectiveQuery.sport==="ucl"?"ucl":snapshot.sport as ReviewSport,snapshot,context)}}));
   return <div className={styles.shell}><ProductAppFrame>{board}</ProductAppFrame></div>;
 }
