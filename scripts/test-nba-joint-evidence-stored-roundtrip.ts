@@ -13,12 +13,20 @@ import { nbaNativeGateMatchesRecomputedLaw, nbaNativeGateFeedbackChecksum } from
 const raw = gunzipSync(Buffer.from(artifact.data, 'base64'));
 assert.equal(createHash('sha256').update(raw).digest('hex'), artifact.sha256);
 const stored = JSON.parse(raw.toString()), before = JSON.stringify(stored);
-let nonidenticalDerivations = 0;
+let nonidenticalDerivations = 0, controlledRoundoffCases = 0;
 for (const entry of stored.sources) {
     const dto = entry.source, { a, cons, lines, snapshot, pred } = sourceFixture({ dto }), r = a.native_margin_ensemble.receipt, law = createNbaNativeLocationLaw(r), feedback = a.native_margin_ensemble.baseFeedback, expected = nbaNativeMarginFeedback(r.base, feedback.homeLine);
     if (r.shift !== r.independent.margin - law.base.mean || feedback.sha256 !== expected.sha256)
         nonidenticalDerivations++;
     assert(nbaNativeGateMatchesRecomputedLaw(feedback, expected));
+    // Some hosted runtimes exactly match the original producer. Exercise the
+    // same bounded comparison deterministically without modifying that source.
+    const roundedRecomputation = structuredClone(expected);
+    roundedRecomputation.positiveHomeWin += Number.EPSILON;
+    assert.notEqual(roundedRecomputation.positiveHomeWin, expected.positiveHomeWin);
+    assert(nbaNativeGateMatchesRecomputedLaw(feedback, roundedRecomputation));
+    controlledRoundoffCases++;
+
     const bad = structuredClone(feedback);
     bad.positiveHomeWin += 1e-7;
     assert.throws(() => nbaNativeGateMatchesRecomputedLaw(bad, expected), /original receipt/);
@@ -46,6 +54,6 @@ for (const entry of stored.sources) {
     }
     assert.deepEqual(game.grounding_audit!.native_margin_ensemble, a.native_margin_ensemble);
 }
-assert(nonidenticalDerivations > 0, 'real stored sources exercise cross-runtime rounding');
+assert.equal(controlledRoundoffCases, 3, 'roundoff control executes on every platform');
 assert.equal(JSON.stringify(stored), before);
-console.log(JSON.stringify({ sameGamesAtLaterSourceTime: 3, nonidenticalDerivations, sourceFieldsAndChecksumsUnchanged: true, wrongShiftProbabilityChecksumEventRefused: true, fullCurrentDtoContractsPass: true, additionalOutcomeEvidence: 0, productionWrites: 0 }));
+console.log(JSON.stringify({ sameGamesAtLaterSourceTime: 3, nonidenticalDerivations, controlledRoundoffCases, sourceFieldsAndChecksumsUnchanged: true, wrongShiftProbabilityChecksumEventRefused: true, fullCurrentDtoContractsPass: true, additionalOutcomeEvidence: 0, productionWrites: 0 }));
