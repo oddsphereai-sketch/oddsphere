@@ -11,7 +11,8 @@ export default function Navbar() {
   const pathname = usePathname();
   const currentPathname = pathname ?? "";
   const isPublicExperiencePreview =
-    currentPathname === "/dev/homepage-preview" || currentPathname === "/dev/login-preview";
+    currentPathname === "/dev/homepage-preview" || currentPathname === "/dev/login-preview" || currentPathname === "/dev/reader-design-review/home";
+  const previewHomePath=currentPathname === "/dev/reader-design-review/home" ? currentPathname : "/dev/homepage-preview";
 
   // 6.2a: hide the public marketing Navbar on premium + admin shells. /lab/*
   // gets its own LabAppNav (app-style header); /admin/* uses its scoped chrome.
@@ -21,7 +22,7 @@ export default function Navbar() {
   }
 
   const navLinks: Array<{ href: string; label: string }> = [
-    { href: isPublicExperiencePreview ? "/dev/homepage-preview" : "/", label: "Home" },
+    { href: isPublicExperiencePreview ? previewHomePath : "/", label: "Home" },
     { href: "/how-it-works", label: "How It Works" },
     { href: "/track-record", label: "Track Record" },
     { href: "/pricing", label: "Pricing" },
@@ -33,7 +34,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20 sm:h-24">
           <Link
-            href={isPublicExperiencePreview ? "/dev/homepage-preview" : "/"}
+            href={isPublicExperiencePreview ? previewHomePath : "/"}
             aria-label="Oddsphere AI — Home"
             className="flex items-center shrink-0 transition-all duration-200 hover:brightness-110 hover:scale-105"
           >

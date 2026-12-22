@@ -56,6 +56,9 @@ const PRIVATE_REVIEW_TABS: Tab[] = [
 // as active while we're reviewing it.
 const ALIASED_AS: Record<string, string> = {
   "/lab/design-preview": "/lab/daily-edge",
+  "/dev/reader-design-review": "/lab/daily-edge",
+  "/dev/reader-design-review/site": "/lab/daily-edge",
+  "/dev/reader-design-review/live": "/lab/daily-edge",
   "/dev/experience-preview": "/lab/daily-edge",
   "/dev/football-preview": "/lab/daily-edge",
   "/lab/player-props": "/player-props",

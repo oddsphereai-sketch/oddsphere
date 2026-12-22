@@ -1,0 +1,21 @@
+/** Append current paid NFL box scores to a private reader supplement only. No DB/model writes. */
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const dir='ops-local/learning-lab/reader-design-review-20261220/';
+const base=JSON.parse(await readFile(dir+'nfl-current-season.json','utf8')),original=JSON.stringify(base);
+const receipt=JSON.parse(await readFile(dir+'nfl-week15-access-check.json','utf8'));
+const key=process.env.BALLDONTLIE_API_KEY;if(!key)throw Error('Missing existing provider credential');
+const team=s=>({LAR:'LA',WSH:'WAS'}[s]??s),finite=v=>typeof v==='number'&&Number.isFinite(v);
+const games=receipt.data.filter(g=>g.status_state==='final'&&Date.parse(g.date)<Date.now()&&finite(g.home_team_score)&&finite(g.visitor_team_score)).map(g=>({gameId:String(g.id),season:g.season,week:g.week,scheduledStart:g.date,status:'final',awayTeam:team(g.visitor_team.abbreviation),homeTeam:team(g.home_team.abbreviation),awayScore:g.visitor_team_score,homeScore:g.home_team_score}));
+const existing=new Set(base.games.map(g=>g.gameId)),fresh=games.filter(g=>!existing.has(g.gameId)),byId=new Map(fresh.map(g=>[g.gameId,g]));
+async function read(path){let cursor;const rows=[];for(let page=0;page<20;page++){const u=new URL('https://api.balldontlie.io/nfl/v1/'+path);for(const g of fresh)u.searchParams.append('game_ids[]',g.gameId);u.searchParams.set('per_page','100');if(cursor)u.searchParams.set('cursor',cursor);const r=await fetch(u,{headers:{Authorization:key,accept:'application/json'},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(path+' HTTP '+r.status);const b=await r.json();rows.push(...b.data);cursor=b.meta?.next_cursor;if(!cursor)return rows;}throw Error('Capture pagination bound reached')}
+const rawStats=fresh.length?await read('stats'):[],rawTeams=fresh.length?await read('team_stats'):[];
+const stats=rawStats.filter(r=>byId.has(String(r.game.id))&&r.passing_attempts>0&&['passing_attempts','passing_completions','passing_yards','rushing_yards'].every(k=>finite(r[k]))).map(r=>{const g=byId.get(String(r.game.id));return {gameId:g.gameId,season:g.season,week:g.week,scheduledStart:g.scheduledStart,playerId:String(r.player.id),playerName:[r.player.first_name,r.player.last_name].filter(Boolean).join(' '),team:team(r.team.abbreviation),passing_attempts:r.passing_attempts,passing_completions:r.passing_completions,passing_yards:r.passing_yards,rushing_yards:r.rushing_yards,passing_tds:finite(r.passing_touchdowns??r.passing_tds)?r.passing_touchdowns??r.passing_tds:null,passing_interceptions:finite(r.passing_interceptions)?r.passing_interceptions:null}});
+const fields={totalYards:'total_yards',totalOffensivePlays:'total_offensive_plays',rushingYards:'rushing_yards',netPassingYards:'net_passing_yards',thirdDownConversions:'third_down_conversions',thirdDownAttempts:'third_down_attempts',turnovers:'turnovers'};
+const teamStats=rawTeams.filter(r=>byId.has(String(r.game.id))&&Object.values(fields).every(k=>finite(r[k]))).map(r=>({gameId:String(r.game.id),team:team(r.team.abbreviation),...Object.fromEntries(Object.entries(fields).map(([display,source])=>[display,r[source]]))}));
+for(const g of fresh)if(!stats.some(r=>r.gameId===g.gameId)||teamStats.filter(r=>r.gameId===g.gameId&&[g.awayTeam,g.homeTeam].includes(r.team)).length!==2)throw Error('Incomplete captured box-score pair');
+const capturedAt=new Date().toISOString();
+const context={release:base.release,updatedAt:capturedAt,completeThroughWeek:base.completeThroughWeek,partialWeek:{week:15,completedGames:games.length,scheduledGames:receipt.data.length},games:[...base.games,...fresh],teamStats:[...base.teamStats,...teamStats],quarterbacks:[...base.stats.filter(r=>r.passing_attempts>0),...stats]};
+if(JSON.stringify(base)!==original)throw Error('Original source mutated');
+await writeFile(dir+'nfl-current-reader-stats.json',JSON.stringify({capturedAt,source:'Separate current BALLDONTLIE reader box-score lookup',originalSourceSha256:createHash('sha256').update(original).digest('hex'),context,rawStats,rawTeams}));
+console.log(JSON.stringify({newFinals:fresh.length,quarterbackAppearances:stats.length,teamBoxScores:teamStats.length,capturedAt,productionWrites:0}));
