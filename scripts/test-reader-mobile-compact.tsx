@@ -23,6 +23,15 @@ async function main(){
   const bodyPath="app/lab/components/daily-edge/reader/ReaderBody.tsx",nativePath="app/dev/experience-preview/ActualDailyEdgePreview.tsx";
   type BodyProps=React.ComponentProps<typeof import("../app/lab/components/daily-edge/reader/ReaderBody").ReaderBody>;
   type StripProps={game:BodyProps["sample"]["game"];sport:BodyProps["sample"]["game"]["sport"];active:"moneyline"|"total"|"first_inning";setActive:()=>void;gradeLabels:boolean;compact?:boolean};
+  // Exercise the actual initialization expression, including a saved game-and-market URL.
+  const nativeSource=readFileSync(nativePath,"utf8"),ast=ts.createSourceFile(nativePath,nativeSource,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  let initializer="";
+  const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node)&&ts.isArrayBindingPattern(node.name)&&node.initializer&&ts.isCallExpression(node.initializer)){const first=node.name.elements[0];if(first&&ts.isBindingElement(first)&&first.name.getText(ast)==="mobileSheetOpen")initializer=node.initializer.arguments[0].getText(ast)}ts.forEachChild(node,visit)};
+  visit(ast);assert(initializer,"Test the production phone-sheet initialization");
+  const opens=new Function("initialReaderRequested","autoOpenMobile","readerPresentation",`return ${initializer}`);
+  for(const requested of [false,true])assert.equal(opens(requested,false,{autoOpenMobile:false}),false,"Tap-only phone readers stay closed even for saved game URLs");
+  assert.equal(opens(true,false,undefined),true,"Legacy URL behavior remains available outside the new member presentation");
+  assert.equal(opens(false,true,{autoOpenMobile:true}),true,"Explicit demo/review opt-in remains supported");
   const Before=compile<BodyProps>(bodyPath,execFileSync("git",["show",`${base}:${bodyPath}`],{encoding:"utf8"})).ReaderBody;
   const After=compile<BodyProps>(bodyPath,readFileSync(bodyPath,"utf8")).ReaderBody;
   const nativeBefore=compile<StripProps>(nativePath,execFileSync("git",["show",`${base}:${nativePath}`],{encoding:"utf8"}),["MarketStrip"]);

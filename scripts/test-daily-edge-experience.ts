@@ -1336,7 +1336,7 @@ check(
   "Daily Edge preserves the native compact default and permits explicit reader auto-opening",
   candidateSource.includes("const [readerOpen, setReaderOpen] = useState(initialReaderRequested || autoOpen)") &&
     candidateSource.includes('const autoOpen = readerPresentation?.autoOpen ?? (process.env.NODE_ENV === "development" && developmentAutoOpen)') &&
-    candidateSource.includes("useState(initialReaderRequested || autoOpenMobile)") &&
+    candidateSource.includes("useState(readerPresentation?.autoOpenMobile === false ? false : initialReaderRequested || autoOpenMobile)") &&
     candidateSource.includes("readerPresentation?.autoOpenMobile !== false") &&
     candidateSource.includes("function CollapsedReader") &&
     candidateSource.includes('aria-label="Selected Edge collapsed reader"') &&

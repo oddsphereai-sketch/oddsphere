@@ -315,7 +315,8 @@ export default function ActualDailyEdgePreview({
   const [deepOpen, setDeepOpen] = useState(false);
   const [deepView, setDeepView] = useState<DeepView>("case");
   const [sample, setSample] = useState<5 | 10>(10);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(initialReaderRequested || autoOpenMobile);
+  // A saved game URL selects the board card without reopening a tap-only phone sheet.
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(readerPresentation?.autoOpenMobile === false ? false : initialReaderRequested || autoOpenMobile);
   const [availability, setAvailability] = useState<PreviewAvailabilityByGame>(initialAvailability);
   const [footballGameDetails, setFootballGameDetails] = useState<Record<string, { game: DailyEdgeGameDto; original: DailyEdgeGameDto; sourceLock: string; asOf: string }>>({});
   const footballDetailRequests = useRef(new Map<string, Promise<DailyEdgeGameDto | null>>());
@@ -1029,7 +1030,9 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] [overflow-anchor:none]" data-reader-scroll-body role={collapsible ? "region" : undefined} aria-label={collapsible ? "Reader details" : undefined} tabIndex={collapsible ? 0 : undefined} onScroll={collapsible ? event => {
           const scrollTop = event.currentTarget.scrollTop;
           // Separate thresholds avoid flicker when the header gives space back to the pane.
-          setCompactTop(previous => scrollTop <= 12 ? false : scrollTop >= 96 ? true : previous);
+          // Short panels would clamp back to zero when enlarged, causing a collapse/expand loop.
+          const longPanel = event.currentTarget.scrollHeight > window.innerHeight;
+          setCompactTop(previous => scrollTop <= 12 ? false : scrollTop >= 96 && longPanel ? true : previous);
         } : undefined}>
           {reader.detailState ? <ReaderDetailPending state={reader.detailState} onRetry={reader.onRetryDetail} /> : reader.developmentReaderBody ? reader.developmentReaderBody({ game: reader.originalGame??reader.game, marketKey: reader.marketKey, sport: reader.sport, variant: "mobile" }) : <>
           <ReaderEvidence game={reader.game} market={reader.market} marketKey={reader.marketKey} sport={reader.sport} history={reader.history} pitcherFirstInningHistory={reader.pitcherFirstInningHistory} availability={reader.availability} sample={reader.sample} illustrativeSample={reader.illustrativeSample} />
