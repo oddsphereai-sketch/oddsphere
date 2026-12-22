@@ -113,3 +113,31 @@ The public demo now includes eight authored sport examples, adding CBB, with ten
 Validation:24 eight-sport/category fictional-data views, signed/percentage/fraction bar axes, immutable examples, exact score/logo/leader rendering and soccer aggregate activity tests pass with zero network requests. The234 native experience checks,263 original game/35 locked DTO contracts,27 exact default identity render comparisons,181 unchanged production functions,817 provider views,42 category contracts,21 offseason panels,12 World Cup panels, member wiring, card/homepage parity, TypeScript and focused lint pass. The optimized staging build succeeds. Sixty-four local viewport checks across1280px desktop,390px phone and320px narrow phone cover the seven active profiles and original MLB/WNBA archives across all three categories, with no checked page, stat-row or score-strip overflow. Saved evidence: `reader-polish-local-layout-checks.json`. These are browser viewport checks, not physical-device certification. Hosted follow-up is recorded in PR1233 before owner sign-off; the PR remains unmerged and Production is untouched.
 
 Hosted follow-up caught the new CBB example being filtered against the live calendar. The fictional fixture now includes an explicit authored kickoff, and only embedded examples select their authored snapshot date. Real CBB retains its existing present-date/weekly behavior. A focused test runs the real CBB date-selection and game-filter helpers against the authored example.
+
+## December 22 starter and stats freshness checkpoint
+
+Work starts from remote main `3862309f85c5574bd955d7b59c39a40292dd5302` in a new isolated `codex/reader-data-freshness-20261222` worktree, fast-forwarded to this task's approved staged design `db39c6617f27bd83f1d705491146d08841a5f4e3`. No layout/CSS, model input, forecast, grade, price, writer, lease, database or locked record changes.
+
+The owner explicitly approved a temporary Tanner McKee starter correction for HOU at PHI (`nfl-1392440`, kickoff `2026-12-25T01:15:00.000Z`). NFL.com's December 22 roundup reports Nick Sirianni's announcement. The new descriptive reader fact is limited to that exact future, open event and the old **projected** Milton row. It expires at kickoff; locked/archive/demo payloads and newer different or confirmed starter rows win. Historical Milton passing samples remain literal. Stats shows McKee as the announced starter with a source link. Stats and Model explicitly disclose that the saved matchup context still names Milton and forecast reconciliation is pending. This is not a manual replacement of model evidence.
+
+Read-only staging audit at `2026-12-22T16:56:19.261Z`:
+
+| Profile | Published games | Stats HTTP 200 | Populated current context |
+| --- | ---: | ---: | --- |
+| NFL | 16 | 16 | All 16 have team/quarterback box-score context; durable season complete through Week 15 |
+| CFB | 16 | 16 | All 16 have current advanced, season team and passing context |
+| NBA | 47 | 47 | All 47 have season comparisons and both teams' recent history |
+| CBB | 95 | 95 | All 92 open games have season comparisons; 3 locked games retain their original scope |
+| NHL | 11 | 11 | All 11 have team metrics, both goalie profiles (22 total) and both teams' recent history |
+| EPL | 10 | 10 | Both teams' competition-scoped recent history and native matchup data |
+| UCL | 18 | 18 | Both teams' competition-scoped recent history and native matchup data |
+
+Across 639 core category contracts, no native stat contained NaN/Infinity. All season supplements use 2026. The descriptive stats requests had median459ms, p95 791ms and maximum1,357ms during this pass (warm hosted staging, not a cold-start or mobile-network guarantee). Original model rows may be empty where the profile intentionally supplies comparisons through Stats; the NBA season supplement was populated for every game. Retrieval time is not represented as proof that every underlying provider fact was updated at that time.
+
+A separate direct, read-only check of all 32 NFL team rosters at `2026-12-22T16:58:41.060Z` still returned Milton first with `D`; McKee is exact provider ID279805. The saved roster capture was `2026-12-22T05:06:09.521Z`, despite newer board/availability receipts. Pittsburgh and New Orleans raw first-depth QBs were Out, while the authoritative saved matchups correctly selected Will Howard and Spencer Rattler. No saved expected QB had an explicit Out/Doubtful designation in its exact-game injury report. Philadelphia's exact report says Did Not Participate; this does not establish a blanket Out rule. A refresh alone cannot fix a provider still naming Milton.
+
+MLB/WNBA remain offseason: no paid provider calls or fabricated current slates. All21 original archive/category render views passed with zero network requests. The release registry was checked against the exported MLB r92 decision and WNBA v1.8/runtime identifiers; neither model was changed. Unavailable college injury panels remain omitted; this pass does not establish new college injury coverage.
+
+**Launch remains held for Philadelphia forecast/source reconciliation.** The current starter is corrected descriptively in staging, but the saved model context remains an auditable separate fact. Do not certify the saved forecast as incorporating the McKee announcement. Any change to canonical prediction inputs must use the existing writer, lease, versioned model-change safety process and immutable lock precedence. The 213 successful data reads and existing817 source-to-render checks establish coverage/rendering, not independent verification of every player announcement.
+
+Reproducible read-only audit: `scripts/operator/audit-reader-data-freshness.mjs`. Local raw receipts and the 32-team source audit are retained outside the checkout in the private reader-data-freshness artifacts. No credential or session-cookie values are logged or committed.
