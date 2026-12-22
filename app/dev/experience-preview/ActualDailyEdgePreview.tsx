@@ -7,7 +7,7 @@ import {SoccerThreeWayForecast} from "@/app/lab/components/SoccerThreeWayForecas
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import predictionBoxStyles from "@/app/lab/components/daily-edge/reader/predictionBoxes.module.css";
+import {predictionBoxStyles,predictionBoxTone} from "@/app/lab/components/daily-edge/reader/predictionBoxStyles";
 import type {
   DailyEdgeGameDto,
   DailyEdgeResponse,
@@ -1154,7 +1154,7 @@ function MarketStrip({ game, sport, active, setActive, gradeLabels = false }: { 
           ? `${predictionProvenance ?? "Model prediction"} · exact-price ${verdict.label} on ${exactPriceSelection}`
           : predictionProvenance ?? pulse.chip;
         if (gradeLabels) return (
-          <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} data-verdict={verdict.key} className={predictionBoxStyles.box}>
+          <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} data-verdict={verdict.key} className={`${predictionBoxStyles.box} ${predictionBoxTone[verdict.key] ?? predictionBoxTone.no_play}`}>
             <span className={predictionBoxStyles.category}>{marketLabelFor(key, sport)}</span>
             <span className={predictionBoxStyles.prediction}>{predictionLabel}</span>
             <span className={predictionBoxStyles.probability}>{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span>
