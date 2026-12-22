@@ -67,7 +67,9 @@ export function marketingDemoSample(game:DailyEdgeGameDto,sport:DemoSport,asOf:s
   const projected=game.projected[side],opponent=game.projected[side==="away"?"home":"away"];
   histories[game[`${side}Team`]]=Array.from({length:10},(_,i):ReviewHistoryPoint=>{
    const small=sport==="soccer"||sport==="nhl"||sport==="mlb",delta=small?1:6;
-   const runsFor=Math.max(0,Math.round(projected+(i%3-1)*delta-index)),runsAgainst=Math.max(0,Math.round(opponent+((i+1)%4-2)*delta));
+   const runsFor=Math.max(0,Math.round(projected+(i%3-1)*delta-index)),opponentScore=Math.max(0,Math.round(opponent+((i+1)%4-2)*delta));
+   // Completed examples in these sports include their final tie-break resolution.
+   const runsAgainst=opponentScore+(sport!=="soccer"&&sport!=="nfl"&&opponentScore===runsFor?1:0);
    return {date:new Date(Date.parse(asOf)-(i+2)*86400000).toISOString(),opponent:`Example ${String.fromCharCode(65+i)}`,runsFor,runsAgainst,totalRuns:runsFor+runsAgainst,firstInningRuns:i%3===0?0:1,won:runsFor>runsAgainst};
   });
  }

@@ -27,6 +27,7 @@ async function main(){
    for(const key of ["moneyline","total","first_inning"] as const){
     const sample=marketingDemoSample(g,sport,preview.snapshot.as_of,key);
     assert.equal(sample.illustrative,true);assert.equal(sample.history[g.awayTeam].length,10);assert.equal(sample.history[g.homeTeam].length,10);
+    if(sport!=="soccer"&&sport!=="nfl")for(const history of Object.values(sample.history))assert(history.every(row=>row.runsFor!==row.runsAgainst),`${sport}: completed fictional games cannot end tied`);
     const stats=renderToStaticMarkup(<StatsPanel sample={sample} sport={sport} marketKey={key}/>);
     assert((stats.match(/data-stat-bars="true"/g)??[]).length>=7,`${sport}/${key}: substantive graphical stat groups`);
     assert(stats.includes("fictional players")&&stats.includes("Reported player status"));
