@@ -1,0 +1,28 @@
+name: Reader mobile and desktop proof
+on:
+  pull_request:
+    paths:
+      - 'app/dev/experience-preview/ActualDailyEdgePreview.tsx'
+      - 'app/lab/components/daily-edge/reader/**'
+      - 'scripts/test-reader-mobile-compact.tsx'
+      - 'scripts/test-daily-edge-experience.ts'
+      - '.github/workflows/reader-mobile-proof.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  reader-mobile-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Preserve desktop and verify compact mobile presentation
+        run: |
+          node --import tsx scripts/test-reader-mobile-compact.tsx
+          node --import tsx scripts/test-daily-edge-experience.ts

@@ -7,7 +7,7 @@ import {SoccerThreeWayForecast} from "@/app/lab/components/SoccerThreeWayForecas
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import {predictionBoxStyles,predictionBoxTone} from "@/app/lab/components/daily-edge/reader/predictionBoxStyles";
+import {compactPredictionBoxStyles,predictionBoxStyles,predictionBoxTone} from "@/app/lab/components/daily-edge/reader/predictionBoxStyles";
 import type {
   DailyEdgeGameDto,
   DailyEdgeResponse,
@@ -195,7 +195,7 @@ const MLB_TEAM_ACCENT: Record<string, string> = {
 
 export type DevelopmentReaderBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; sport: Sport; variant: "desktop" | "mobile" }) => ReactNode;
 
-export type ReaderPresentation = {body:DevelopmentReaderBody;header:DevelopmentReaderBody;card:DevelopmentCardBody;autoOpen?:boolean};
+export type ReaderPresentation = {body:DevelopmentReaderBody;header:DevelopmentReaderBody;card:DevelopmentCardBody;autoOpen?:boolean;autoOpenMobile?:boolean};
 
 export type DevelopmentCardBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; market: MarketEdgeDto; sport: Sport; score: {away: number; home: number} | null }) => ReactNode;
 
@@ -257,6 +257,7 @@ export default function ActualDailyEdgePreview({
   const readerBody = readerPresentation?.body ?? (process.env.NODE_ENV === "development" ? developmentReaderBody : undefined);
   const readerHeader = readerPresentation?.header ?? (process.env.NODE_ENV === "development" ? developmentReaderHeader : undefined);
   const autoOpen = readerPresentation?.autoOpen ?? (process.env.NODE_ENV === "development" && developmentAutoOpen);
+  const autoOpenMobile = autoOpen && readerPresentation?.autoOpenMobile !== false && !embeddedSample;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -314,7 +315,8 @@ export default function ActualDailyEdgePreview({
   const [deepOpen, setDeepOpen] = useState(false);
   const [deepView, setDeepView] = useState<DeepView>("case");
   const [sample, setSample] = useState<5 | 10>(10);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(initialReaderRequested || autoOpen && !embeddedSample);
+  // A saved game URL selects the board card without reopening a tap-only phone sheet.
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(readerPresentation?.autoOpenMobile === false ? false : initialReaderRequested || autoOpenMobile);
   const [availability, setAvailability] = useState<PreviewAvailabilityByGame>(initialAvailability);
   const [footballGameDetails, setFootballGameDetails] = useState<Record<string, { game: DailyEdgeGameDto; original: DailyEdgeGameDto; sourceLock: string; asOf: string }>>({});
   const footballDetailRequests = useRef(new Map<string, Promise<DailyEdgeGameDto | null>>());
@@ -653,7 +655,7 @@ export default function ActualDailyEdgePreview({
     setGameId(first.id);
     setMarketKey(primaryMarket(first));
     setReaderOpen(autoOpen);
-    setMobileSheetOpen(autoOpen && !embeddedSample);
+    setMobileSheetOpen(autoOpenMobile);
     setDeepOpen(false);
   }
 
@@ -665,7 +667,7 @@ export default function ActualDailyEdgePreview({
     setGameId(nextGames[0]?.id ?? "");
     setMarketKey(nextGames[0] ? primaryMarket(nextGames[0]) : "moneyline");
     setReaderOpen(autoOpen);
-    setMobileSheetOpen(autoOpen && !embeddedSample);
+    setMobileSheetOpen(autoOpenMobile);
     setDeepOpen(false);
     if (!embeddedSample) {
       const params = new URLSearchParams(window.location.search);
@@ -943,7 +945,7 @@ const subscribeToReaderPortal = () => () => {};
 const readerPortalTarget = () => document.body;
 const serverReaderPortalTarget = () => null;
 
-function MobileReaderMatchup({ game, sport, brandedTeams=false }: { game: DailyEdgeGameDto; sport: Sport; brandedTeams?:boolean }) {
+function MobileReaderMatchup({ game, sport, brandedTeams=false, compact=false }: { game: DailyEdgeGameDto; sport: Sport; brandedTeams?:boolean; compact?:boolean }) {
   return <div className="min-w-0" data-mobile-reader-matchup>
     <div className="flex min-w-0 items-center gap-2" aria-label={`${memberTeamName(game, "away", sport)} at ${memberTeamName(game, "home", sport)}`}>
       <TeamLogo key={brandedTeams?`${game.id}:away:${readerTeamLogo(game,sport,"away")}`:undefined} src={brandedTeams?readerTeamLogo(game,sport,"away") : memberTeamLogo(game,"away")} label={game.awayTeam} sport={sport} primaryColor={memberTeamColor(game, "away", sport)} compact />
@@ -952,7 +954,7 @@ function MobileReaderMatchup({ game, sport, brandedTeams=false }: { game: DailyE
       <strong className={`min-w-0 flex-1 font-black text-white ${sport === "cbb" ? "line-clamp-2 break-words text-[10px] leading-3" : "truncate text-sm"}`} title={memberTeamName(game, "home", sport)}>{sport === "cbb" ? memberTeamName(game, "home", sport) : game.homeTeam}</strong>
       <TeamLogo key={brandedTeams?`${game.id}:home:${readerTeamLogo(game,sport,"home")}`:undefined} src={brandedTeams?readerTeamLogo(game,sport,"home") : memberTeamLogo(game,"home")} label={game.homeTeam} sport={sport} primaryColor={memberTeamColor(game, "home", sport)} compact />
     </div>
-    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px]">
+    <div className={compact ? "hidden" : "mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px]"}>
       <DailyEdgeGameStartTime game={game} className="text-gray-400" />
       <LockBadge lockState={game.lockState} lockedAt={game.lockedAt} scheduledLockAt={game.scheduledLockAt} className="font-black uppercase tracking-wider text-emerald-300" />
     </div>
@@ -962,6 +964,9 @@ function MobileReaderMatchup({ game, sport, brandedTeams=false }: { game: DailyE
 function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePreviewSports, sportActivity, soccerCompetition, onPrev, onNext, ...reader }: ReaderSurfaceProps & { onClose: () => void; onSportChange: (sport: Sport) => void; onSportPrefetch: (sport: Sport) => void; activePreviewSports: Sport[]; sportActivity: DailyEdgeSportActivityMap; soccerCompetition?: SoccerCompetitionPreview; onPrev: (() => void) | null; onNext: (() => void) | null }) {
   const portalTarget = useSyncExternalStore(subscribeToReaderPortal, readerPortalTarget, serverReaderPortalTarget);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [compactTop, setCompactTop] = useState(false);
+  const collapsible = Boolean(reader.developmentReaderBody);
+  const compact = collapsible && compactTop;
 
   useEffect(() => {
     if (!portalTarget || !window.matchMedia("(max-width: 639px)").matches) return;
@@ -1004,25 +1009,31 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
   if (!portalTarget) return null;
 
   return createPortal(
-    <div className="fixed left-0 top-0 z-[110] m-0 flex h-dvh w-dvw min-h-0 flex-col overflow-hidden bg-[#0a0910] pt-[env(safe-area-inset-top)] sm:hidden" role="dialog" aria-modal="true" aria-label={`${reader.game.awayTeam} at ${reader.game.homeTeam} analysis`}>
-      <nav aria-label="Reader sport switch" className="shrink-0 border-b border-violet-400/25 bg-[#100e18] px-4 py-2 shadow-[0_12px_35px_-24px_rgba(124,58,237,0.9)]">
+    <div className="fixed left-0 top-0 z-[110] m-0 flex h-dvh w-dvw min-h-0 flex-col overflow-hidden bg-[#0a0910] pt-[env(safe-area-inset-top)] sm:hidden" role="dialog" aria-modal="true" data-reader-header-compact={collapsible ? compact : undefined} aria-label={`${reader.game.awayTeam} at ${reader.game.homeTeam} analysis`}>
+      <nav aria-label="Reader sport switch" aria-hidden={compact || undefined} inert={compact || undefined} className={compact ? "h-0 shrink-0 overflow-hidden" : "shrink-0 border-b border-violet-400/25 bg-[#100e18] px-4 py-2 shadow-[0_12px_35px_-24px_rgba(124,58,237,0.9)]"}>
         <SportSelector active={reader.sport} onChange={onSportChange} onPrefetch={onSportPrefetch} sports={readerSports} showCounts={false} showPendingState availability={sportAvailability} labelOverrides={{ soccer: "Soccer" }} density={reader.illustrativeSample ? "sample" : "compact"} activateOnPointerDown />
       </nav>
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-violet-400/35 bg-[#0a0910] shadow-[0_-24px_80px_-35px_rgba(124,58,237,0.85)]">
-        <div className="shrink-0 border-b border-white/[0.07] bg-[#100e18] px-3 pb-2 pt-3">
+        <div className={compact ? "shrink-0 border-b border-white/[0.07] bg-[#100e18] px-3 py-1" : "shrink-0 border-b border-white/[0.07] bg-[#100e18] px-3 pb-2 pt-3"}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <MobileReaderMatchup game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} brandedTeams={!!reader.developmentReaderBody} />
+            <MobileReaderMatchup game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} brandedTeams={!!reader.developmentReaderBody} compact={compact} />
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Close reader" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/[0.08] text-2xl text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"><span aria-hidden="true">×</span></button>
           </div>
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className={compact ? "hidden" : "mt-2 flex items-center justify-between gap-2"}>
             <button type="button" onClick={onPrev ?? undefined} disabled={onPrev === null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">← Prev</button>
             <span className="text-[9px] font-black uppercase tracking-wider text-gray-500">Game {reader.index + 1} of {reader.total}</span>
             <button type="button" onClick={onNext ?? undefined} disabled={onNext === null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">Next →</button>
           </div>
         </div>
-        {reader.developmentReaderHeader?.({game:reader.originalGame??reader.game,marketKey:reader.marketKey,sport:reader.sport,variant:"mobile"})}
-        <div className="shrink-0"><MarketStrip gradeLabels={!!reader.developmentReaderBody} game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" data-reader-scroll-body>
+        <div className={compact ? "shrink-0 [&_[data-reader-projection]]:py-1 [&_[data-reader-projection]>span]:sr-only [&_[data-reader-projection]_b]:text-lg" : "shrink-0"}>{reader.developmentReaderHeader?.({game:reader.originalGame??reader.game,marketKey:reader.marketKey,sport:reader.sport,variant:"mobile"})}</div>
+        <div className="shrink-0"><MarketStrip compact={compact} gradeLabels={!!reader.developmentReaderBody} game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] [overflow-anchor:none]" data-reader-scroll-body role={collapsible ? "region" : undefined} aria-label={collapsible ? "Reader details" : undefined} tabIndex={collapsible ? 0 : undefined} onScroll={collapsible ? event => {
+          const scrollTop = event.currentTarget.scrollTop;
+          // Separate thresholds avoid flicker when the header gives space back to the pane.
+          // Short panels would clamp back to zero when enlarged, causing a collapse/expand loop.
+          const longPanel = event.currentTarget.scrollHeight > window.innerHeight;
+          setCompactTop(previous => scrollTop <= 12 ? false : scrollTop >= 96 && longPanel ? true : previous);
+        } : undefined}>
           {reader.detailState ? <ReaderDetailPending state={reader.detailState} onRetry={reader.onRetryDetail} /> : reader.developmentReaderBody ? reader.developmentReaderBody({ game: reader.originalGame??reader.game, marketKey: reader.marketKey, sport: reader.sport, variant: "mobile" }) : <>
           <ReaderEvidence game={reader.game} market={reader.market} marketKey={reader.marketKey} sport={reader.sport} history={reader.history} pitcherFirstInningHistory={reader.pitcherFirstInningHistory} availability={reader.availability} sample={reader.sample} illustrativeSample={reader.illustrativeSample} />
           <DeepResearchToggle open={reader.deepOpen} setOpen={reader.setDeepOpen} market={reader.market} marketKey={reader.marketKey} game={reader.game} illustrativeSample={reader.illustrativeSample} />
@@ -1138,10 +1149,11 @@ function soccerCompetitionContextLabel(context: NonNullable<DailyEdgeGameDto["so
   return `${stage}${leg}${aggregate}${neutral}`;
 }
 
-function MarketStrip({ game, sport, active, setActive, gradeLabels = false }: { gradeLabels?: boolean; game: DailyEdgeGameDto; sport: Sport; active: MarketKey; setActive: (key: MarketKey) => void }) {
+function MarketStrip({ game, sport, active, setActive, gradeLabels = false, compact = false }: { compact?: boolean; gradeLabels?: boolean; game: DailyEdgeGameDto; sport: Sport; active: MarketKey; setActive: (key: MarketKey) => void }) {
   const keys: MarketKey[] = ["moneyline", "total", "first_inning"];
+  const boxStyles = compact ? compactPredictionBoxStyles : predictionBoxStyles;
   return (
-    <div role="tablist" aria-label="Prediction category" className={gradeLabels ? predictionBoxStyles.strip : "grid grid-cols-3 gap-1.5 border-b border-white/[0.07] bg-black/15 p-2 sm:gap-2 sm:p-4"}>
+    <div role="tablist" aria-label="Prediction category" className={gradeLabels ? boxStyles.strip : "grid grid-cols-3 gap-1.5 border-b border-white/[0.07] bg-black/15 p-2 sm:gap-2 sm:p-4"}>
       {keys.map((key) => {
         const market = game.markets[key];
         const selected = active === key;
@@ -1154,11 +1166,11 @@ function MarketStrip({ game, sport, active, setActive, gradeLabels = false }: { 
           ? `${predictionProvenance ?? "Model prediction"} · exact-price ${verdict.label} on ${exactPriceSelection}`
           : predictionProvenance ?? pulse.chip;
         if (gradeLabels) return (
-          <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} data-verdict={verdict.key} className={`${predictionBoxStyles.box} ${predictionBoxTone[verdict.key] ?? predictionBoxTone.no_play}`}>
-            <span className={predictionBoxStyles.category}>{marketLabelFor(key, sport)}</span>
-            <span className={predictionBoxStyles.prediction}>{predictionLabel}</span>
-            <span className={predictionBoxStyles.probability}>{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span>
-            <span className={predictionBoxStyles.grade}><span aria-hidden="true">{verdictSymbol(verdict.key)}</span>{verdict.label}</span>
+          <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} data-verdict={verdict.key} className={`${boxStyles.box} ${predictionBoxTone[verdict.key] ?? predictionBoxTone.no_play}`}>
+            <span className={boxStyles.category}>{marketLabelFor(key, sport)}</span>
+            <span className={boxStyles.prediction}>{predictionLabel}</span>
+            <span className={boxStyles.probability}>{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span>
+            <span className={boxStyles.grade}><span aria-hidden="true">{verdictSymbol(verdict.key)}</span>{verdict.label}</span>
           </button>
         );
         return (

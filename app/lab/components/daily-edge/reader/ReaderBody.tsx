@@ -14,14 +14,17 @@ export function ReaderBody({ sample, sport, marketKey, variant,archive=false,liv
   const activeTab=tabs.includes(tab)?tab:"Market";
   const originalKey=marketKey==="double_chance"?"moneyline":marketKey;
   const chart=marketKey==="double_chance"?<p className={styles.muted}>Double Chance outcomes overlap. The recorded sportsbook prices are shown above; no Kalshi comparison is substituted from Match Result.</p>:illustrative?<p className={styles.muted}>Illustrative demo: inspect the sample sportsbook observations in Full price history. Live Kalshi history appears in the member reader when available.</p>:archive?<p className={styles.muted}>Pre-lock Kalshi and sportsbook comparison curves were not retained for this stored game. Original recorded book quotes are shown above.</p>:<section className={styles.nativeChart} data-native-chart aria-label="Prediction market and sportsbook"><PredictionMarketPanel game={sample.game} marketKey={marketKey} variant={variant} developmentEndpoint={dataMode==="live-preview"?"/dev/reader-design-review/live/chart":dataMode==="captured-preview"?"/dev/reader-design-review/chart":undefined} layout="reader"/></section>;
-  return <div className={`${styles.review} ${styles.siteReaderBody}`} data-private-reader-body>
-    {sample.archiveMlbRecords?<OriginalMlbRead sample={sample} marketKey={originalKey} onOpenModel={()=>setTab("Model")}/>:<SelectedRead sample={sample} marketKey={marketKey} onOpenModel={()=>setTab("Model")}/>}
-    <nav className={styles.tabs} aria-label="Reader sections" role="tablist" onKeyDown={event=>{
+  const selectedRead=sample.archiveMlbRecords?<OriginalMlbRead sample={sample} marketKey={originalKey} onOpenModel={()=>setTab("Model")}/>:<SelectedRead sample={sample} marketKey={marketKey} onOpenModel={()=>setTab("Model")}/>;
+  const navigation=<nav className={styles.tabs} aria-label="Reader sections" role="tablist" onKeyDown={event=>{
       if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
       event.preventDefault();
       const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(tabs.indexOf(activeTab)+(event.key==="ArrowLeft"?-1:1)+tabs.length)%tabs.length;
       setTab(tabs[next]);event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
-    }}>{tabs.map(value=><button type="button" role="tab" id={`${id}-${value}`} aria-controls={`${id}-panel`} aria-selected={activeTab===value} tabIndex={activeTab===value?0:-1} key={value} onClick={()=>setTab(value)}><svg className={styles.tabIcon} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{value==="Market"?<path d="M2 15L7 10l4 2 7-8M14 4h4v4"/>:value==="Stats"?<path d="M4 16V9m6 7V4m6 12V7"/>:<><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/></>}</svg>{value}</button>)}</nav>
+    }}>{tabs.map(value=><button type="button" role="tab" id={`${id}-${value}`} aria-controls={`${id}-panel`} aria-selected={activeTab===value} tabIndex={activeTab===value?0:-1} key={value} onClick={()=>setTab(value)}><svg className={styles.tabIcon} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{value==="Market"?<path d="M2 15L7 10l4 2 7-8M14 4h4v4"/>:value==="Stats"?<path d="M4 16V9m6 7V4m6 12V7"/>:<><rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/></>}</svg>{value}</button>)}</nav>;
+  return <div className={`${styles.review} ${styles.siteReaderBody}${variant==="mobile"&&marketKey!=="double_chance"?` ${styles.mobileReaderBody}`:""}`} data-private-reader-body>
+    {variant==="desktop"?selectedRead:null}
+    {navigation}
+    {variant==="mobile"?selectedRead:null}
     <div className={styles.body} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${activeTab}`} key={activeTab}>
       {activeTab==="Market"?<>
         {sample.archiveMlbRecords&&marketKey==="first_inning"?<OriginalFiQuotes sample={sample}/>:<MarketPanel compactUnavailable={archive||live||illustrative} sample={sample} sport={sport} marketKey={marketKey} history={chart}/>}
