@@ -535,3 +535,8 @@
 .statTableHeader { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 20px; }
 .statTableHeader > span:first-child { grid-column:1/-1; }
 .statTableHeader > span:nth-child(2) { justify-self:start; }
+
+/* The phone sheet owns scrolling; its section navigation stays just below the header. */
+@media (max-width:639px) {
+ .mobileReaderBody > .tabs { position:sticky; top:0; z-index:10; background:#15111c; box-shadow:0 6px 14px #0005; }
+}
