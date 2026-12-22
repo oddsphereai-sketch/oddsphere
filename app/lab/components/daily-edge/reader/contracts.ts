@@ -37,6 +37,7 @@ export type NflStatsContext = {
 };
 export type ReviewHistoryPoint = { date: string | null; opponent: string; runsFor: number; runsAgainst: number; totalRuns: number; firstInningRuns: number | null; won: boolean; drawn?: boolean };
 export type ReviewSample = {
+  illustrative?: boolean;
   id: string; label: string; game: DailyEdgeGameDto; asOf: string; sourceKey: string; sourceGeneratedAt: string;
   payloadSha256: string; history: Record<string, ReviewHistoryPoint[]>; availability: (Omit<DailyEdgeGameAvailability, "source"> & { source: string; publishedGoalies?:Array<{team:string;name:string;status:"expected"|"confirmed"}> }) | null;
   availabilityRetrievedAt?:string;

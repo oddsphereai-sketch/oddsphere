@@ -1097,7 +1097,7 @@ function previewSportAvailability(activePreviewSports: Sport[], sportActivity: D
     ...withBoardActivity,
     [currentSport]: {
       ...(withBoardActivity[currentSport] ?? { isLive: true }),
-      statusLabel: currentSlateHasGames ? "Active" : "No games today",
+      statusLabel: currentSlateHasGames || currentSport === "soccer" && withBoardActivity.soccer?.statusLabel === "Active" ? "Active" : "No games today",
     },
   };
 }
@@ -2944,7 +2944,7 @@ export function EdgeBoard({ games, sport, activeId, activeMarket, selectGame, pr
           const rows = dayGames ?? [];
           return <section key={date || "slate"}>
             {date ? <div className="mb-3 flex items-center gap-3 border-b border-white/[0.07] pb-2"><span className="rounded-lg border border-violet-400/25 bg-violet-500/[0.08] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-violet-100">{date === "Unscheduled" ? "Date TBD" : boardDateLabel(rows[0]?.game.gameStartAt, groupingTimeZone)}</span><span className="text-[9px] font-bold text-gray-600">{rows.length} {rows.length === 1 ? "match" : "matches"}</span></div> : null}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map((entry) => entry.kind === "analyzed"
+            <div className={cardPresentation ? "grid gap-4 md:grid-cols-2 2xl:grid-cols-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}>{rows.map((entry) => entry.kind === "analyzed"
               ? <BoardGameCard developmentCardBody={cardPresentation ?? (process.env.NODE_ENV === "development" ? developmentCardBody : undefined)} key={entry.game.id} game={entry.game} sport={sport} headlineMarket={headlineMarketFor(entry.game)} active={activeId === entry.game.id} activeMarket={activeId === entry.game.id ? activeMarket : null} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} illustrativeSample={marketingSample} />
               : selectCbbScheduledGame ? <CbbScheduledCard key={entry.game.id} game={entry.game} active={activeCbbScheduledId === entry.game.externalId} onSelect={selectCbbScheduledGame} /> : null)}</div>
           </section>;
@@ -3004,10 +3004,11 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
           selectGame(game, headlineKey);
         }
       }}
-      className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border bg-[#0D0D14] shadow-[0_4px_16px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.05)] transition ${active ? "border-white/35 outline outline-2 outline-violet-400/25 outline-offset-2" : boardCardBorder(headlineVerdict.key)}`}
+      data-reader-card-grade={compactBody ? headlineVerdict.key : undefined}
+      className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border ${compactBody ? boardCardFill(headlineVerdict.key) : "bg-[#0D0D14]"} shadow-[0_4px_16px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.05)] transition ${compactBody ? `${boardCardBorder(headlineVerdict.key)} ${active ? "outline outline-2 outline-white/30 outline-offset-2" : ""}` : active ? "border-white/35 outline outline-2 outline-violet-400/25 outline-offset-2" : boardCardBorder(headlineVerdict.key)}`}
     >
       <MatchupColorAccent game={game} sport={sport} />
-      <div className={compactBody ? "flex flex-1 flex-col p-4" : "flex flex-1 flex-col p-5 sm:p-6"}>
+      <div className={compactBody ? "flex flex-1 flex-col p-5" : "flex flex-1 flex-col p-5 sm:p-6"}>
         {!compactBody ? <div className="grid gap-3">
           <CompactMatchupIdentity game={game} sport={sport} />
           <div className="flex min-h-8 flex-wrap items-center gap-2">
@@ -3044,7 +3045,7 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
               const item = game.markets[key];
               const itemVerdict = dailyEdgePresentationVerdict(item);
               const selected = active && activeMarket === key;
-              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`${compactBody ? "min-h-[56px] rounded-lg border px-2 py-1.5 text-left transition" : "min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5"} ${compactBody ? selected ? "border-violet-400/50 bg-violet-500/[0.09]" : "border-white/[0.08] bg-white/[0.02] hover:border-violet-400/30" : `${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}`}><span className={compactBody ? "block text-[8.5px] font-bold uppercase tracking-[0.1em] text-gray-400" : `block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className={compactBody ? "mt-1 block break-words text-[12px] font-black leading-tight text-gray-100" : "mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]"}>{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span>{compactBody ? <span className={`mt-1 block text-[9px] font-bold ${boardVerdictText(itemVerdict.key)}`}>{itemVerdict.label}</span> : null}</button>;
+              return <button key={key} type="button" data-market={key} onClick={(event) => { event.stopPropagation(); selectGame(game, key); }} className={`${compactBody ? "min-h-[76px] rounded-lg border px-2.5 py-2.5 text-left transition" : "min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5"} ${compactBody ? `${boardMarketPill(itemVerdict.key)} ${selected ? "ring-1 ring-white/40" : ""}` : `${boardMarketPill(itemVerdict.key)} ${selected ? "ring-2 ring-white/45 ring-offset-1 ring-offset-[#0D0D14]" : ""}`}`}><span className={compactBody ? "block text-[8.5px] font-bold uppercase tracking-[0.1em] text-gray-400" : `block text-[8.5px] font-black uppercase tracking-[0.1em] ${boardVerdictText(itemVerdict.key)}`}>{marketShortLabelFor(key, sport)}</span><span className={compactBody ? "mt-1.5 block break-words text-[14px] font-black leading-tight text-gray-100 sm:text-[15px]" : "mt-1.5 block truncate text-[14px] font-black text-gray-100 sm:text-[15px]"}>{dailyEdgeOutcomeForecastLabel({ game, market: item, marketKey: key, sport })}</span>{compactBody ? <span className={`mt-1.5 block text-[11px] font-bold ${boardVerdictText(itemVerdict.key)}`}>{itemVerdict.label}</span> : null}</button>;
             })}
           </div>
           {!compactBody ? <div className="mt-2 flex min-h-3 justify-end"><span className={`text-[8px] font-black uppercase tracking-[0.1em] ${active ? "text-gray-300" : "text-violet-200/60"}`}>{active ? "Open in reader ↑" : "View breakdown ↑"}</span></div> : null}
@@ -3052,6 +3053,14 @@ function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, sele
       </div>
     </article>
   );
+}
+
+function boardCardFill(verdict:string):string {
+ if(verdict==="best_angle")return "bg-gradient-to-br from-emerald-500/[0.13] to-[#0D0D14]";
+ if(verdict==="lean")return "bg-gradient-to-br from-sky-500/[0.13] to-[#0D0D14]";
+ if(verdict==="watchlist")return "bg-gradient-to-br from-indigo-500/[0.15] to-[#0D0D14]";
+ if(verdict==="caution")return "bg-gradient-to-br from-amber-500/[0.13] to-[#0D0D14]";
+ return "bg-[#0D0D14]";
 }
 
 function boardCardBorder(verdict: string): string {

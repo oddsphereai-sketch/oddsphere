@@ -19,7 +19,7 @@ import OriginalLockReview from "./OriginalLockReview";
 import { outcomeTapes, type OutcomeTape } from "./marketTracking";
 export { outcomeTapes } from "./marketTracking";
 import { readerSplitColor } from "./readerTeamColors";
-import { compareStatValues } from "./statComparison";
+import { compareStatValues, statBarPair } from "./statComparison";
 
 type ReviewMarketKey = MarketKey | "double_chance";
 const getMarket = (sample: ReviewSample, key: ReviewMarketKey) => key === "double_chance" ? sample.game.soccerDoubleChanceMarket! : sample.game.markets[key];
@@ -183,7 +183,7 @@ function SeasonStats({sample}:{sample:ReviewSample}) {
 }
 function RecentCategory({ sample, sport, marketKey, rows }: { sample: ReviewSample; sport: ReviewSport; marketKey: ReviewMarketKey; rows: ReturnType<typeof storedHistory>[] }) {
   if (!availableComparisons(recentCategoryRows(sample.game,sport,marketKey,rows)).length) return null;
-  return <section className={styles.card} aria-label="Selected category recent context"><h4>{marketTitle(sport, marketKey)} · recent context</h4><ComparisonRows game={sample.game} rows={recentCategoryRows(sample.game, sport, marketKey, rows)}/><p className={styles.muted}>Actual completed-game sample · {rows[0].length} {sample.game.awayTeam}, {rows[1].length} {sample.game.homeTeam}. Descriptive history does not change the stored forecast or grade.</p></section>;
+  return <section className={styles.card} aria-label="Selected category recent context"><h4>{marketTitle(sport, marketKey)} · recent context</h4><ComparisonRows game={sample.game} rows={recentCategoryRows(sample.game, sport, marketKey, rows)}/><p className={styles.muted}>{sample.illustrative?"Illustrative completed-game sample":"Actual completed-game sample"} · {rows[0].length} {sample.game.awayTeam}, {rows[1].length} {sample.game.homeTeam}. Descriptive history does not change the stored forecast or grade.</p></section>;
 }
 function ComparisonValue({ label, value, opponent }: { label: string; value: string; opponent?: string | null }) {
   const result = compareStatValues(label, value, opponent);
@@ -195,7 +195,14 @@ export function ComparisonRows({ game, rows }: { game: DailyEdgeGameDto; rows: S
   if (!present.length) return null;
   return <div className={styles.statComparison} role="table" aria-label="Team statistics comparison">
     <div className={styles.statTableHeader} role="row"><span role="columnheader">Metric</span><span role="columnheader"><Identity game={game} side="away" compact/></span><span role="columnheader"><Identity game={game} side="home" compact/></span></div>
-    {present.map((row,i)=>!hasStatValue(row.away)||!hasStatValue(row.home)?<div className={styles.statSingleRow} role="row" key={i}><span role="rowheader">{row.label}<small>{hasStatValue(row.away)?game.awayTeam:game.homeTeam}{row.note?` · ${row.note}`:""}</small></span><strong role="cell" aria-colspan={2}>{hasStatValue(row.away)?row.away:row.home}</strong></div>:<div className={styles.statTableRow} role="row" key={i}><span role="rowheader">{row.label}{row.note?<small>{row.note}</small>:null}</span><strong role="cell"><ComparisonValue label={row.label} value={row.away} opponent={row.home}/></strong><strong role="cell"><ComparisonValue label={row.label} value={row.home} opponent={row.away}/></strong></div>)}
+    {present.map((row,i)=>{
+      if(!hasStatValue(row.away)||!hasStatValue(row.home))return <div className={styles.statSingleRow} role="row" key={i}><span role="rowheader">{row.label}<small>{hasStatValue(row.away)?game.awayTeam:game.homeTeam}{row.note?` · ${row.note}`:""}</small></span><strong role="cell" aria-colspan={2}>{hasStatValue(row.away)?row.away:row.home}</strong></div>;
+      const bars=statBarPair(row.away,row.home);
+      return <div className={styles.visualStatRow} role="row" key={i} data-stat-bars={bars?true:undefined}>
+        <span className={styles.visualStatLabel} role="rowheader">{row.label}{row.note?<small>{row.note}</small>:null}</span>
+        {(["away","home"] as const).map(side=><div role="cell" className={styles.visualStatCell} key={side}><strong><ComparisonValue label={row.label} value={row[side]} opponent={row[side==="away"?"home":"away"]}/></strong>{bars?<span className={styles.statBarTrack} aria-hidden="true" title="Both teams use the same scale, including zero"><i style={{left:`${bars[side].left}%`,width:`${bars[side].width}%`,backgroundColor:readerSplitColor(game,game.sport,"moneyline",side)}}/><b style={{left:`${bars.zero}%`}}/></span>:null}</div>)}
+      </div>;
+    })}
   </div>;
 }
 function StatGroup({game,title,rows,note}:{game:DailyEdgeGameDto;title:string;rows:StatComparison[];note?:string}) {
@@ -222,9 +229,9 @@ function SportStats({sample,sport,marketKey,count}:{sample:ReviewSample;sport:Re
  if(sport==="mlb"&&marketKey==="first_inning"){
  const factors=sample.archiveMlbRecords?.first_inning.snapshot_json.auto_factors as Record<string,unknown>|undefined;
  const observed=stats.filter(({stat})=>!(factors?.nrfi_used_fallback_era===true&&/Starter 1st-inning (ERA|WHIP)/.test(stat.label))&&!(factors?.nrfi_used_top_of_order_data===false&&/Top-of-order OPS/.test(stat.label)));
- return <><MlbOpeningHistory sample={sample} rows={rows} count={count}/><StatGroup game={sample.game} title="Locked first-inning pitching & lineup context" note="Exact inputs captured with the selected first-inning record; historical game-log lookups above remain separate." rows={observed.map(({stat})=>({label:stat.label,away:/^no FI sample$/i.test(stat.awayValue??"")?"":stat.awayValue??"",home:/^no FI sample$/i.test(stat.homeValue??"")?"":stat.homeValue??""}))}/></>;
+ return <><MlbOpeningHistory sample={sample} rows={rows} count={count}/><StatGroup game={sample.game} title={sample.game.lockState==="locked"?"Locked first-inning pitching & lineup context":"First-inning pitching & lineup context"} note={sample.illustrative?"Illustrative opening-frame context.":sample.game.lockState==="locked"?"Exact inputs captured with the selected first-inning record; historical game-log lookups above remain separate.":"Published opening-frame context; completed-game history above is separate."} rows={observed.map(({stat})=>({label:stat.label,away:/^no FI sample$/i.test(stat.awayValue??"")?"":stat.awayValue??"",home:/^no FI sample$/i.test(stat.homeValue??"")?"":stat.homeValue??""}))}/></>;
  }
- return <>{hasHistory?<><RecentCards sample={sample} rows={rows}/><RecentCategory sample={sample} sport={sport} marketKey={marketKey} rows={rows}/><p className={styles.muted}>Completed games before this matchup · {rows[0].length} {sample.game.awayTeam}, {rows[1].length} {sample.game.homeTeam}. Team metrics keep their original sample windows.</p></>:null}{sport==="nhl"?<GoalieContext sample={sample}/>:null}{qb?<StatGroup game={sample.game} title="Upcoming quarterback context" rows={[{label:qb.label,away:qb.awayValue??"",home:qb.homeValue??""}]}/>:null}
+ return <>{hasHistory?<><RecentCards sample={sample} rows={rows}/><RecentCategory sample={sample} sport={sport} marketKey={marketKey} rows={rows}/><p className={styles.muted}>{sample.illustrative?"Fictional completed-game examples":"Completed games before this matchup"} · {rows[0].length} {sample.game.awayTeam}, {rows[1].length} {sample.game.homeTeam}. Team metrics keep their original sample windows.</p></>:null}{sport==="nhl"?<GoalieContext sample={sample}/>:null}{qb?<StatGroup game={sample.game} title="Upcoming quarterback context" rows={[{label:qb.label,away:qb.awayValue??"",home:qb.homeValue??""}]}/>:null}
  {sport==="mlb"?<div className={styles.availableStatsGrid}>{(["away","home"] as const).map(side=>{const starter=side==="away"?sample.game.awayStarter:sample.game.homeStarter;return starter?.name&&hasStatValue(starter.name)?<section className={styles.card} key={side}><h4>{sample.game[`${side}Team`]} starter</h4><strong>{starter.name}</strong></section>:null})}</div>:null}
  <StatGroup game={sample.game} title={sport==="nba"?"Team efficiency":sport==="cbb"?"Scoring & possession":sport==="nhl"?"Team & special teams":sport==="soccer"||sport==="ucl"?"Attack & defense":"Matchup context"} note="Stored team metrics · original sample windows." rows={stats.map(({stat,fromMarket})=>({label:stat.label,away:matchupDisplayValue(stat.label,stat.awayValue),home:matchupDisplayValue(stat.label,stat.homeValue),note:[/rating|efficiency/i.test(stat.label)&&/\/ 100/.test(`${stat.awayValue} ${stat.homeValue}`)?"Per 100 possessions":null,fromMarket!==marketKey?`${marketTitle(sport,fromMarket)} · shared team context`:null].filter(Boolean).join(" · ")||undefined}))}/>
  {sample.nhlReaderContext?.teamRows.length ? <StatGroup game={sample.game} title="Season scoring & special teams" note={`BALLDONTLIE · ${sample.nhlReaderContext.season}–${String(sample.nhlReaderContext.season+1).slice(-2)} regular season · retrieved ${timestamp(sample.nhlReaderContext.retrievedAt)}`} rows={sample.nhlReaderContext.teamRows}/> : null}

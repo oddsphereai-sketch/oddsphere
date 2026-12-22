@@ -9,7 +9,7 @@ const higher = [
   "Effective field goal percentage", "Field goal percentage", "3-point percentage", "Free throw percentage", "True shooting percentage",
   "Offensive rebound percentage", "Defensive rebound percentage", "Total rebound percentage", "Offensive rebound rate",
   "Assists / game", "Steals / game", "Blocks / game", "Offensive rebounds / game", "Defensive rebounds / game", "Total rebounds / game", "Assist percentage", "Assists / turnover",
-  "Points per game", "Points / game", "Points scored / game", "Scored / game", "Average scoring margin", "Won or drew", "Team scored", "Clean sheets",
+  "Runs scored / game", "Points per game", "Points / game", "Points scored / game", "Scored / game", "Average scoring margin", "Won or drew", "Team scored", "Clean sheets",
   "EPA / play", "First downs created / play", "Yards / drive", "Passing EPA / play", "Rushing EPA / play", "Line yards / carry", "Rushing opportunity rate",
   "Early-down EPA / play", "Early-down EPA success rate", "Third-down EPA success rate", "Red-zone EPA success rate", "Special-teams EPA / play",
   "Primary-passer success rate", "Primary-passer EPA / attempt", "Yards / play", "Offensive yards / play", "Rush yards / game", "Pass yards / game", "Net pass yards / game",
@@ -35,7 +35,7 @@ const directions = new Map<string, StatDirection>([...higher.map(label => [key(l
 /** Unknown metrics, pace, rest, samples, cumulative workload and betting frequencies stay neutral. */
 export function statDirection(label: string): StatDirection | null { return directions.get(key(label)) ?? null; }
 
-function number(value: string | null | undefined): { value: number; unit: string } | null {
+export function statNumber(value: string | null | undefined): { value: number; unit: string } | null {
   if (!value) return null;
   const text = value.trim().replace(/[−–]/g, "-");
   const fraction = /^(\d+)\s*\/\s*(\d+)$/.exec(text);
@@ -50,9 +50,20 @@ function number(value: string | null | undefined): { value: number; unit: string
 }
 
 export function compareStatValues(label: string, value: string, opponent: string | null | undefined): StatComparisonResult {
-  const direction = statDirection(label), own = number(value), other = number(opponent);
+  const direction = statDirection(label), own = statNumber(value), other = statNumber(opponent);
   if (!direction || !own || !other || own.unit !== other.unit) return { direction, status: "neutral" };
   if (Math.abs(own.value - other.value) < 1e-10) return { direction, status: "equal" };
   const better = direction === "higher" ? own.value > other.value : own.value < other.value;
   return { direction, status: better ? "better" : "worse" };
+}
+
+/** A shared zero-inclusive axis, never a share of money/tickets or a probability. */
+export function statBarPair(away: string, home: string) {
+ const a=statNumber(away),b=statNumber(home);
+ if(!a||!b||a.unit!==b.unit)return null;
+ const min=Math.min(0,a.value,b.value),max=a.unit==="%"?100:a.unit==="fraction"?1:Math.max(0,a.value,b.value);
+ if(max===min)return null;
+ const zero=(0-min)/(max-min)*100;
+ const bar=(n:number)=>{const end=(n-min)/(max-min)*100;return {left:Math.min(zero,end),width:Math.abs(end-zero)}};
+ return {zero,away:bar(a.value),home:bar(b.value)};
 }

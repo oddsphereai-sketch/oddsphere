@@ -787,7 +787,7 @@ check(
 );
 check(
   "Soccer board cards keep the approved shared desktop and mobile scale",
-  candidateDailyEdgeSource.includes('className={compactBody ? "flex flex-1 flex-col p-4" : "flex flex-1 flex-col p-5 sm:p-6"}') &&
+  candidateDailyEdgeSource.includes('className={compactBody ? "flex flex-1 flex-col p-5" : "flex flex-1 flex-col p-5 sm:p-6"}') &&
     candidateDailyEdgeSource.includes('className="text-[30px] font-black leading-none tracking-tight text-white sm:text-[34px]"') &&
     candidateDailyEdgeSource.includes('className="mt-4 grid grid-cols-3 gap-2"') &&
     candidateDailyEdgeSource.includes('min-h-[70px] rounded-lg border px-3 py-3 text-left transition sm:min-h-[76px] sm:px-3.5') &&

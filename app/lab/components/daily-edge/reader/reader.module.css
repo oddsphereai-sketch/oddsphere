@@ -499,3 +499,39 @@
 .comparisonLegend span:first-child { color:#7de0bf; }
 .comparisonLegend span:nth-child(2) { color:#e6a4b6; }
 @media(max-width:380px) { .formNumbers .comparisonValue { font-size:20px; gap:3px; } }
+
+/* Clear score identity and shared-scale team comparisons. Values remain literal. */
+.readerScoreTeam { display:flex; align-items:center; gap:10px; min-width:0; }
+.scoreTeamIdentity { display:flex; align-items:center; gap:6px; min-width:0; }
+.readerScoreline b[data-leading] { color:#94e1bb; }
+.readerScoreline .scoreTeamIdentity img { width:24px; height:24px; }
+.readerScoreline .scoreTeamIdentity strong { overflow-wrap:anywhere; }
+.visualStatRow { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:7px 20px; padding:14px; border-bottom:1px solid #ffffff10; }
+.visualStatRow:last-child { border-bottom:0; }
+.visualStatRow:nth-child(odd) { background:#ffffff02; }
+.visualStatLabel { grid-column:1/-1; color:#d9cfe4; font-size:12px; font-weight:600; }
+.visualStatLabel small { display:block; margin-top:3px; color:#a493b3; font-size:10px; font-weight:400; line-height:1.5; }
+.visualStatCell { min-width:0; display:flex; flex-direction:column; gap:6px; }
+.visualStatCell:last-child { align-items:flex-end; text-align:right; }
+.visualStatCell strong { font-size:15px; font-variant-numeric:tabular-nums; }
+.statBarTrack { position:relative; display:block; width:100%; height:7px; background:#ffffff0d; border-radius:3px; overflow:hidden; }
+.statBarTrack > i { position:absolute; top:0; bottom:0; border-radius:3px; box-shadow:inset 0 0 0 1px #ffffff38; }
+.statBarTrack > b { position:absolute; top:0; bottom:0; width:1px; background:#ffffff50; }
+.matchupScoreboard { min-height:90px; gap:12px; }
+.scoreboardLabel { font-size:10px; }
+.scoreboardNumbers { font-size:clamp(24px,7.5cqi,32px); }
+.scoreboardTeam strong { font-size:14px; }
+.matchupCardMeta > div { font-size:11px; }
+.cardPrice { font-size:11px; }.cardPrice strong { font-size:14px; }.cardPrice small { font-size:11px; }
+@media(max-width:600px) {
+ .readerScoreline { flex-direction:column; gap:6px; }
+ .readerScoreTeam { gap:7px; }.readerScoreline > div { gap:7px; }
+ .readerScoreline .scoreTeamIdentity strong { font-size:10px; }
+ .readerScoreline .scoreTeamIdentity img { width:20px; height:20px; }
+ .visualStatRow { padding:12px 10px; gap:7px 14px; }.visualStatLabel { font-size:11px; }
+ .visualStatCell strong { font-size:14px; }
+}
+
+.statTableHeader { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 20px; }
+.statTableHeader > span:first-child { grid-column:1/-1; }
+.statTableHeader > span:nth-child(2) { justify-self:start; }
