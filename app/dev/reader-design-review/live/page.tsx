@@ -6,7 +6,7 @@ import LiveReaderServer from "./LiveReaderServer";
 import {rememberLiveBoard} from "./snapshotRegistry";
 import type {ReviewSport} from "../contracts";
 import { withReadOnlyPreview } from "./readOnly";
-import styles from "../review.module.css";
+import styles from "@/app/lab/components/daily-edge/reader/reader.module.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "OddSphere · Live reader preview", robots: { index: false, follow: false } };
 export default async function LiveReaderPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {

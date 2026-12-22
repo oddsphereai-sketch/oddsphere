@@ -8,7 +8,7 @@ import {readPreviewContext,PreviewSlateChanged,statsMatchMarket} from "./clientC
 import { ReaderBody } from "../site/SiteReaderPreview";
 import { SelectedRead } from "../ReaderDesignReview";
 import type { ReviewSample, ReviewSport } from "../contracts";
-import styles from "../review.module.css";
+import styles from "@/app/lab/components/daily-edge/reader/reader.module.css";
 const root="/dev/reader-design-review/live";
 function LiveBody({game,marketKey,variant,sport,asOf,originalLockedAt,sourceToken}:{sourceToken?:string;originalLockedAt:string|null;game:Parameters<DevelopmentReaderBody>[0]["game"];marketKey:Parameters<DevelopmentReaderBody>[0]["marketKey"];variant:"mobile"|"desktop";sport:ReviewSport;asOf:string}) {
  const router=useRouter();
@@ -46,7 +46,7 @@ function LiveBody({game,marketKey,variant,sport,asOf,originalLockedAt,sourceToke
   window.addEventListener("oddsphere:reader-preview-refresh",update);
   return()=>{active=false;window.clearInterval(interval);document.removeEventListener("visibilitychange",update);window.removeEventListener("oddsphere:reader-preview-refresh",update)};
  },[asOf,originalLockedAt,sourceToken,game.id,sport,attempt,router]);
- if(receipt?.sample)return <>{receipt.error?<p role="status" className="px-4 py-2 text-xs text-violet-200">{receipt.error}</p>:null}{receipt.updating||receipt.checkedAsOf!==asOf?<p role="status" className="px-4 py-2 text-xs text-violet-200">Refreshing reader…</p>:null}<ReaderBody sample={receipt.sample} sport={sport} marketKey={marketKey} variant={variant} live statsLoading={receipt.statsLoading} statsError={receipt.statsError} onRetryStats={()=>setAttempt(n=>n+1)}/></>;
+ if(receipt?.sample)return <>{receipt.error?<p role="status" className="px-4 py-2 text-xs text-violet-200">{receipt.error}</p>:null}{receipt.updating||receipt.checkedAsOf!==asOf?<p role="status" className="px-4 py-2 text-xs text-violet-200">Refreshing reader…</p>:null}<ReaderBody sample={receipt.sample} sport={sport} marketKey={marketKey} variant={variant} live dataMode="live-preview" statsLoading={receipt.statsLoading} statsError={receipt.statsError} onRetryStats={()=>setAttempt(n=>n+1)}/></>;
  const fallback:ReviewSample={id:game.id,label:"Published game",game,asOf,sourceKey:"Current published board",sourceGeneratedAt:asOf,payloadSha256:"",history:{},availability:null};
  return <div className={`${styles.review} ${styles.siteReaderBody}`}><SelectedRead sample={fallback} marketKey={marketKey}/><div className={styles.body} role="status">{receipt?.error?<><p>{receipt.error}</p><button className={styles.textButton} onClick={()=>setAttempt(n=>n+1)}>Retry reader</button></>:receipt?.updating?"Updating reader to the current published slate…":"Loading market evidence…"}</div></div>;
 }

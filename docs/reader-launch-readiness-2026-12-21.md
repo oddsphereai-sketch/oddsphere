@@ -1,6 +1,8 @@
 # Reader and homepage launch readiness
 
-Status: private, live-connected preview; not a production release candidate yet. Preview worktree base: `3862309f85c5574bd955d7b59c39a40292dd5302`. No deployment, production flag, database record, model, grade, probability, stake, collector or prediction writer was changed.
+December 22 update: production composition and authenticated stats wiring are now on a separate staging candidate. See [current staging status](reader-staging-2026-12-22.md). The notes below describe the prior private preview checkpoint.
+
+Prior status: private, live-connected preview; not a production release candidate yet. Preview worktree base: `3862309f85c5574bd955d7b59c39a40292dd5302`. No deployment, production flag, database record, model, grade, probability, stake, collector or prediction writer was changed.
 
 ## Verified data and category coverage
 

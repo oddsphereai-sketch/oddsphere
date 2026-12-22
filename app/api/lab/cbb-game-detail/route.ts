@@ -27,7 +27,10 @@ export async function GET(request: NextRequest) {
     const locked = await overlayCbbLockedMemberGames({ ...board, games: [indexed] });
     const context = { ...board, games: board.games.map(game => game.id === gameId ? locked.games[0]! : game) };
     const detail = await overlayCbbReaderMarketEvidence(context, { gameIds: [gameId] });
-    return Response.json({ game: detail.games.find(game => game.id === gameId) },
+    const game=detail.games.find(game => game.id === gameId);
+    const expectedLock=request.nextUrl.searchParams.get("lock");
+    if(expectedLock!==null && expectedLock!==(game?.lockedAt??"none"))return Response.json({error:"published_game_changed"},{status:409,headers:{"Cache-Control":"no-store"}});
+    return Response.json({ game },
       { headers: { "Cache-Control": "private, max-age=15" } });
   } catch (error) {
     console.warn("CBB member detail read failed", error instanceof Error ? error.message : String(error));

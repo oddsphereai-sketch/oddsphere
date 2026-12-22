@@ -1,3 +1,5 @@
+import {isReaderExperienceEnabled} from "@/lib/config/readerExperience";
+import MarketingReaderDemo from "@/app/lab/components/daily-edge/reader/MarketingReaderDemo";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -314,7 +316,7 @@ function DailyEdgePreview({preview}:{preview?:ReactNode}) {
 }
 
 export async function HomePageContent({ presentation = "current", developmentPreview }: { presentation?: "current" | "candidate"; developmentPreview?:ReactNode }) {
-  const preview = process.env.NODE_ENV === "development" ? developmentPreview : undefined;
+  const preview = isReaderExperienceEnabled() ? <MarketingReaderDemo/> : process.env.NODE_ENV === "development" ? developmentPreview : undefined;
   const trackingSummary = await getPublicTrackRecordSummary();
 
   return (
@@ -334,7 +336,7 @@ export async function HomePageContent({ presentation = "current", developmentPre
           </p>
           <div className="mt-6 flex min-w-0 flex-col gap-3 sm:flex-row">
             <TrialButton className="w-full sm:w-auto" />
-            <HomepageDashboardPrototype developmentPreview={preview} />
+            <HomepageDashboardPrototype readerDemo={isReaderExperienceEnabled()?preview:undefined} developmentPreview={preview} />
           </div>
           <Link
             href="/how-it-works"

@@ -8,12 +8,13 @@ import { unifiedPredictionMarketHistory, UNIFIED_PREDICTION_MARKET_DISPLAY_RELEA
 
 const clock = (at: number) => new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-export function UnifiedPredictionMarketChart({ row, book, context, bookLabel, kind, now, range = "all", onRangeChange, developmentHeight }: {
+export function UnifiedPredictionMarketChart({ row, book, context, bookLabel, kind, now, range = "all", onRangeChange, developmentHeight, height }: {
   row: ReaderOutcome | null; book: PredictionMarketBookTrail | null; context: ReaderMarketMatch["context"];
-  bookLabel: string; kind: string | null; now: number; range?: "all" | "24h"; onRangeChange?: (range: "all" | "24h") => void; developmentHeight?: number;
+  bookLabel: string; kind: string | null; now: number; range?: "all" | "24h"; onRangeChange?: (range: "all" | "24h") => void; developmentHeight?: number; height?: number;
 }) {
   // Private layout review only; default coordinates and source history stay native.
-  const heightOffset = process.env.NODE_ENV === "development" && developmentHeight ? Math.max(135, Math.min(360, developmentHeight)) - 135 : 0;
+  const requestedHeight=height??(process.env.NODE_ENV==="development"?developmentHeight:undefined);
+  const heightOffset = requestedHeight ? Math.max(135, Math.min(360, requestedHeight)) - 135 : 0;
   const ref = useRef<HTMLDivElement>(null), id = useId();
   const [width, setWidth] = useState(300), [at, setAt] = useState<number | null>(null), [lineAt, setLineAt] = useState<number | null>(null);
   useEffect(() => {

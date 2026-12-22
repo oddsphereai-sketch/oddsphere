@@ -49,14 +49,15 @@ function labelAtBookLine(label:string,line:number|null|undefined):string {
     label.replace(/(?:[+−-]?\d+(?:\.\d+)?|PK)$/i,formatContractLine(line));
 }
 
-export default function PredictionMarketPanel({game,marketKey,variant,illustrativeSample=false,developmentEndpoint,developmentLayout}:{
+export default function PredictionMarketPanel({game,marketKey,variant,illustrativeSample=false,developmentEndpoint,developmentLayout,layout}:{
   game:DailyEdgeGameDto;marketKey:keyof DailyEdgeGameDto["markets"];variant:"mobile"|"desktop";illustrativeSample?:boolean;
   /** Private local review only; production keeps its existing endpoint. */
   developmentEndpoint?:string;
   /** Private composition review; normal member layout stays unchanged. */
   developmentLayout?:"reader";
+  layout?:"reader";
 }) {
-  const readerLayout=process.env.NODE_ENV==="development"&&developmentLayout==="reader";
+  const readerLayout=layout==="reader"||(process.env.NODE_ENV==="development"&&developmentLayout==="reader");
   const [receipt,setReceipt]=useState<Receipt&{key:string;checkedAt:number}|null>(null);
   const [range,setRange]=useState<"all"|"24h">("all");
   const [observedAt,setObservedAt]=useState(()=>Date.now());
@@ -179,7 +180,7 @@ export default function PredictionMarketPanel({game,marketKey,variant,illustrati
     <div data-market-chart-view="comparison" className="mt-1 min-w-0 sm:mt-0">
       {/* One shared chart keeps the Kalshi trace visible and the full number
           history below it. The range controls never change either source. */}
-      {frozen?<PredictionMarketChart row={outcome} book={plottedBook} context={context} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange} developmentHeight={readerLayout?(variant==="mobile"?200:240):undefined}/>:<UnifiedPredictionMarketChart row={outcome} book={book} context={context} bookLabel={bookLabel} kind={kind} now={current.checkedAt} range={range} onRangeChange={setRange} developmentHeight={readerLayout?(variant==="mobile"?200:240):undefined}/>}
+      {frozen?<PredictionMarketChart row={outcome} book={plottedBook} context={context} bookLabel={bookLabel} lockedAt={lockedAt} range={range} onRangeChange={setRange} height={readerLayout?(variant==="mobile"?200:240):undefined}/>:<UnifiedPredictionMarketChart row={outcome} book={book} context={context} bookLabel={bookLabel} kind={kind} now={current.checkedAt} range={range} onRangeChange={setRange} height={readerLayout?(variant==="mobile"?200:240):undefined}/>}
       {separateBookHistory?<RecordedSportsbookHistory book={book!} label={bookLabel} lockedAt={lockedAt}/>:null}
       {!frozen&&recordedReference?<details><summary className="text-[10px] text-[#ac9bbd]">Earlier {bookTitle(recordedReference.sportsbook)} history</summary><RecordedSportsbookHistory book={recordedReference} label={labelAtBookLine(selection?.label??selectedMarket.pick??bookLabel,recordedReference.line)} referenceFor={selectedMarket.currentPriceSportsbook??null}/></details>:null}
     </div>
@@ -302,9 +303,10 @@ function LegacyBookLineHistory({book,kind,start,end}:{book:PredictionMarketBookT
   return <div className="col-span-2 min-w-0" data-book-line-history={book.sportsbook}><p className="text-[10px] text-[#ac9bbd]">{kind==="total"?"Total":"Spread"} line {lineText(first[2])} → {lineText(last[2])}</p><svg role="img" aria-label={`${bookTitle(book.sportsbook)} same-book ${kind} line movement`} width="100%" height="24" viewBox="0 0 180 28" preserveAspectRatio="none"><title>{title}</title><path d={predictionMarketCurve(points,x,y).line} fill="none" stroke="#b7a0f4" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></div>;
 }
 
-export function PredictionMarketChart({row,book,context,bookLabel,lockedAt,range="all",onRangeChange,developmentHeight}:{row:ReaderOutcome|null;book:PredictionMarketBookTrail|null;context:ReaderMarketMatch["context"];bookLabel:string;lockedAt?:number;range?:"all"|"24h";onRangeChange?:(range:"all"|"24h")=>void;developmentHeight?:number}) {
+export function PredictionMarketChart({row,book,context,bookLabel,lockedAt,range="all",onRangeChange,developmentHeight,height}:{row:ReaderOutcome|null;book:PredictionMarketBookTrail|null;context:ReaderMarketMatch["context"];bookLabel:string;lockedAt?:number;range?:"all"|"24h";onRangeChange?:(range:"all"|"24h")=>void;developmentHeight?:number;height?:number}) {
   // Resize the drawing surface only; source observations and windows stay native.
-  const chartHeight=process.env.NODE_ENV==="development"&&developmentHeight?Math.max(128,Math.min(360,developmentHeight)):128;
+  const requestedHeight=height??(process.env.NODE_ENV==="development"?developmentHeight:undefined);
+  const chartHeight=requestedHeight?Math.max(128,Math.min(360,requestedHeight)):128;
   const heightOffset=chartHeight-128;
   const ref=useRef<HTMLDivElement>(null);
   const [width,setWidth]=useState(300);

@@ -11,8 +11,8 @@ async function main(){
  const after=functions(current);
  for(const [name,text] of functions(base)){if(name==="PredictionMarketPanel"||name==="PredictionMarketChart")continue;assert.equal(after.get(name),text,`${name}: keep existing chart renderer and history rules`);count++;}
  assert(current.includes('process.env.NODE_ENV==="development"&&(developmentEndpoint==="/dev/reader-design-review/chart"||developmentEndpoint==="/dev/reader-design-review/live/chart")'));
- const site=readFileSync("app/dev/reader-design-review/site/SiteReaderPreview.tsx","utf8");
- assert(site.includes('import PredictionMarketPanel from "@/app/lab/components/daily-edge/PredictionMarketPanel"'));
+ const site=readFileSync("app/lab/components/daily-edge/reader/ReaderBody.tsx","utf8");
+ assert(site.includes('import PredictionMarketPanel from "../PredictionMarketPanel"'));
  assert(site.includes('variant={variant}')&&site.includes('data-native-chart'));
  assert(!site.includes('ComparisonHistory'),"The site preview cannot substitute a hand-drawn chart");
  const route=readFileSync("app/dev/reader-design-review/chart/route.ts","utf8");

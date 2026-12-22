@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import ProductAppFrame from "@/app/lab/components/ProductAppFrame";
 import SiteReaderPreview from "./SiteReaderPreview";
 import { loadSiteReaderData } from "./siteData";
-import styles from "../review.module.css";
+import styles from "@/app/lab/components/daily-edge/reader/reader.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "OddSphere · Private reader preview", robots: { index: false, follow: false } };

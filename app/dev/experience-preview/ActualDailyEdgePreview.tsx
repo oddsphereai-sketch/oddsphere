@@ -193,6 +193,8 @@ const MLB_TEAM_ACCENT: Record<string, string> = {
 
 export type DevelopmentReaderBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; sport: Sport; variant: "desktop" | "mobile" }) => ReactNode;
 
+export type ReaderPresentation = {body:DevelopmentReaderBody;header:DevelopmentReaderBody;card:DevelopmentCardBody;autoOpen?:boolean};
+
 export type DevelopmentCardBody = (context: { game: DailyEdgeGameDto; marketKey: MarketKey; market: MarketEdgeDto; sport: Sport; score: {away: number; home: number} | null }) => ReactNode;
 
 export default function ActualDailyEdgePreview({
@@ -213,6 +215,7 @@ export default function ActualDailyEdgePreview({
   activePreviewSports = [],
   sportSwitchDestinations,
   onEmbeddedSportChange,
+  readerPresentation,
   developmentReaderBody,
   developmentCardBody,
   developmentSportActivity,
@@ -221,6 +224,7 @@ export default function ActualDailyEdgePreview({
   developmentReaderHeader,
   developmentAutoOpen = false,
 }: {
+  readerPresentation?: ReaderPresentation;
   /** Local reader review only. Ignored in every production build. */
   developmentReaderBody?: DevelopmentReaderBody;
   developmentCardBody?: DevelopmentCardBody;
@@ -247,10 +251,10 @@ export default function ActualDailyEdgePreview({
   sportSwitchDestinations?: Partial<Record<Sport, string>>;
   onEmbeddedSportChange?: (sport: Sport) => void;
 }) {
-  const cardBody = process.env.NODE_ENV === "development" ? developmentCardBody : undefined;
-  const readerBody = process.env.NODE_ENV === "development" ? developmentReaderBody : undefined;
-  const readerHeader = process.env.NODE_ENV === "development" ? developmentReaderHeader : undefined;
-  const autoOpen = process.env.NODE_ENV === "development" && developmentAutoOpen;
+  const cardBody = readerPresentation?.card ?? (process.env.NODE_ENV === "development" ? developmentCardBody : undefined);
+  const readerBody = readerPresentation?.body ?? (process.env.NODE_ENV === "development" ? developmentReaderBody : undefined);
+  const readerHeader = readerPresentation?.header ?? (process.env.NODE_ENV === "development" ? developmentReaderHeader : undefined);
+  const autoOpen = readerPresentation?.autoOpen ?? (process.env.NODE_ENV === "development" && developmentAutoOpen);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -310,7 +314,7 @@ export default function ActualDailyEdgePreview({
   const [sample, setSample] = useState<5 | 10>(10);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(initialReaderRequested || autoOpen && !embeddedSample);
   const [availability, setAvailability] = useState<PreviewAvailabilityByGame>(initialAvailability);
-  const [footballGameDetails, setFootballGameDetails] = useState<Record<string, { game: DailyEdgeGameDto; asOf: string }>>({});
+  const [footballGameDetails, setFootballGameDetails] = useState<Record<string, { game: DailyEdgeGameDto; original: DailyEdgeGameDto; sourceLock: string; asOf: string }>>({});
   const footballDetailRequests = useRef(new Map<string, Promise<DailyEdgeGameDto | null>>());
   const footballSelectionRequest = useRef(0);
   const [footballReaderRequest, setFootballReaderRequest] = useState<{ gameId: string; status: "loading" | "failed" } | null>(null);
@@ -450,9 +454,22 @@ export default function ActualDailyEdgePreview({
     const boardGame = (sport === "cbb" ? scopedGames : displaySnapshot.games)
       .find((candidate) => candidate.id === gameId) ?? scopedGames[0];
     const detail = boardGame ? footballGameDetails[boardGame.id] : undefined;
-    return boardGame ? detail?.asOf === displaySnapshot.as_of && deferredFootballGames.has(boardGame.id) ? detail.game : boardGame : undefined;
+    return boardGame ? detail?.asOf === displaySnapshot.as_of && detail.sourceLock===(boardGame.lockedAt??"none") && deferredFootballGames.has(boardGame.id) ? detail.game : boardGame : undefined;
   }, [footballGameDetails, displaySnapshot.games, displaySnapshot.as_of, deferredFootballGames, gameId, scopedGames, sport]);
-  const readerDetailState = footballReaderRequest?.gameId === game?.id && footballGameDetails[game?.id ?? ""]?.asOf !== displaySnapshot.as_of
+  const selectedSourceLock=renderedSnapshot.games.find(row=>row.id===game?.id)?.lockedAt??"none";
+  const hasCurrentDetail=(id:string)=>footballGameDetails[id]?.asOf===displaySnapshot.as_of && footballGameDetails[id]?.sourceLock===(renderedSnapshot.games.find(row=>row.id===id)?.lockedAt??"none");
+  const originalGame = game ? (hasCurrentDetail(game.id)
+    ? footballGameDetails[game.id].original : renderedSnapshot.games.find(row=>row.id===game.id) ?? game) : undefined;
+  // Auto-open uses the same authenticated detail read as a card click.
+  useEffect(() => {
+    if (!readerPresentation || !readerOpen || !game || !deferredFootballGames.has(game.id) || hasCurrentDetail(game.id)) return;
+    let active=true;
+    void loadFootballGameDetail(game.id).then(detail=>{if(active)setFootballReaderRequest(detail?null:{gameId:game.id,status:"failed"})});
+    return()=>{active=false};
+    // loadFootballGameDetail coalesces requests by board and game identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[readerPresentation,readerOpen,game?.id,displaySnapshot.as_of,selectedSourceLock,deferredFootballGames]);
+  const readerDetailState = readerPresentation && readerOpen && game && deferredFootballGames.has(game.id) && !hasCurrentDetail(game.id) && footballReaderRequest?.status !== "failed" ? "loading" : footballReaderRequest?.gameId === game?.id && !hasCurrentDetail(game?.id??"")
     ? footballReaderRequest?.status ?? null : null;
 
   useEffect(() => {
@@ -492,7 +509,7 @@ export default function ActualDailyEdgePreview({
   }, [displaySnapshot.date, displaySnapshot.games, embeddedSample, readerBody, sport]);
 
   useEffect(() => {
-    if (embeddedSample || readerBody) return;
+    if (embeddedSample || readerBody && !readerPresentation) return;
     const controller = new AbortController();
     fetch("/api/lab/daily-edge-sport-activity", { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
@@ -504,7 +521,7 @@ export default function ActualDailyEdgePreview({
         // product-priority order remains usable when this read is unavailable.
       });
     return () => controller.abort();
-  }, [embeddedSample, readerBody]);
+  }, [embeddedSample, readerBody, readerPresentation]);
 
   if (!game) {
     const basketballSchedule = sport === "nba" ? displaySnapshot.nbaRollingSchedule :
@@ -527,15 +544,17 @@ export default function ActualDailyEdgePreview({
 
   function loadFootballGameDetail(gameIdToLoad: string): Promise<DailyEdgeGameDto | null> {
     const loaded = footballGameDetails[gameIdToLoad];
-    if (loaded?.asOf === displaySnapshot.as_of) return Promise.resolve(loaded.game);
+    if (loaded && hasCurrentDetail(gameIdToLoad)) return Promise.resolve(loaded.game);
     if ((sport !== "cfb" && sport !== "nfl" && sport !== "cbb") || !deferredFootballGames.has(gameIdToLoad)) {
       return Promise.resolve(null);
     }
     const detailAsOf = displaySnapshot.as_of;
-    const requestKey = `${detailAsOf}:${gameIdToLoad}`;
+    const sourceLock=renderedSnapshot.games.find(row=>row.id===gameIdToLoad)?.lockedAt??"none";
+    const requestKey = `${detailAsOf}:${gameIdToLoad}:${sourceLock}`;
     const existing = footballDetailRequests.current.get(requestKey);
     if (existing) return existing;
     const params = new URLSearchParams({ game: gameIdToLoad });
+    if(readerPresentation)params.set("lock",renderedSnapshot.games.find(row=>row.id===gameIdToLoad)?.lockedAt??"none");
     const detailEndpoint = sport === "nfl"
       ? "/api/lab/nfl-game-detail"
       : sport === "cbb" ? "/api/lab/cbb-game-detail"
@@ -543,11 +562,11 @@ export default function ActualDailyEdgePreview({
     const localDetail = process.env.NODE_ENV === "development" && developmentDetailEndpoint === "/dev/reader-design-review/live/detail";
     if (localDetail) { if(developmentSourceToken)params.set("source",developmentSourceToken); params.set("sport", sport); params.set("asOf", detailAsOf); params.set("lock", displaySnapshot.games.find(candidate => candidate.id === gameIdToLoad)?.lockedAt ?? "none"); }
     const request = fetch(`${localDetail ? developmentDetailEndpoint : detailEndpoint}?${params.toString()}`, { signal: AbortSignal.timeout(10_000) })
-      .then((response) => { if (localDetail && response.status === 409) router.refresh(); return response.ok ? response.json() : null; })
+      .then((response) => { if ((localDetail || readerPresentation) && response.status === 409) router.refresh(); return response.ok ? response.json() : null; })
       .then((body: { game?: DailyEdgeGameDto; availability?: DailyEdgeGameAvailability | null } | null) => {
         if (!body?.game || body.game.id !== gameIdToLoad) return null;
         const normalized = normalizeCandidateGame(body.game, sport);
-        setFootballGameDetails((current) => ({ ...current, [gameIdToLoad]: { game: normalized, asOf: detailAsOf } }));
+        setFootballGameDetails((current) => ({ ...current, [gameIdToLoad]: { game: normalized, original: body.game!, sourceLock, asOf: detailAsOf } }));
         if (body.availability) {
           setAvailability((current) => ({ ...current, [gameIdToLoad]: body.availability! }));
         }
@@ -565,7 +584,7 @@ export default function ActualDailyEdgePreview({
 
   async function selectGame(next: DailyEdgeGameDto, nextMarket: MarketKey = primaryMarket(next)) {
     const requestId = ++footballSelectionRequest.current;
-    const needsDetail = (sport === "cfb" || sport === "nfl" || sport === "cbb") && deferredFootballGames.has(next.id) && footballGameDetails[next.id]?.asOf !== displaySnapshot.as_of;
+    const needsDetail = (sport === "cfb" || sport === "nfl" || sport === "cbb") && deferredFootballGames.has(next.id) && !hasCurrentDetail(next.id);
     setFootballReaderRequest(needsDetail ? { gameId: next.id, status: "loading" } : null);
     // A tap opens the reader immediately; deferred evidence must not hold the
     // interaction hostage or make a second tap necessary.
@@ -674,18 +693,18 @@ export default function ActualDailyEdgePreview({
 
       <div ref={readerRef} className={selectedCbbSchedule || embeddedSample && !!readerBody ? "scroll-mt-4" : "hidden scroll-mt-4 sm:block"}>
         {selectedCbbSchedule ? <CbbScheduledReader game={selectedCbbSchedule} /> : readerOpen ? <div>
-          <ReaderSurface developmentReaderHeader={readerHeader} developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onCollapse={collapseReader} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
+          <ReaderSurface originalGame={originalGame} developmentReaderHeader={readerHeader} developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onCollapse={collapseReader} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
         </div> : <CollapsedReader game={game} market={market} marketKey={marketKey} sport={sport} onOpen={() => selectGame(game, marketKey)} onOpenMarket={(nextMarket) => selectGame(game, nextMarket)} index={scopedGameIndex} total={scopedGames.length} />}
       </div>
 
-      <EdgeBoard developmentCardBody={cardBody} key={sport === "cbb" ? cbbBoardDate : "current"} games={scopedGames} sport={sport} activeId={selectedCbbScheduleId === null ? game.id : ""} activeMarket={marketKey} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} groupByDay={Boolean(renderedWeeklySlate) || sport === "cbb" || !!readerBody && !embeddedSample} cfbScopeControl={cfbScopeControl} marketingSample={embeddedSample} cbbScheduledGames={cbbDailySchedule?.games} activeCbbScheduledId={selectedCbbScheduleId} selectCbbScheduledGame={selectCbbScheduledGame} />
+      <EdgeBoard cardPresentation={cardBody} key={sport === "cbb" ? cbbBoardDate : "current"} games={scopedGames} sport={sport} activeId={selectedCbbScheduleId === null ? game.id : ""} activeMarket={marketKey} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} groupByDay={Boolean(renderedWeeklySlate) || sport === "cbb" || !!readerBody && !embeddedSample} cfbScopeControl={cfbScopeControl} marketingSample={embeddedSample} cbbScheduledGames={cbbDailySchedule?.games} activeCbbScheduledId={selectedCbbScheduleId} selectCbbScheduledGame={selectCbbScheduledGame} />
 
       {sport === "nba" && displaySnapshot.nbaRollingSchedule?.games.length ? (
         <BasketballRollingSchedule schedule={displaySnapshot.nbaRollingSchedule} sport="nba" />
       ) : null}
 
       {mobileSheetOpen ? (
-        <MobileReaderSheet developmentReaderHeader={readerHeader} developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onClose={collapseReader} onSportChange={switchSport} onSportPrefetch={prefetchSport} activePreviewSports={activePreviewSports} sportActivity={sportActivity} soccerCompetition={soccerCompetition} onPrev={scopedGameIndex > 0 ? () => selectAdjacentGame(-1) : null} onNext={scopedGameIndex < scopedGames.length - 1 ? () => selectAdjacentGame(1) : null} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
+        <MobileReaderSheet originalGame={originalGame} developmentReaderHeader={readerHeader} developmentReaderBody={readerBody} game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability[game.id] ?? null} sample={sample} setSample={setSample} deepOpen={deepOpen} setDeepOpen={setDeepOpen} deepView={deepView} setDeepView={setDeepView} setMarket={selectMarket} onClose={collapseReader} onSportChange={switchSport} onSportPrefetch={prefetchSport} activePreviewSports={activePreviewSports} sportActivity={sportActivity} soccerCompetition={soccerCompetition} onPrev={scopedGameIndex > 0 ? () => selectAdjacentGame(-1) : null} onNext={scopedGameIndex < scopedGames.length - 1 ? () => selectAdjacentGame(1) : null} index={scopedGameIndex} total={scopedGames.length} illustrativeSample={embeddedSample} detailState={readerDetailState} onRetryDetail={() => void selectGame(game, marketKey)} />
       ) : null}
 
       {reviewMode ? <p className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-700">
@@ -735,6 +754,7 @@ function normalizeSoccerSide(pick: string | null): string | null {
 }
 
 type ReaderSurfaceProps = {
+  originalGame?: DailyEdgeGameDto;
   developmentReaderHeader?: DevelopmentReaderBody;
   developmentReaderBody?: DevelopmentReaderBody;
   game: DailyEdgeGameDto;
@@ -876,14 +896,14 @@ function ReaderDetailPending({ state, onRetry }: { state: "loading" | "failed"; 
   </div>;
 }
 
-function ReaderSurface({ game, market, marketKey, sport, history, pitcherFirstInningHistory, availability, sample, setSample, deepOpen, setDeepOpen, deepView, setDeepView, setMarket, onCollapse, index, total, illustrativeSample, detailState, onRetryDetail, developmentReaderBody, developmentReaderHeader }: ReaderSurfaceProps) {
+function ReaderSurface({ originalGame, game, market, marketKey, sport, history, pitcherFirstInningHistory, availability, sample, setSample, deepOpen, setDeepOpen, deepView, setDeepView, setMarket, onCollapse, index, total, illustrativeSample, detailState, onRetryDetail, developmentReaderBody, developmentReaderHeader }: ReaderSurfaceProps) {
   return (
     <section className="overflow-hidden rounded-2xl border border-violet-400/30 bg-[#100e18] shadow-[0_0_0_1px_rgba(124,58,237,0.10),0_24px_90px_-48px_rgba(124,58,237,0.95)]">
       {isUclGame(game) ? <MatchupColorAccent game={game} sport={sport} /> : null}
       <ReaderHeader game={game} market={market} sport={sport} onCollapse={onCollapse} index={index} total={total} />
-      {developmentReaderHeader?.({game,marketKey,sport,variant:"desktop"})}
-      <MarketStrip game={game} sport={sport} active={marketKey} setActive={setMarket} gradeLabels={!!developmentReaderBody} />
-      {detailState ? <ReaderDetailPending state={detailState} onRetry={onRetryDetail} /> : developmentReaderBody ? developmentReaderBody({ game, marketKey, sport, variant: "desktop" }) : <>
+      {developmentReaderHeader?.({game:originalGame??game,marketKey,sport,variant:"desktop"})}
+      <MarketStrip game={developmentReaderBody?(originalGame??game):game} sport={sport} active={marketKey} setActive={setMarket} gradeLabels={!!developmentReaderBody} />
+      {detailState ? <ReaderDetailPending state={detailState} onRetry={onRetryDetail} /> : developmentReaderBody ? developmentReaderBody({ game:originalGame??game, marketKey, sport, variant: "desktop" }) : <>
       <ReaderEvidence game={game} market={market} marketKey={marketKey} sport={sport} history={history} pitcherFirstInningHistory={pitcherFirstInningHistory} availability={availability} sample={sample} illustrativeSample={illustrativeSample} />
       <DeepResearchToggle open={deepOpen} setOpen={setDeepOpen} market={market} marketKey={marketKey} game={game} illustrativeSample={illustrativeSample} />
       {deepOpen ? <DeepResearch game={game} market={market} marketKey={marketKey} sport={sport} history={history} sample={sample} setSample={setSample} view={deepView} setView={setDeepView} illustrativeSample={illustrativeSample} /> : null}
@@ -997,10 +1017,10 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
             <button type="button" onClick={onNext ?? undefined} disabled={onNext === null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">Next →</button>
           </div>
         </div>
-        {reader.developmentReaderHeader?.({game:reader.game,marketKey:reader.marketKey,sport:reader.sport,variant:"mobile"})}
-        <div className="shrink-0"><MarketStrip gradeLabels={!!reader.developmentReaderBody} game={reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
+        {reader.developmentReaderHeader?.({game:reader.originalGame??reader.game,marketKey:reader.marketKey,sport:reader.sport,variant:"mobile"})}
+        <div className="shrink-0"><MarketStrip gradeLabels={!!reader.developmentReaderBody} game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" data-reader-scroll-body>
-          {reader.detailState ? <ReaderDetailPending state={reader.detailState} onRetry={reader.onRetryDetail} /> : reader.developmentReaderBody ? reader.developmentReaderBody({ game: reader.game, marketKey: reader.marketKey, sport: reader.sport, variant: "mobile" }) : <>
+          {reader.detailState ? <ReaderDetailPending state={reader.detailState} onRetry={reader.onRetryDetail} /> : reader.developmentReaderBody ? reader.developmentReaderBody({ game: reader.originalGame??reader.game, marketKey: reader.marketKey, sport: reader.sport, variant: "mobile" }) : <>
           <ReaderEvidence game={reader.game} market={reader.market} marketKey={reader.marketKey} sport={reader.sport} history={reader.history} pitcherFirstInningHistory={reader.pitcherFirstInningHistory} availability={reader.availability} sample={reader.sample} illustrativeSample={reader.illustrativeSample} />
           <DeepResearchToggle open={reader.deepOpen} setOpen={reader.setDeepOpen} market={reader.market} marketKey={reader.marketKey} game={reader.game} illustrativeSample={reader.illustrativeSample} />
           {reader.deepOpen ? <DeepResearch game={reader.game} market={reader.market} marketKey={reader.marketKey} sport={reader.sport} history={reader.history} sample={reader.sample} setSample={reader.setSample} view={reader.deepView} setView={reader.setDeepView} illustrativeSample={reader.illustrativeSample} /> : null}
@@ -2754,7 +2774,7 @@ export function cbbBoardEntriesForFilter(analyzed: DailyEdgeGameDto[], pending: 
   return cbbChronologicalBoardEntries(analyzed, filter === "all" ? pending : []);
 }
 
-export function EdgeBoard({ games, sport, activeId, activeMarket, selectGame, prefetchGameDetail, groupByDay = false, cfbScopeControl, marketingSample = false, cbbScheduledGames = [], activeCbbScheduledId = null, selectCbbScheduledGame, developmentCardBody }: { developmentCardBody?: DevelopmentCardBody; games: DailyEdgeGameDto[]; sport: Sport; activeId: string; activeMarket: MarketKey; selectGame: (game: DailyEdgeGameDto, market?: MarketKey) => void | Promise<void>; prefetchGameDetail: (game: DailyEdgeGameDto) => void; groupByDay?: boolean; cfbScopeControl?: { active: CfbBoardScope; fbsCount: number; divisionICount: number; onChange: (scope: CfbBoardScope) => void }; marketingSample?: boolean; cbbScheduledGames?: CbbRollingScheduleDto["games"]; activeCbbScheduledId?: number | null; selectCbbScheduledGame?: (game: CbbRollingScheduleDto["games"][number]) => void }) {
+export function EdgeBoard({ games, sport, activeId, activeMarket, selectGame, prefetchGameDetail, groupByDay = false, cfbScopeControl, marketingSample = false, cbbScheduledGames = [], activeCbbScheduledId = null, selectCbbScheduledGame, developmentCardBody, cardPresentation }: { cardPresentation?: DevelopmentCardBody; developmentCardBody?: DevelopmentCardBody; games: DailyEdgeGameDto[]; sport: Sport; activeId: string; activeMarket: MarketKey; selectGame: (game: DailyEdgeGameDto, market?: MarketKey) => void | Promise<void>; prefetchGameDetail: (game: DailyEdgeGameDto) => void; groupByDay?: boolean; cfbScopeControl?: { active: CfbBoardScope; fbsCount: number; divisionICount: number; onChange: (scope: CfbBoardScope) => void }; marketingSample?: boolean; cbbScheduledGames?: CbbRollingScheduleDto["games"]; activeCbbScheduledId?: number | null; selectCbbScheduledGame?: (game: CbbRollingScheduleDto["games"][number]) => void }) {
   const [filter, setFilter] = useState<BoardFilter>("all");
   const [focus, setFocus] = useState<MarketKey | null>(null);
   const [cfbSearch, setCfbSearch] = useState("");
@@ -2923,7 +2943,7 @@ export function EdgeBoard({ games, sport, activeId, activeMarket, selectGame, pr
           return <section key={date || "slate"}>
             {date ? <div className="mb-3 flex items-center gap-3 border-b border-white/[0.07] pb-2"><span className="rounded-lg border border-violet-400/25 bg-violet-500/[0.08] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em] text-violet-100">{date === "Unscheduled" ? "Date TBD" : boardDateLabel(rows[0]?.game.gameStartAt, groupingTimeZone)}</span><span className="text-[9px] font-bold text-gray-600">{rows.length} {rows.length === 1 ? "match" : "matches"}</span></div> : null}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map((entry) => entry.kind === "analyzed"
-              ? <BoardGameCard developmentCardBody={process.env.NODE_ENV === "development" ? developmentCardBody : undefined} key={entry.game.id} game={entry.game} sport={sport} headlineMarket={headlineMarketFor(entry.game)} active={activeId === entry.game.id} activeMarket={activeId === entry.game.id ? activeMarket : null} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} illustrativeSample={marketingSample} />
+              ? <BoardGameCard developmentCardBody={cardPresentation ?? (process.env.NODE_ENV === "development" ? developmentCardBody : undefined)} key={entry.game.id} game={entry.game} sport={sport} headlineMarket={headlineMarketFor(entry.game)} active={activeId === entry.game.id} activeMarket={activeId === entry.game.id ? activeMarket : null} selectGame={selectGame} prefetchGameDetail={prefetchGameDetail} illustrativeSample={marketingSample} />
               : selectCbbScheduledGame ? <CbbScheduledCard key={entry.game.id} game={entry.game} active={activeCbbScheduledId === entry.game.externalId} onSelect={selectCbbScheduledGame} /> : null)}</div>
           </section>;
         })}
@@ -2941,7 +2961,7 @@ function cfbGameMatchesSearch(game: Pick<DailyEdgeGameDto, "awayTeam" | "homeTea
 }
 
 function BoardGameCard({ game, sport, headlineMarket, active, activeMarket, selectGame, prefetchGameDetail, illustrativeSample = false, developmentCardBody }: { developmentCardBody?: DevelopmentCardBody; game: DailyEdgeGameDto; sport: Sport; headlineMarket: MarketKey; active: boolean; activeMarket: MarketKey | null; selectGame: (game: DailyEdgeGameDto, market?: MarketKey) => void | Promise<void>; prefetchGameDetail: (game: DailyEdgeGameDto) => void; illustrativeSample?: boolean }) {
-  const compactBody = process.env.NODE_ENV === "development" ? developmentCardBody : undefined;
+  const compactBody = developmentCardBody;
   const finalScore = game.result?.finalScore ?? null;
   const headlineKey = headlineMarket;
   const headlineMarketData = game.markets[headlineKey];
