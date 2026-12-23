@@ -4,6 +4,9 @@ on:
     paths:
       - 'app/dev/experience-preview/ActualDailyEdgePreview.tsx'
       - 'app/lab/components/daily-edge/reader/**'
+      - 'lib/services/dailyEdge/reader/**'
+      - 'app/dev/reader-design-review/live/sportStats.ts'
+      - 'scripts/test-reader-nfl-recent-stats.ts'
       - 'scripts/test-reader-mobile-compact.tsx'
       - 'scripts/test-reader-quarterback-context.tsx'
       - 'scripts/test-reader-cbb-sample-context.tsx'
@@ -31,6 +34,7 @@ jobs:
           node --import tsx scripts/test-reader-mobile-compact.tsx
           node --import tsx scripts/test-reader-quarterback-context.tsx
           NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1 SUPABASE_SERVICE_ROLE_KEY=test BALLDONTLIE_API_KEY=test node --import tsx scripts/test-reader-nfl-passing-outcomes.tsx
+          NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1 SUPABASE_SERVICE_ROLE_KEY=test BALLDONTLIE_API_KEY=test node --import tsx scripts/test-reader-nfl-recent-stats.ts
           node --import tsx scripts/test-reader-cbb-sample-context.tsx
           node --import tsx scripts/test-reader-customer-attribution.tsx
           node --import tsx scripts/test-reader-split-contrast.ts

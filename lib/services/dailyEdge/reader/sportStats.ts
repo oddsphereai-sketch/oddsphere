@@ -1,3 +1,4 @@
+import { nflRecentStats } from "@/app/lab/components/daily-edge/reader/nflRecentStats";
 import { supabase } from "@/lib/db/supabase";
 import type { ReviewSample } from "@/app/lab/components/daily-edge/reader/contracts";
 import { readerStatsRead } from "./statsCache";
@@ -43,19 +44,15 @@ export async function attachNflStats(sample:ReviewSample,season:number){
  // Supplement only actual completed games since the durable season state.
  // The provider lookup changes descriptive Stats, never the original game DTO.
  try{
-  const enriched=await readerStatsRead(`nfl-recent-boxes:${season}:${context.updatedAt}`,300_000,async()=>{
+  const enriched=await readerStatsRead(`nfl-recent-boxes:r2:${season}:${context.updatedAt}`,300_000,async()=>{
    const week=Math.min(18,context.completeThroughWeek+1),rows=await bdlRows("nfl/v1/games",{"seasons[]":String(season),"season_type[]":"2","weeks[]":String(week)});
    type Row={id:number;season:number;week:number;date:string;status_state:string;home_team_score:number;visitor_team_score:number;home_team:{abbreviation:string};visitor_team:{abbreviation:string}};
    const team=(s:string)=>({LAR:"LA",WSH:"WAS"}[s]??s),existing=new Set(context.games.map(g=>g.gameId));
-   const games=(rows as unknown as Row[]).filter(g=>g.status_state==="final"&&!existing.has(String(g.id))&&Date.parse(g.date)<Date.now()&&Number.isFinite(g.home_team_score)&&Number.isFinite(g.visitor_team_score)).map(g=>({gameId:String(g.id),season:g.season,week:g.week,scheduledStart:g.date,status:"final",awayTeam:team(g.visitor_team.abbreviation),homeTeam:team(g.home_team.abbreviation),awayScore:g.visitor_team_score,homeScore:g.home_team_score}));
+   const games=(rows as unknown as Row[]).filter(g=>g.status_state==="final"&&!existing.has(String(g.id))&&Date.parse(g.date)<Date.now()&&Number.isFinite(g.home_team_score)&&Number.isFinite(g.visitor_team_score)).map(g=>({gameId:String(g.id),season:g.season,week:g.week,scheduledStart:g.date,status:"final" as const,awayTeam:team(g.visitor_team.abbreviation),homeTeam:team(g.home_team.abbreviation),awayScore:g.visitor_team_score,homeScore:g.home_team_score}));
    if(!games.length)return context;
-   const ids=games.map(g=>g.gameId),byId=new Map(games.map(g=>[g.gameId,g]));
+   const ids=games.map(g=>g.gameId);
    const [rawStats,rawTeams]=await Promise.all([bdlRows("nfl/v1/stats",{"game_ids[]":ids},20),bdlRows("nfl/v1/team_stats",{"game_ids[]":ids},8)]);
-   type PlayerRow={game:{id:number};team:{abbreviation:string};player:{id:number;first_name:string;last_name:string};passing_attempts:number;passing_completions:number;passing_yards:number;passing_touchdowns?:number;passing_tds?:number;passing_interceptions:number;rushing_yards:number};
-   const quarterbacks=(rawStats as unknown as PlayerRow[]).filter(r=>byId.has(String(r.game.id))&&r.passing_attempts>0&&[r.passing_attempts,r.passing_completions,r.passing_yards,r.rushing_yards].every(Number.isFinite)).map(r=>({gameId:String(r.game.id),playerId:String(r.player.id),team:team(r.team.abbreviation),playerName:[r.player.first_name,r.player.last_name].filter(Boolean).join(" "),passing_attempts:r.passing_attempts,passing_completions:r.passing_completions,passing_yards:r.passing_yards,rushing_yards:r.rushing_yards,passing_tds:r.passing_touchdowns??r.passing_tds??null,passing_interceptions:r.passing_interceptions}));
-   const fields={totalYards:"total_yards",totalOffensivePlays:"total_offensive_plays",rushingYards:"rushing_yards",netPassingYards:"net_passing_yards",thirdDownConversions:"third_down_conversions",thirdDownAttempts:"third_down_attempts",turnovers:"turnovers",firstDowns:"first_downs",sacksAllowed:"sacks_allowed",redZoneScores:"red_zone_scores",redZoneAttempts:"red_zone_attempts",fourthDownConversions:"fourth_down_conversions",fourthDownAttempts:"fourth_down_attempts",possessionTimeSeconds:"possession_time_seconds"};
-   type TeamRow={game:{id:number};team:{abbreviation:string};[key:string]:unknown};
-   const teamStats=(rawTeams as unknown as TeamRow[]).filter(r=>byId.has(String(r.game.id))).map(r=>({gameId:String(r.game.id),team:team(r.team.abbreviation),...Object.fromEntries(Object.entries(fields).map(([key,source])=>[key,typeof r[source]==="number"?r[source]:null]))}));
+   const {quarterbacks,teamStats}=nflRecentStats(games,rawStats,rawTeams);
    return {...context,updatedAt:new Date().toISOString(),games:[...context.games,...games],teamStats:[...context.teamStats,...teamStats],quarterbacks:[...context.quarterbacks,...quarterbacks]};
   });
   sample.nflContext=enriched as ReviewSample["nflContext"];
