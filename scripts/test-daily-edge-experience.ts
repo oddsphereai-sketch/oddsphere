@@ -1356,7 +1356,8 @@ check(
   "candidate visibly renders authoritative lock state on board and reader surfaces",
     candidateSource.includes('import { LockBadge }') &&
     candidateSource.includes("minute lock checks") &&
-    (candidateSource.match(/<LockBadge/g) ?? []).length === 4 &&
+    // The single mobile header folds its metadata separately from the legacy matchup.
+    (candidateSource.match(/<LockBadge/g) ?? []).length === 5 &&
     /finalScore \? <span className="rounded-full[\s\S]*?<\/span> : <DailyEdgeGameStartTime game=\{game\}[\s\S]*?\/>\}\s*<LockBadge lockState=\{game\.lockState\}/.test(candidateSource) &&
     labTypesSource.includes('"open" | "locking" | "locked" | "missed"') &&
     lockBadgeSource.includes('"LOCK MISSED"') &&
@@ -2046,7 +2047,7 @@ check(
   "UCL kickoff labels and match-day sections use the member's local calendar date",
   candidateDailyEdgeSource.includes('function DailyEdgeGameStartTime({ game, className, fallback }') &&
     candidateDailyEdgeSource.includes('style={isUclGame(game) || game.sport === "cbb" ? "date-time" : "time"}') &&
-    (candidateDailyEdgeSource.match(/<DailyEdgeGameStartTime game=\{/g) ?? []).length === 4 &&
+    (candidateDailyEdgeSource.match(/<DailyEdgeGameStartTime game=\{/g) ?? []).length === 5 &&
     candidateDailyEdgeSource.includes('const uclBoard = sport === "soccer" && games.some(isUclGame)') &&
     candidateDailyEdgeSource.includes('const groupingTimeZone = uclBoard ? userTimeZone : "America/New_York"') &&
     candidateDailyEdgeSource.includes('uclBoard ? "Match Schedule"') &&
