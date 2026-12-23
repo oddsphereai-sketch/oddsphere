@@ -48,7 +48,9 @@ state duplicated a looser mapping in production and private preview:
 - It required finite rushing yards to retain an otherwise complete passing
   line. Actual McKee game 1392414 has eight passing attempts but null
   rushing fields. Preserve that passing appearance; keep unknown rushing
-  yards null, inferring zero only from explicit zero rushing attempts.
+  yards null, inferring zero only from explicit zero rushing attempts. An
+  unlocked QB rushing average is shown only for a complete selected sample;
+  partial rushing coverage cannot silently use a smaller denominator.
 - It read `sacks_allowed`, while the provider supplies offensive team
   `sacks`. Use the correct field, as the existing durable normalizer does.
 - It did not parse the provider's `possession_time` clock when numeric
