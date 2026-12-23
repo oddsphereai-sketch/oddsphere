@@ -1,4 +1,7 @@
 import { readFileSync } from "node:fs";
+import Module from "node:module";
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
 import {
   formatZonedDateTime,
   zonedWallTimeToIso,
@@ -60,7 +63,7 @@ check(
   "the redesigned Daily Edge localizes every rendered game-time surface",
   candidateDailyEdgeUi.includes('import { LocalTime, useUserTimeZone } from "@/app/lab/components/UserTimeZone"') &&
     (candidateDailyEdgeUi.match(/<LocalTime value=\{/g) ?? []).length >= 2 &&
-    (candidateDailyEdgeUi.match(/<DailyEdgeGameStartTime game=\{/g) ?? []).length === 4 &&
+    (candidateDailyEdgeUi.match(/<DailyEdgeGameStartTime game=\{/g) ?? []).length >= 4 &&
     !candidateDailyEdgeUi.includes("{game.gameTime}</span>") &&
     !candidateDailyEdgeUi.includes("{reader.game.gameTime}</span>"),
 );
@@ -68,5 +71,26 @@ check("Player Props uses shared local-time rendering", propsUi.includes("<LocalT
 check("timezone detection runs after hydration", provider.includes("useSyncExternalStore(") && provider.includes("resolvedOptions().timeZone"));
 check("server fallback is deterministic", provider.includes("serverTimeZone") && provider.includes("return DEFAULT_DISPLAY_TIME_ZONE"));
 
-console.log(`\n${passed} passed, ${failed} failed`);
-if (failed > 0) process.exit(1);
+// Extra localized surfaces (including the compact mobile header) are valid.
+// Exercise the exported timestamp component rather than requiring an exact
+// historical source-call count that rejects new correctly localized surfaces.
+async function checkRenderedStarts(){
+  const extensions=(Module as unknown as {_extensions:Record<string,(m:{exports:unknown})=>void>})._extensions;
+  extensions['.css']=m=>{m.exports={__esModule:true,default:{}}};
+  const {DailyEdgeGameStartTime}=await import('../app/dev/experience-preview/ActualDailyEdgePreview');
+  const originalFetch=globalThis.fetch;let requests=0;
+  globalThis.fetch=async()=>{requests++;throw Error('Timestamp rendering must be offline')};
+  try{
+    for(const [sport,id,style]of [['nba','nba-clock','time'],['cbb','cbb-clock','date-time'],['soccer','soccer-ucl-clock','date-time']]as const){
+      const game={sport,id,gameStartAt:summerGame,gameTime:'Wrong legacy time'}as Parameters<typeof DailyEdgeGameStartTime>[0]['game'];
+      const html=renderToStaticMarkup(React.createElement(DailyEdgeGameStartTime,{game}));
+      const expected=formatZonedDateTime(summerGame,'America/New_York',style);
+      check(`${id} renders its canonical localized time`,!!expected&&html.includes(expected)&&html.includes(`dateTime="${summerGame}"`)&&!html.includes('Wrong legacy time'));
+    }
+    check('timestamp surfaces make no provider requests',requests===0);
+  }finally{globalThis.fetch=originalFetch}
+}
+void checkRenderedStarts().then(()=>{
+  console.log(`\n${passed} passed, ${failed} failed`);
+  if(failed>0)process.exitCode=1;
+}).catch(error=>{console.error(error);process.exitCode=1});

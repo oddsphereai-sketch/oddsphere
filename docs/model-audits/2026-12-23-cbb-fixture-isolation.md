@@ -60,3 +60,9 @@ Tech metadata incident, shared-team holds, post-read identity changes, source
 duplicates, D1 identity refusals before official enrichment, and DB outages.
 All simulated mutations remain offline. Raw receipts and hashes are retained
 privately, with no credentials in the report.
+
+The full release suite also reproduced a pre-existing timezone test failure
+on the unchanged production tree: it required exactly four localized game-time
+surfaces although the existing compact reader now has five. The test allows
+additional localized surfaces and adds real SSR checks of canonical NBA/CBB/
+UCL timestamps and zero network requests. No time-display product code changes.

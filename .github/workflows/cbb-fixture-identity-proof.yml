@@ -38,3 +38,4 @@ jobs:
           node --import tsx scripts/test-cbb-locked-market-recovery.tsx
           node --import tsx scripts/test-cbb-member-store.ts
           node --import tsx scripts/test-cbb-settlement-first.ts
+          node --import tsx scripts/test-user-timezone-display.ts
