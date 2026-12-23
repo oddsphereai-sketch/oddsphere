@@ -11,8 +11,6 @@ export function mobileHeaderShouldCompact(previous:boolean,scrollTop:number,cont
 
 /** Keep CSS out of the native module: model contract tests also import it in plain Node. */
 export const mobileHeaderMotionStyles={
-  frame:"relative shrink-0 overflow-hidden [contain:layout_style] [overflow-anchor:none]",
-  layer:"absolute inset-x-0 top-0 transition-none motion-reduce:transition-none",
-  active:"pointer-events-auto opacity-100",
-  inactive:"pointer-events-none opacity-0",
+  frame:"relative shrink-0 [overflow-anchor:none]",
+  fold:"overflow-hidden motion-reduce:transition-none",
 } as const;

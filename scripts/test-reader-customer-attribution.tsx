@@ -34,6 +34,7 @@ async function main(){
  assert(sample.seasonTeamStats!.source.includes("BALLDONTLIE"),"Provider tracking stays in the original source data");
  assert.equal(JSON.stringify(sample),before);
  assert.equal(customerStatText("MoneyPuck · all situations · 18 games"),"all situations · 18 games");
+ assert.equal(customerStatText("Temple Owls and Rice Owls"),"Temple Owls and Rice Owls","A supplier label must never erase a team's mascot");
  assert.equal(customerStatText("Caesars · DraftKings · FanDuel · Kalshi"),"Caesars · DraftKings · FanDuel · Kalshi","Market identities are useful customer context, not supplier attribution");
  console.log(`PASS customer attribution: ${cases} sport/category views, provider-neutral labels, timestamps/sample details retained, diagnostics internal and source payloads unchanged.`);
 }

@@ -28,7 +28,7 @@ async function main(){
  for(const top of [0,18,45,90,135,162,180,240])assert.equal(mobileHeaderProgress(top,1400,844),Math.min(1,top/180));
  assert.equal(mobileHeaderProgress(-20,1400,844),0,"iOS top overscroll cannot enlarge the header");
  assert.equal(mobileHeaderProgress(150,575,844),0,"Short panels never collapse their own scrolling bounds");
- assert(mobileHeaderMotionStyles.layer.includes("transition-none"),"Opacity follows the gesture without a delayed second animation");
+ assert(mobileHeaderMotionStyles.fold.includes("motion-reduce:transition-none"),"Folding follows the gesture without a delayed second animation");
  const originalFetch=globalThis.fetch;let requests=0;globalThis.fetch=async()=>{requests++;throw Error("Presentation parity must never fetch or write data")};
  try{
   const {MARKETING_DEMO_SPORTS,marketingDemoPreview,marketingDemoSample}=await import("../app/lab/components/daily-edge/reader/marketingDemoData");
@@ -46,12 +46,13 @@ async function main(){
   assert.equal(opens(false,true,{autoOpenMobile:true}),true,"Explicit demo/review opt-in remains supported");
   const Before=compile<BodyProps>(bodyPath,execFileSync("git",["show",`${base}:${bodyPath}`],{encoding:"utf8"})).ReaderBody;
   const After=compile<BodyProps>(bodyPath,readFileSync(bodyPath,"utf8")).ReaderBody;
-  const Motion=compile<{compact:boolean;expanded:React.ReactNode;collapsed:React.ReactNode}>(nativePath,nativeSource,["MobileReaderMotionHeader"]).MobileReaderMotionHeader;
+  const Motion=compile<{compact:boolean;children:React.ReactNode}>(nativePath,nativeSource,["MobileReaderMotionHeader"]).MobileReaderMotionHeader;
   for(const compact of [false,true]){
-   const html=renderToStaticMarkup(<Motion compact={compact} expanded={<button>Expanded prediction</button>} collapsed={<button>Compact prediction</button>}/>);
-   assert(html.includes(`data-mobile-header-layer="expanded" aria-hidden="${compact}"${compact?' inert=""':''}`));
-   assert(html.includes(`data-mobile-header-layer="compact" aria-hidden="${!compact}"${!compact?' inert=""':''}`));
-   assert.equal((html.match(/ inert=/g)??[]).length,1,"Only one measured header is interactive or announced during a crossfade");
+   const html=renderToStaticMarkup(<Motion compact={compact}><button>Single prediction</button></Motion>);
+   assert(html.includes('data-mobile-header-layer="single"'));
+   assert.equal((html.match(/Single prediction/g)??[]).length,1,"One prediction header exists throughout the gesture; no overlapping cloned layers");
+   assert(!html.includes('data-mobile-header-layer="expanded"')&&!html.includes('data-mobile-header-layer="compact"'));
+
   }
   const nativeBefore=compile<StripProps>(nativePath,execFileSync("git",["show",`${base}:${nativePath}`],{encoding:"utf8"}),["MarketStrip"]);
   const nativeAfter=compile<StripProps>(nativePath,readFileSync(nativePath,"utf8"),["MarketStrip"]);

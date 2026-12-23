@@ -962,43 +962,38 @@ function MobileReaderMatchup({ game, sport, brandedTeams=false, compact=false }:
   </div>;
 }
 
-function MobileReaderMotionHeader({compact,expanded,collapsed,scrollTarget}:{compact:boolean;expanded:ReactNode;collapsed:ReactNode;scrollTarget?:{readonly current:HTMLDivElement|null}}) {
-  const frame=useRef<HTMLDivElement>(null),full=useRef<HTMLDivElement>(null),small=useRef<HTMLDivElement>(null);
+function MobileReaderFold({compact,children}:{compact:boolean;children:ReactNode}) {
+  return <div data-reader-header-fold aria-hidden={compact} inert={compact} className={mobileHeaderMotionStyles.fold} style={{height:"calc(var(--reader-fold-height, 0px) * (1 - var(--reader-header-progress, 0)))",opacity:"calc(1 - var(--reader-header-progress, 0))"}}><div data-reader-header-fold-content>{children}</div></div>;
+}
+
+function MobileReaderMotionHeader({compact,children,scrollTarget}:{compact:boolean;children:ReactNode;scrollTarget?:HTMLDivElement|null}) {
+  const frame=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
-    const container=frame.current,active=compact?small.current:full.current,inactive=compact?full.current:small.current;
-    if(!container||!active||!inactive)return;
-    const scroller=scrollTarget?.current;
-    let expandedHeight=0,compactHeight=0,pendingFrame:number|null=null;
+    const container=frame.current;if(!container)return;
+    const folds=[...container.querySelectorAll<HTMLElement>("[data-reader-header-fold]")];
+    let pendingFrame:number|null=null;
     const update=()=>{
       pendingFrame=null;
-      const progress=scroller?mobileHeaderProgress(scroller.scrollTop,scroller.scrollHeight,window.innerHeight):compact?1:0;
-      container.style.height=`${expandedHeight+(compactHeight-expandedHeight)*progress}px`;
+      const progress=scrollTarget?mobileHeaderProgress(scrollTarget.scrollTop,scrollTarget.scrollHeight,window.innerHeight):0;
+      container.style.setProperty("--reader-header-progress",String(progress));
       container.dataset.mobileHeaderProgress=String(progress);
-      full.current!.style.opacity=String(1-progress);
-      small.current!.style.opacity=String(progress);
     };
-    const measure=()=>{expandedHeight=full.current!.getBoundingClientRect().height;compactHeight=small.current!.getBoundingClientRect().height;update()};
+    const measure=()=>{for(const fold of folds){const content=fold.querySelector<HTMLElement>("[data-reader-header-fold-content]");if(content)fold.style.setProperty("--reader-fold-height",`${content.getBoundingClientRect().height}px`)}update()};
     const schedule=()=>{if(pendingFrame===null)pendingFrame=requestAnimationFrame(update)};
     measure();
-    // Do not strand keyboard focus in the outgoing, inert presentation.
-    if(inactive.contains(document.activeElement)){
-      const selected=document.activeElement?.getAttribute("role")==="tab";
-      active.querySelector<HTMLButtonElement>(selected?'[role="tab"][aria-selected="true"]':'[aria-label="Close reader"]')?.focus({preventScroll:true});
-    }
-    const observer=new ResizeObserver(measure);observer.observe(full.current!);observer.observe(small.current!);
-    scroller?.addEventListener("scroll",schedule,{passive:true});
-    return()=>{observer.disconnect();scroller?.removeEventListener("scroll",schedule);if(pendingFrame!==null)cancelAnimationFrame(pendingFrame)};
+    if(compact&&folds.some(fold=>fold.contains(document.activeElement)))container.querySelector<HTMLButtonElement>('[aria-label="Close reader"]')?.focus({preventScroll:true});
+    const observer=new ResizeObserver(measure);
+    for(const fold of folds){const content=fold.querySelector<HTMLElement>("[data-reader-header-fold-content]");if(content)observer.observe(content)}
+    scrollTarget?.addEventListener("scroll",schedule,{passive:true});
+    return()=>{observer.disconnect();scrollTarget?.removeEventListener("scroll",schedule);if(pendingFrame!==null)cancelAnimationFrame(pendingFrame)};
   },[compact,scrollTarget]);
-  return <div ref={frame} className={mobileHeaderMotionStyles.frame} data-mobile-reader-motion data-scroll-linked>
-    <div ref={full} data-mobile-header-layer="expanded" aria-hidden={compact} inert={compact} className={`${mobileHeaderMotionStyles.layer} ${compact?mobileHeaderMotionStyles.inactive:mobileHeaderMotionStyles.active}`}>{expanded}</div>
-    <div ref={small} data-mobile-header-layer="compact" aria-hidden={!compact} inert={!compact} className={`${mobileHeaderMotionStyles.layer} ${compact?mobileHeaderMotionStyles.active:mobileHeaderMotionStyles.inactive}`}>{collapsed}</div>
-  </div>;
+  return <div ref={frame} className={mobileHeaderMotionStyles.frame} data-mobile-reader-motion data-scroll-linked data-mobile-header-layer="single">{children}</div>;
 }
 
 function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePreviewSports, sportActivity, soccerCompetition, onPrev, onNext, ...reader }: ReaderSurfaceProps & { onClose: () => void; onSportChange: (sport: Sport) => void; onSportPrefetch: (sport: Sport) => void; activePreviewSports: Sport[]; sportActivity: DailyEdgeSportActivityMap; soccerCompetition?: SoccerCompetitionPreview; onPrev: (() => void) | null; onNext: (() => void) | null }) {
   const portalTarget = useSyncExternalStore(subscribeToReaderPortal, readerPortalTarget, serverReaderPortalTarget);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollElement,setScrollElement] = useState<HTMLDivElement|null>(null);
   const [compactTop, setCompactTop] = useState(false);
   const collapsible = Boolean(reader.developmentReaderBody);
   const compact = collapsible && compactTop;
@@ -1046,20 +1041,21 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
         <SportSelector active={reader.sport} onChange={onSportChange} onPrefetch={onSportPrefetch} sports={readerSports} showCounts={false} showPendingState availability={sportAvailability} labelOverrides={{ soccer: "Soccer" }} density={reader.illustrativeSample ? "sample" : "compact"} activateOnPointerDown />
       </nav>
   );
-  const header=(smallHeader:boolean)=><>
+  const previousNext=<div className="mt-2 flex items-center justify-between gap-2">
+    <button type="button" onClick={onPrev ?? undefined} disabled={onPrev===null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">← Prev</button>
+    <span className="text-[9px] font-black uppercase tracking-wider text-gray-500">Game {reader.index+1} of {reader.total}</span>
+    <button type="button" onClick={onNext ?? undefined} disabled={onNext===null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">Next →</button>
+  </div>;
+  const header=(smallHeader:boolean,folding=false)=><>
         <div className={smallHeader ? "shrink-0 border-b border-white/[0.07] bg-[#100e18] px-3 py-1" : "shrink-0 border-b border-white/[0.07] bg-[#100e18] px-3 pb-2 pt-3"}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <MobileReaderMatchup game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} brandedTeams={!!reader.developmentReaderBody} compact={smallHeader} />
+            <MobileReaderMatchup game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} brandedTeams={!!reader.developmentReaderBody} compact={smallHeader||folding} />
             <button ref={smallHeader ? undefined : closeRef} type="button" onClick={onClose} aria-label="Close reader" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/[0.08] text-2xl text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"><span aria-hidden="true">×</span></button>
           </div>
-          <div className={smallHeader ? "hidden" : "mt-2 flex items-center justify-between gap-2"}>
-            <button type="button" onClick={onPrev ?? undefined} disabled={onPrev === null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">← Prev</button>
-            <span className="text-[9px] font-black uppercase tracking-wider text-gray-500">Game {reader.index + 1} of {reader.total}</span>
-            <button type="button" onClick={onNext ?? undefined} disabled={onNext === null} className="rounded-full border border-violet-400/25 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 disabled:border-white/[0.05] disabled:text-gray-700">Next →</button>
-          </div>
+          {folding?<MobileReaderFold compact={compact}><div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px]"><DailyEdgeGameStartTime game={reader.originalGame??reader.game} className="text-gray-400"/><LockBadge lockState={reader.game.lockState} lockedAt={reader.game.lockedAt} scheduledLockAt={reader.game.scheduledLockAt} className="font-black uppercase tracking-wider text-emerald-300"/></div>{previousNext}</MobileReaderFold>:smallHeader?null:previousNext}
         </div>
-        <div className={smallHeader ? "shrink-0 [&_[data-reader-projection]]:py-1 [&_[data-reader-projection]>span]:sr-only [&_[data-reader-projection]_b]:text-lg" : "shrink-0"}>{reader.developmentReaderHeader?.({game:reader.originalGame??reader.game,marketKey:reader.marketKey,sport:reader.sport,variant:"mobile"})}</div>
-        <div className="shrink-0"><MarketStrip compact={smallHeader} gradeLabels={!!reader.developmentReaderBody} game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
+        <div className={folding?"shrink-0 [&_[data-reader-projection]]:py-2 [&_[data-reader-projection]_b]:text-2xl":smallHeader ? "shrink-0 [&_[data-reader-projection]]:py-1 [&_[data-reader-projection]>span]:sr-only [&_[data-reader-projection]_b]:text-lg" : "shrink-0"}>{reader.developmentReaderHeader?.({game:reader.originalGame??reader.game,marketKey:reader.marketKey,sport:reader.sport,variant:"mobile"})}</div>
+        <div className="shrink-0"><MarketStrip compact={smallHeader} scrollLinked={folding} gradeLabels={!!reader.developmentReaderBody} game={reader.developmentReaderBody?(reader.originalGame??reader.game):reader.game} sport={reader.sport} active={reader.marketKey} setActive={reader.setMarket} /></div>
   </>;
 
   if (!portalTarget) return null;
@@ -1068,8 +1064,8 @@ function MobileReaderSheet({ onClose, onSportChange, onSportPrefetch, activePrev
     <div className="fixed left-0 top-0 z-[110] m-0 flex h-dvh w-dvw min-h-0 flex-col overflow-hidden bg-[#0a0910] pt-[env(safe-area-inset-top)] sm:hidden" role="dialog" aria-modal="true" data-reader-header-compact={collapsible ? compact : undefined} aria-label={`${reader.game.awayTeam} at ${reader.game.homeTeam} analysis`}>
       {!collapsible?sportNavigation:null}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-violet-400/35 bg-[#0a0910] shadow-[0_-24px_80px_-35px_rgba(124,58,237,0.85)]">
-        {collapsible?<MobileReaderMotionHeader compact={compact} scrollTarget={scrollRef} expanded={<>{sportNavigation}{header(false)}</>} collapsed={header(true)}/>:header(false)}
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain scroll-pt-[88px] pb-[env(safe-area-inset-bottom)] [overflow-anchor:none]" data-reader-scroll-body role={collapsible ? "region" : undefined} aria-label={collapsible ? "Reader details" : undefined} tabIndex={collapsible ? 0 : undefined} onScroll={collapsible ? event => {
+        {collapsible?<MobileReaderMotionHeader compact={compact} scrollTarget={scrollElement}><MobileReaderFold compact={compact}>{sportNavigation}</MobileReaderFold>{header(false,true)}</MobileReaderMotionHeader>:header(false)}
+        <div ref={setScrollElement} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain scroll-pt-[88px] pb-[env(safe-area-inset-bottom)] [overflow-anchor:none]" data-reader-scroll-body role={collapsible ? "region" : undefined} aria-label={collapsible ? "Reader details" : undefined} tabIndex={collapsible ? 0 : undefined} onScroll={collapsible ? event => {
           const {scrollTop,scrollHeight}=event.currentTarget;
           setCompactTop(previous=>mobileHeaderShouldCompact(previous,scrollTop,scrollHeight,window.innerHeight));
         } : undefined}>
@@ -1188,11 +1184,11 @@ function soccerCompetitionContextLabel(context: NonNullable<DailyEdgeGameDto["so
   return `${stage}${leg}${aggregate}${neutral}`;
 }
 
-function MarketStrip({ game, sport, active, setActive, gradeLabels = false, compact = false }: { compact?: boolean; gradeLabels?: boolean; game: DailyEdgeGameDto; sport: Sport; active: MarketKey; setActive: (key: MarketKey) => void }) {
+function MarketStrip({ game, sport, active, setActive, gradeLabels = false, compact = false, scrollLinked=false }: { scrollLinked?:boolean; compact?: boolean; gradeLabels?: boolean; game: DailyEdgeGameDto; sport: Sport; active: MarketKey; setActive: (key: MarketKey) => void }) {
   const keys: MarketKey[] = ["moneyline", "total", "first_inning"];
   const boxStyles = compact ? compactPredictionBoxStyles : predictionBoxStyles;
   return (
-    <div role="tablist" aria-label="Prediction category" className={gradeLabels ? boxStyles.strip : "grid grid-cols-3 gap-1.5 border-b border-white/[0.07] bg-black/15 p-2 sm:gap-2 sm:p-4"}>
+    <div role="tablist" aria-label="Prediction category" style={scrollLinked?{paddingBlock:"calc(14px - 6px * var(--reader-header-progress, 0))"}:undefined} className={gradeLabels ? boxStyles.strip : "grid grid-cols-3 gap-1.5 border-b border-white/[0.07] bg-black/15 p-2 sm:gap-2 sm:p-4"}>
       {keys.map((key) => {
         const market = game.markets[key];
         const selected = active === key;
@@ -1205,11 +1201,11 @@ function MarketStrip({ game, sport, active, setActive, gradeLabels = false, comp
           ? `${predictionProvenance ?? "Model prediction"} · exact-price ${verdict.label} on ${exactPriceSelection}`
           : predictionProvenance ?? pulse.chip;
         if (gradeLabels) return (
-          <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} data-verdict={verdict.key} className={`${boxStyles.box} ${predictionBoxTone[verdict.key] ?? predictionBoxTone.no_play}`}>
+          <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setActive(key)} data-verdict={verdict.key} style={scrollLinked?{minHeight:"calc(132px - 32px * var(--reader-header-progress, 0))",paddingBlock:"calc(12px - 4px * var(--reader-header-progress, 0))"}:undefined} className={`${boxStyles.box} ${predictionBoxTone[verdict.key] ?? predictionBoxTone.no_play}`}>
             <span className={boxStyles.category}>{marketLabelFor(key, sport)}</span>
-            <span className={boxStyles.prediction}>{predictionLabel}</span>
+            <span className={boxStyles.prediction} style={scrollLinked?{fontSize:"calc(16px - 2px * var(--reader-header-progress, 0))",marginTop:"calc(9px - 5px * var(--reader-header-progress, 0))"}:undefined}>{predictionLabel}</span>
             <span className={boxStyles.probability}>{formatProbability(dailyEdgeMarketPredictionProbability(market))}</span>
-            <span className={boxStyles.grade}><span aria-hidden="true">{verdictSymbol(verdict.key)}</span>{verdict.label}</span>
+            <span className={boxStyles.grade} style={scrollLinked?{paddingTop:"calc(10px - 4px * var(--reader-header-progress, 0))"}:undefined}><span aria-hidden="true">{verdictSymbol(verdict.key)}</span>{verdict.label}</span>
           </button>
         );
         return (
