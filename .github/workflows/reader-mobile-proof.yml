@@ -30,6 +30,7 @@ jobs:
         run: |
           node --import tsx scripts/test-reader-mobile-compact.tsx
           node --import tsx scripts/test-reader-quarterback-context.tsx
+          NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1 SUPABASE_SERVICE_ROLE_KEY=test BALLDONTLIE_API_KEY=test node --import tsx scripts/test-reader-nfl-passing-outcomes.tsx
           node --import tsx scripts/test-reader-cbb-sample-context.tsx
           node --import tsx scripts/test-reader-customer-attribution.tsx
           node --import tsx scripts/test-reader-split-contrast.ts
