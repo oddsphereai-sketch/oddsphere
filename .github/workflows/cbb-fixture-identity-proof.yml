@@ -9,6 +9,7 @@ on:
       - 'app/api/cron/cbb-daily-refresh/route.ts'
       - 'scripts/test-cbb-fixture-identity-isolation.ts'
       - 'scripts/test-cbb-pipeline-identity-isolation.ts'
+      - 'scripts/test-cbb-identity-isolation-runtime.ts'
       - '.github/workflows/cbb-fixture-identity-proof.yml'
   merge_group:
 permissions:
@@ -31,6 +32,7 @@ jobs:
         run: |
           node --import tsx scripts/test-cbb-fixture-identity-isolation.ts
           node --import tsx scripts/test-cbb-locked-seed-isolation.ts
+          node --import tsx scripts/test-cbb-identity-isolation-runtime.ts
           node --import tsx scripts/test-cbb-pipeline-identity-isolation.ts
           node --import tsx scripts/test-cbb-member-pipeline.ts
           node --import tsx scripts/test-cbb-member-pipeline-clocks.ts
