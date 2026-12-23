@@ -4,6 +4,9 @@ import {cbbProviderStoredSchoolMatches} from "./providerInstitutionIdentity";
 
 export const CBB_DIVISION_ONE_MEMBERSHIP_RELEASE=membership.release;
 const members=new Map(membership.members.map(row=>[row.bdl,row]));
+export class CbbDivisionOneIdentityError extends Error {
+  constructor(readonly teamId:number){super(`CBB Division I school identity changed: ${teamId}`);this.name="CbbDivisionOneIdentityError";}
+}
 export function cbbDivisionOneTeamIds(season:number):ReadonlySet<number>{
   if(season!==membership.season)throw Error("CBB Division I membership season needs renewal");
   return new Set(members.keys());
@@ -15,7 +18,7 @@ export function cbbDivisionOneTeamIds(season:number):ReadonlySet<number>{
 export function isCbbDivisionOneTeam(team:Pick<CbbTeam,"id"|"full_name">,season:number):boolean{
   if(season!==membership.season)throw Error("CBB Division I membership season needs renewal");
   const row=members.get(team.id);
-  if(row&&!cbbProviderStoredSchoolMatches(row.bdlName,{...team,college:null}))throw Error(`CBB Division I school identity changed: ${team.id}`);
+  if(row&&!cbbProviderStoredSchoolMatches(row.bdlName,{...team,college:null}))throw new CbbDivisionOneIdentityError(team.id);
   return !!row;
 }
 export function cbbDivisionOneFixture(game:{season:number;home_team:CbbTeam;visitor_team:CbbTeam}){

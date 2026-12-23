@@ -74,6 +74,12 @@ const board=cbbDailyEdgeResponse("2026-11-06",[record.memberGame],at);
 const corrected=await overlayCbbLockedMemberGames(board,readerDb);
 assert.equal(corrected.games[0].awayTeamDisplayName,"West Florida Argonauts");
 assert.deepEqual((await overlayCbbLockedMemberGames(corrected,readerDb)).games,corrected.games,"Already corrected cached view keeps exact stored precedence");
+const conflictDb={from:(table:string)=>table==="lab_response_snapshots"?readerDb!.from(table):{
+ select:()=>({eq:()=>({in:async()=>({data:[{external_id:game.id,status:"STATUS_FINAL",home_score:91,away_score:12,game_date:game.date,
+ home_team:{external_id:999,display_name:"Unrelated Panthers"},away_team:{external_id:732,display_name:"Argonauts"}}],error:null})})})
+}}as unknown as Parameters<typeof overlayCbbLockedMemberGames>[1];
+const retained=await overlayCbbLockedMemberGames(board,conflictDb);
+assert.deepEqual(retained.games[0],record.memberGame,"A wrong canonical result cannot erase, replace or reinterpret the original locked member record");
 assert.equal(JSON.stringify(record),exact);assert.equal(writes,0);
 console.log("PASS FIU–West Florida all-three-market historical recovery, immutable locked writer/reader precedence, hash rejection and explicit historical UI context; zero real IO");
 

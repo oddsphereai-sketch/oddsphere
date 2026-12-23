@@ -39,15 +39,16 @@ import {pairCbbCanonicalMarketEvidence} from "./cbbCanonicalMarketEvidence";
 import {cbbDecisionSplitContext} from "@/lib/cbb/decisionSplitContext";
 import {CBB_FULL_D1_COVERAGE_START} from "@/lib/cbb/crossDivisionPrior";
 import type {CrossDivisionGame} from "@/lib/cbb/crossDivisionPrior";
-import {cbbDivisionOneFixture} from "@/lib/cbb/divisionOneMembership";
+import {cbbDivisionOneFixture,CbbDivisionOneIdentityError} from "@/lib/cbb/divisionOneMembership";
 import {cbbCrossDivisionContext} from "@/lib/cbb/crossDivisionIdentity";
 import {forecastCbbFullDivisionOneBatch} from "@/lib/cbb/fullDivisionOneForecast";
 import {buildCbbGameForecastBoard} from "@/lib/cbb/gameForecastBoard";
 import type {CbbProvisionalBoard} from "@/lib/cbb/provisionalLifecycle";
 import {canRebuildCbbUnlockedOrientation} from "./cbbUnlockedOrientation";
 import {CBB_REFRESH_PROGRESS_RELEASE,CBB_EVALUATION_BUDGET_MS,orderCbbRefreshWork} from "./cbbRefreshProgress";
+import type {CbbFixtureQuarantine} from "./seedCbbGamesService";
 
-export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_16_r70_measured_d1_entrant" as const;
+export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_23_r71_fixture_identity_isolation" as const;
 /** Book/contract choice only. No prior projection, probability or grade runs. */
 export function selectCbbContextualPipelineTargets(quotes:CbbQuote[]):CbbQuote[]{
   const boardBook=chooseCbbSupportedTargetBook(quotes);
@@ -69,7 +70,9 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   runtimeClock?:()=>number;evaluationBudgetMs?:number;
   trainingGames:CbbTrainingGame[];trainingUpdatedAt?:string;crossTrainingGames?:CrossDivisionGame[];nowClock?:()=>string;db?:typeof supabase;provider?:CbbBallDontLieClient;owls?:OwlsInsightClient;
   fetcher?:typeof fetch;loadSchedule?:typeof loadCbbRollingSchedule;canonicalHistoryReader?:typeof readCbbCanonicalReaderHistory;
-  fallbackOdds?:CbbOdds[];saveSnapshot?:typeof upsertLabResponseSnapshot;syncFixtures?:(games:CbbGame[])=>Promise<unknown>}){
+  fallbackOdds?:CbbOdds[];saveSnapshot?:typeof upsertLabResponseSnapshot;
+  fixtureQuarantines?:readonly CbbFixtureQuarantine[];
+  syncFixtures?:(games:CbbGame[])=>Promise<{quarantinedFixtures:CbbFixtureQuarantine[]}|void>}){
   const runtimeClock=args.runtimeClock??Date.now,started=runtimeClock(),evaluationBudgetMs=args.evaluationBudgetMs??CBB_EVALUATION_BUDGET_MS;
   if(!Number.isFinite(evaluationBudgetMs)||evaluationBudgetMs<0||evaluationBudgetMs>CBB_EVALUATION_BUDGET_MS)throw Error("Invalid CBB evaluation budget");
   const trace=(stage:string)=>console.info(`[cbb-member-pipeline] release=${CBB_MEMBER_PIPELINE_RELEASE} stage=${stage} elapsed_ms=${Date.now()-started}`);
@@ -98,22 +101,35 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   // Capture time is taken after the remote response; never predate a quote
   // verification just because the cron began several seconds earlier.
   let asOf=nowClock();
+  const fixtureQuarantines=new Map((args.fixtureQuarantines??[]).map(row=>[row.gameId,row]));
   const byId=new Map<number,CbbGame>();
   for(const game of [...a,...b]){
-    if(byId.has(game.id)&&JSON.stringify(byId.get(game.id))!==JSON.stringify(game))throw new Error("CBB provider duplicate game conflict");
-    byId.set(game.id,game);
+    if(byId.has(game.id)&&JSON.stringify(byId.get(game.id))!==JSON.stringify(game)){
+      fixtureQuarantines.set(game.id,{gameId:game.id,teamIds:[game.home_team.id,game.visitor_team.id],reason:"provider_fixture_conflict"});
+    }else byId.set(game.id,game);
   }
+  const checkedEligibility=(game:CbbGame)=>{try{return eligibleFixture(game);}catch(error){
+    if(!(error instanceof CbbDivisionOneIdentityError))throw error;
+    fixtureQuarantines.set(game.id,{gameId:game.id,teamIds:[error.teamId],reason:"division_one_team_identity_mismatch"});
+    // Read the original record before deciding: locked records stay visible.
+    return true;
+  }};
   const games=[...byId.values()].filter(game=>dates.includes(computeSlateDate("cbb",game.date))&&
-    eligibleFixture(game)).sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);
+    checkedEligibility(game)).sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);
   let schedule=initialSchedule;
   if(args.syncFixtures){
     const indexed=new Map(schedule.games.map(game=>[game.externalId,game]));
     const changed=games.filter(game=>{
+      if(fixtureQuarantines.has(game.id))return false;
       const prior=indexed.get(game.id);
       return !prior||Date.parse(prior.gameStartAt)!==Date.parse(game.date)||prior.status!==cbbCanonicalStatus(game)||
         !cbbProviderStoredSchoolMatches(prior.homeTeamDisplayName,game.home_team)||!cbbProviderStoredSchoolMatches(prior.awayTeamDisplayName,game.visitor_team);
     });
-    if(changed.length){await args.syncFixtures(changed);schedule=await (args.loadSchedule??loadCbbRollingSchedule)(args.anchorDate);}
+    if(changed.length){
+      const seeded=await args.syncFixtures(changed);
+      for(const row of seeded?.quarantinedFixtures??[])fixtureQuarantines.set(row.gameId,row);
+      schedule=await (args.loadSchedule??loadCbbRollingSchedule)(args.anchorDate);
+    }
   }
   const scheduled=new Map(schedule.games.map(game=>[game.externalId,game]));
   const candidateGames=games.filter(game=>{
@@ -126,10 +142,17 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     return {...game,home_team:game.home_team.abbreviation?.trim()?game.home_team:{...game.home_team,abbreviation:canonical.homeTeam},
       visitor_team:game.visitor_team.abbreviation?.trim()?game.visitor_team:{...game.visitor_team,abbreviation:canonical.awayTeam}};
   });
+  for(const game of candidateGames){
+    const identity=scheduled.get(game.id);
+    if(!fixtureQuarantines.has(game.id)&&(!identity||Date.parse(identity.gameStartAt)!==Date.parse(game.date)||
+      !cbbProviderStoredSchoolMatches(identity.homeTeamDisplayName,game.home_team)||
+      !cbbProviderStoredSchoolMatches(identity.awayTeamDisplayName,game.visitor_team)))
+      fixtureQuarantines.set(game.id,{gameId:game.id,teamIds:[game.home_team.id,game.visitor_team.id],reason:"canonical_fixture_identity_mismatch"});
+  }
   trace("fixture_sync_complete");
   const prior=await readCbbMemberGames(candidateGames.map(game=>game.id),db);
   const orientationRebuildIds=candidateGames.filter(game=>{
-    const stored=prior.get(game.id);return stored&&!cbbStoredMemberFixtureMatches(stored,game)&&canRebuildCbbUnlockedOrientation(stored,game,asOf);
+    const stored=prior.get(game.id);return !fixtureQuarantines.has(game.id)&&stored&&!cbbStoredMemberFixtureMatches(stored,game)&&canRebuildCbbUnlockedOrientation(stored,game,asOf);
   }).map(game=>game.id);
   // The store independently rereads, archives and guards the original. The
   // numerical pipeline must rebuild these exact schools as a new prelock input.
@@ -139,7 +162,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     return stored&&!stored.snapshot.lockedAt&&!cbbStoredMemberFixtureMatches(stored,game);
   }).map(game=>game.id);
   trace("prior_members_read");
-  const namedById=new Map<number,{quotes:CbbQuote[];rejected:ReturnType<typeof normalizeCbbOwlsCurrent>["rejected"]}>(candidateGames.filter(game=>Date.parse(game.date)>Date.parse(asOf))
+  const namedById=new Map<number,{quotes:CbbQuote[];rejected:ReturnType<typeof normalizeCbbOwlsCurrent>["rejected"]}>(candidateGames.filter(game=>!fixtureQuarantines.has(game.id)&&Date.parse(game.date)>Date.parse(asOf))
     .map(game=>{
       const evidence=normalizeCbbOwlsCurrent(game,odds.body,oddsReceipt.fetchedAt,asOf);
       evidence.quotes=evidence.quotes.map(quote=>({...quote,requestedAt:oddsRequestedAt}));
@@ -154,7 +177,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   ]);
   const sourceCovered=(quotes:CbbQuote[])=>["moneyline","spread","total"].every(market=>quotes.some(q=>q.market===market)&&
     quotes.some(q=>q.market===market&&["pinnacle","ps3838","circa","bookmaker"].includes(q.sportsbook)));
-  const needsFallback=candidateGames.filter(game=>!prior.get(game.id)?.snapshot.lockedAt&&Date.parse(game.date)>Date.parse(asOf)&&
+  const needsFallback=candidateGames.filter(game=>!fixtureQuarantines.has(game.id)&&!prior.get(game.id)?.snapshot.lockedAt&&Date.parse(game.date)>Date.parse(asOf)&&
     !sourceCovered(namedById.get(game.id)?.quotes??[]));
   if(needsFallback.length){
     try{
@@ -162,7 +185,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
       const bdlRequestedAt=args.fallbackOdds===undefined&&typeof provider.odds==="function"?nowClock():undefined;
       const rows=args.fallbackOdds??(typeof provider.odds==="function"?await provider.odds(quoteDates,"current"):[]);
       asOf=nowClock();
-      for(const game of candidateGames.filter(game=>Date.parse(game.date)>Date.parse(asOf)&&!prior.get(game.id)?.snapshot.lockedAt)){
+      for(const game of candidateGames.filter(game=>!fixtureQuarantines.has(game.id)&&Date.parse(game.date)>Date.parse(asOf)&&!prior.get(game.id)?.snapshot.lockedAt)){
         const primary=namedById.get(game.id)!;
         // Retain every complete transport pair until the one final three-source
         // merge. A preliminary conflict must not be erased and revived later.
@@ -172,7 +195,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   }
   // All transports feed the same canonical book/market resolver and sole
   // leased writer. A retail quote cannot hide a missing professional source.
-  const sourceScope=candidateGames.filter(game=>!prior.get(game.id)?.snapshot.lockedAt&&Date.parse(game.date)>Date.parse(asOf));
+  const sourceScope=candidateGames.filter(game=>!fixtureQuarantines.has(game.id)&&!prior.get(game.id)?.snapshot.lockedAt&&Date.parse(game.date)>Date.parse(asOf));
   const sourceGaps=sourceScope.filter(game=>{
     const preview=mergeCbbCurrentSourceQuotes(namedById.get(game.id)?.quotes??[],game.id,asOf);
     return !sourceCovered(preview.quotes);
@@ -209,6 +232,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   const sourceGames=candidateGames.filter(game=>{
     const existing=prior.get(game.id),identity=scheduled.get(game.id);
     if(existing?.snapshot.lockedAt)return true;
+    if(fixtureQuarantines.has(game.id))return false;
     if(changedMatchupIds.includes(game.id))return false;
     // Owner withdrew unsupported cross-domain priors from the public board.
     // Keep collecting real markets, but do not replace a missing statistical
@@ -262,7 +286,9 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   if(expandedReady.length)forecasts.push(...forecastCbbFullDivisionOneBatch(expandedReady,asOf,args.trainingGames,dayEvents,args.crossTrainingGames));
   trace("independent_forecasts_complete");
   const forecastById=new Map(forecasts.map(row=>[row.game.id,row.forecast]));
-  const memberGames:DailyEdgeGameDto[]=[],problems:string[]=[],unpublishedIncomplete:number[]=[],ownerApprovedExclusions:number[]=[];
+  const quarantinedFixtures=[...fixtureQuarantines.values()].filter(row=>candidateGames.some(game=>game.id===row.gameId));
+  const memberGames:DailyEdgeGameDto[]=[],problems:string[]=quarantinedFixtures.map(row=>`${row.gameId}:fixture_identity_quarantined:${row.reason}`),unpublishedIncomplete:number[]=[],ownerApprovedExclusions:number[]=[];
+  if(quarantinedFixtures.length)providerWarnings.push(`CBB fixture identity holds (${quarantinedFixtures.map(row=>row.gameId).join(",")}); unrelated validated games continue`);
   const splitEvidenceById=new Map(forecastGames.map(game=>[game.id,cbbCurrentSplitEvidence(game,odds.body,splits.body,splitsReceipt.fetchedAt,asOf)]));
   const publicRows=await readCbbCapturedPublicSplits(db,forecastGames.map(game=>game.id),Date.parse(asOf))
     .catch(error=>{providerWarnings.push(error instanceof Error?error.message:"CBB captured public splits unavailable");return [];});
@@ -382,6 +408,10 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
     if(!Number.isFinite(writeAt)||!Number.isFinite(dataAt)||writeAt<dataAt)throw Error("CBB write clock invalid or before data cutoff");
     const identity=scheduled.get(game.id);
     const previous=prior.get(game.id)??null;
+    if(fixtureQuarantines.has(game.id)&&previous?.snapshot.lockedAt){
+      memberGames.push(structuredClone(previous.memberGame));locked++;
+      problems.push(`${game.id}:locked_provider_conflict_preserved`);continue;
+    }
     if(previous?.snapshot.lockedAt&&Date.parse(previous.snapshot.startsAt)!==Date.parse(game.date)){
       memberGames.push(structuredClone(previous.memberGame));locked++;
       problems.push(`${game.id}:locked_fixture_clock_change_preserved`);continue;
@@ -429,13 +459,15 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   }
   if(problems.some(problem=>problem.includes("prelock_snapshot_missing")))throw new Error(`CBB board cannot publish after a missed lock: ${problems.join(",")}`);
   if(memberGames.length!==publishableGames.length)throw new Error(`CBB member board lost exact games: ${problems.join(",")}`);
+  if(quarantinedFixtures.length&&!memberGames.length)throw new Error("CBB fixture identity holds leave no validated games; preserving the prior published board");
   const response=cbbDailyEdgeResponse(args.anchorDate,memberGames,asOf);
   if(deferredEvaluations.length)response.cbbRefreshProgress={release:CBB_REFRESH_PROGRESS_RELEASE,evaluated:contextualInputCounts.evaluated,deferred:deferredEvaluations.length,
     retained:deferredEvaluations.filter(id=>prior.has(id)).length};
   const publishedIds=new Set(memberGames.map(game=>game.external_id));
   response.cbbScheduleCoverage={
     eligibleGameIds:[...byId.values()].filter(game=>dates.includes(computeSlateDate("cbb",game.date))&&
-      eligibleFixture(game)&&(!expandedFixture(game)||publishedIds.has(game.id)||changedMatchupIds.includes(game.id))).map(game=>game.id),
+      checkedEligibility(game)&&(!fixtureQuarantines.has(game.id)||publishedIds.has(game.id))&&
+      (!expandedFixture(game)||publishedIds.has(game.id)||changedMatchupIds.includes(game.id))).map(game=>game.id),
     modelEligibleGameIds:publishableGames.map(game=>game.id),
   };
   const saved=await (args.saveSnapshot??upsertLabResponseSnapshot)({snapshotKey:dailyEdgeSnapshotKey({sport:"cbb",requestedDate:args.anchorDate,allowStale:false,copyPreview:false}),
@@ -445,7 +477,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   trace("snapshot_published");
   return {release:CBB_MEMBER_PIPELINE_RELEASE,orientationRebuildIds,unsupportedCrossGameIds,currentSourceCoverage:sourceCoverage,requestedDates:dates,sourceGames:sourceGames.length,published:memberGames.length,
     scheduleOnly:candidateGames.length-memberGames.length,missingIdentity,missingLogosOnSchedule,
-    written,locked,held,missingLogos,trackingInserted,problems,unpublishedIncomplete,ownerApprovedExclusions,providerWarnings,
+    written,locked,held,missingLogos,trackingInserted,problems,quarantinedFixtures,unpublishedIncomplete,ownerApprovedExclusions,providerWarnings,
     canonicalHistory:{release:canonicalHistory.release,complete:canonicalHistory.complete,price:canonicalHistory.price,split:canonicalHistory.split,elapsedMs:canonicalHistory.elapsedMs},
     contextualInputCounts,refreshProgress:{release:CBB_REFRESH_PROGRESS_RELEASE,budgetMs:evaluationBudgetMs,deferredEvaluations},
     providerCalls:provider.calls,owlsCalls:2};

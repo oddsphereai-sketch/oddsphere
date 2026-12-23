@@ -1,0 +1,40 @@
+name: CBB fixture identity isolation
+on:
+  pull_request:
+    paths:
+      - 'lib/cbb/divisionOneMembership.ts'
+      - 'lib/services/cbb/seedCbbGamesService.ts'
+      - 'lib/services/cbb/cbbMemberPipeline.ts'
+      - 'lib/services/cbb/cbbMemberReader.ts'
+      - 'app/api/cron/cbb-daily-refresh/route.ts'
+      - 'scripts/test-cbb-fixture-identity-isolation.ts'
+      - 'scripts/test-cbb-pipeline-identity-isolation.ts'
+      - '.github/workflows/cbb-fixture-identity-proof.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  cbb-fixture-identity-proof:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+      SUPABASE_SERVICE_ROLE_KEY: test
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Isolate identity faults and preserve healthy games and locks
+        run: |
+          node --import tsx scripts/test-cbb-fixture-identity-isolation.ts
+          node --import tsx scripts/test-cbb-locked-seed-isolation.ts
+          node --import tsx scripts/test-cbb-pipeline-identity-isolation.ts
+          node --import tsx scripts/test-cbb-member-pipeline.ts
+          node --import tsx scripts/test-cbb-member-pipeline-clocks.ts
+          node --import tsx scripts/test-cbb-fixture-clock.ts
+          node --import tsx scripts/test-cbb-locked-market-recovery.tsx
+          node --import tsx scripts/test-cbb-member-store.ts
+          node --import tsx scripts/test-cbb-settlement-first.ts
