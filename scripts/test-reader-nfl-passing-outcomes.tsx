@@ -67,6 +67,14 @@ async function main(){
  // Integration: the actual reader loader performs only bounded GETs, caches
  // the player receipt, and leaves the stored season and forecast untouched.
  const originalFetch=globalThis.fetch;
+ const loader=Module as unknown as {_load:(id:string,...args:unknown[])=>unknown},originalLoad=loader._load;
+ const cached=new Map<string,Promise<unknown>>();
+ loader._load=(id,...args)=>{
+  if(id==='next/cache')return {unstable_cache:(read:()=>Promise<unknown>,keys:string[])=>()=>{
+   const key=JSON.stringify(keys);if(!cached.has(key))cached.set(key,read());return cached.get(key)!;
+  }};
+  return originalLoad(id,...args);
+ };
  const state={release:'nfl_player_props_current_season_state_2026_11_07_r5_nullable_passing_outcomes',season:2026,
   completeThroughWeek:15,updatedAt:context.updatedAt,games:context.games,teamStats:[],playMetrics:[],stats:fixture.prior};
  const stateBefore=JSON.stringify(state);let calls=0,passingCalls=0;
@@ -84,7 +92,7 @@ async function main(){
   throw Error(`Unexpected reader request: ${url.pathname}`);
  };
  try{
-  const {attachNflStats}=await import('../app/dev/reader-design-review/live/sportStats');
+  const {attachNflStats}=await import('../lib/services/dailyEdge/reader/sportStats');
   const live={...sample,nflContext:undefined};await attachNflStats(live,2026);
   assert.equal(live.nflContext!.quarterbacks.reduce((n,r)=>n+(r.passing_tds??0),0),2);
   assert.equal(live.nflContext!.quarterbacks.reduce((n,r)=>n+(r.passing_interceptions??0),0),3);
@@ -93,7 +101,7 @@ async function main(){
   assert.equal(calls,firstCalls,'Repeated reader requests reuse the source cache');
   assert.equal(JSON.stringify(state),stateBefore,'The durable model source is read-only');
   assert.equal(JSON.stringify(sample),before,'No DTO or frozen sample mutation');
- }finally{globalThis.fetch=originalFetch;}
+ }finally{globalThis.fetch=originalFetch;loader._load=originalLoad;}
  console.log('PASS NFL passing outcomes: real McKee 128 attempts / 704 yards / 2 TD / 3 INT; exact joins, missing-only enrichment, no preseason, complete totals, sample labels, immutable state and locked reader precedence.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1});
