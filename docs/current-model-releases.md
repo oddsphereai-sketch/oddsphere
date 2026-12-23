@@ -365,10 +365,29 @@ precedence and tracking remain supported without relabeling.
 
 See [repair scope and checks](model-audits/2026-12-17-nfl-current-receipt-predeclaration.md).
 
+## December23 CBB fixture identity failure isolation R71
+
+Operational publication release: pipeline
+`cbb_member_pipeline_2026_12_23_r71_fixture_identity_isolation`, fixture seed
+`cbb_fixture_seed_2026_12_23_r10_fixture_identity_isolation`, daily runtime
+`cbb_daily_refresh_runtime_2026_12_23_r10_fixture_identity_isolation`, and member
+reader `cbb_member_reader_2026_12_23_r5_locked_result_identity_isolation`.
+Contextual model R16 and all numerical/calibration/grade releases below stay
+unchanged. Known exact-ID fixture identity conflicts hold only the affected
+unlocked fixtures; healthy games use the same original law and writer. Original
+locked payloads remain literal, including when a later canonical result's
+identity cannot be verified. These source holds are operational exceptions,
+not model demotions or substitute evaluations. Normal retries can admit a
+repaired fixture; no automatic school-name rewrite or relaxed matching.
+The existing sole `prediction_pipeline:cbb` lease, source bounds, schedules,
+T60 behavior and historical records remain authoritative. Protected publication and ordinary live proof remain mandatory.
+See [scope and proof](model-audits/2026-12-23-cbb-fixture-isolation.md).
+
 ## December16 CBB measured D1 entrant admission R16
 
 Current contextual model is `cbb_contextual_outcome_2026_12_16_r16_measured_d1_entrant`;
-pipeline is `cbb_member_pipeline_2026_12_16_r70_measured_d1_entrant` and admission
+the original admission pipeline was `cbb_member_pipeline_2026_12_16_r70_measured_d1_entrant`
+(superseded operationally by R71 above), and admission
 is `cbb_measured_entrant_admission_2026_12_16_r1_observed_d1_inputs`.
 Reader stats are `cbb_reader_team_stats_2026_12_16_r1_exact_id_finals`.
 

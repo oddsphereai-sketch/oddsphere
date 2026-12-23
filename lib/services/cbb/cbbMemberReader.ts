@@ -5,7 +5,7 @@ import type { DailyEdgeResponse } from "@/app/lab/lib/labTypes";
 import { cbbOfficialGameResultFromScores } from "./adaptCbbProvisionalToDailyEdge";
 import { readCbbMemberGames,CBB_COMPATIBLE_MEMBER_STORE_RELEASES } from "./cbbMemberGameStore";
 
-export const CBB_MEMBER_READER_RELEASE="cbb_member_reader_2026_11_13_r4_hash_pinned_market_context" as const;
+export const CBB_MEMBER_READER_RELEASE="cbb_member_reader_2026_12_23_r5_locked_result_identity_isolation" as const;
 
 type OfficialSchool={external_id:number|string;display_name:string};
 type OfficialResult={status:string|null;home_score:number|null;away_score:number|null;game_date:string;
@@ -68,6 +68,7 @@ export async function overlayCbbLockedMemberGames(board:DailyEdgeResponse,db?:ty
       finals.set(row.external_id,row);
     }
   }
+  const resultIdentityHolds:number[]=[];
   const games=board.games.map(game=>{
     if(!stored.has(game.external_id))return game;
     const record=stored.get(game.external_id)!;
@@ -89,10 +90,16 @@ export async function overlayCbbLockedMemberGames(board:DailyEdgeResponse,db?:ty
     if(!official||!Number.isFinite(Date.parse(official.game_date))||!home||!away||
       !cbbProviderStoredSchoolMatches(record.memberGame.homeTeamDisplayName,{id:Number(home.external_id),full_name:home.display_name,college:null})||!cbbProviderStoredSchoolMatches(record.memberGame.awayTeamDisplayName,{id:Number(away.external_id),full_name:away.display_name,college:null})||
       outcome&&(Number(home.external_id)!==outcome.homeId||Number(away.external_id)!==outcome.awayId))
-      throw new Error("CBB locked result identity missing or school changed");
+      {
+        // The stored locked record was verified above. A missing or conflicting
+        // canonical result may not replace it or take down unrelated readers.
+        resultIdentityHolds.push(game.external_id);
+        return structuredClone(record.memberGame);
+      }
     return appendCbbLockedMarketRecovery(record,{...structuredClone(record.memberGame),result:cbbOfficialGameResultFromScores(record.snapshot,{
       status:official.status,statusState:official.status==="STATUS_FINAL"?"final":null,
       homeScore:official.home_score,awayScore:official.away_score})});
   });
+  if(resultIdentityHolds.length)console.warn(`CBB result identity holds; literal locked records retained (${resultIdentityHolds.join(",")})`);
   return {...board,games};
 }

@@ -97,7 +97,9 @@ async function main(){
   assert.equal(correctedOfficial.games[0].gameStartAt,start,"official time correction cannot reinterpret the frozen public start");
   assert.equal(JSON.stringify(payload),exact);
   officialHomeName="Wrong school";
-  await assert.rejects(overlayCbbLockedMemberGames(oldBoard,overlayDb),/school changed/);
+  const heldOfficial=await overlayCbbLockedMemberGames(oldBoard,overlayDb);
+  assert.deepEqual(heldOfficial.games[0],frozen.record.memberGame,"A conflicting result source retains the verified original lock instead of blanking the board");
+  assert.equal(JSON.stringify(payload),exact,"Conflicting result identity cannot change the stored public record");
   officialHomeName=game.home_team.full_name;
   officialGameDate="2026-11-01T19:00:00+00:00";
   payload=structuredClone(first.record);

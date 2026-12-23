@@ -13,7 +13,7 @@ import { sweepCbbPregameLocks } from "@/lib/services/cbb/cbbPregameLockSweep";
 import { writeApprovedCbbResultCorrections, CBB_PUBLISHED_RESULT_CORRECTION_RELEASE } from "@/lib/services/cbb/cbbPublishedResultCorrection";
 
 export const dynamic = "force-dynamic";
-const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_08_r9_exact_settlement_persistence";
+const CBB_DAILY_REFRESH_RUNTIME_RELEASE = "cbb_daily_refresh_runtime_2026_12_23_r10_fixture_identity_isolation";
 const CBB_DAILY_REFRESH_LEASE_MINUTES = 10;
 // The observed R51 publication used ~515s before the existing seven-date
 // settlement postlude. Retain 30s below the unchanged ten-minute sport lease.
@@ -49,7 +49,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     trace("fixture_seed_complete");
     if (!CBB_ACTIVATION.predictionWrites) {
-      return { records_updated: seeded.reduce((sum, row) => sum + (row.written ? row.games + row.teams : 0), 0),
+      return { partial:seeded.some(row=>row.quarantinedFixtures.length>0),records_updated: seeded.reduce((sum, row) => sum + (row.written ? row.games + row.teams : 0), 0),
         api_calls_made: seeded.reduce((sum, row) => sum + row.providerCalls + (row.games ? 2 : 0), 0),
         details: { release: CBB_FIXTURE_SEED_RELEASE, seeded, predictionPublication: false } };
     }
@@ -68,22 +68,27 @@ export async function GET(request: Request): Promise<Response> {
     const training = await refreshCbbCurrentTraining({season,anchorDate:today,apiKey,now:now.toISOString()});
     trace("training_complete");
     const board = await refreshCbbMemberBoard({anchorDate:today,season,bdlKey:apiKey,owlsKey,theOddsApiKey:process.env.THE_ODDS_API_KEY?.trim(),
-      trainingGames:training.receipt.games,trainingUpdatedAt:training.receipt.updatedAt,crossTrainingGames:training.receipt.crossDivisionGames,syncFixtures:async games=>{
+      trainingGames:training.receipt.games,trainingUpdatedAt:training.receipt.updatedAt,crossTrainingGames:training.receipt.crossDivisionGames,
+      fixtureQuarantines:seeded.flatMap(row=>row.quarantinedFixtures),syncFixtures:async games=>{
         // Reuse this leased writer's captured fixtures: no second provider poll.
         // The canonical seeder preserves both member and tracking locks.
+        const synced=[];
         for(const slateDate of [...new Set(games.map(game=>computeSlateDate("cbb",game.date)))]){
-          seeded.push(await seedCbbGames({slateDate,season,apiKey,dryRun:false,
+          const result=await seedCbbGames({slateDate,season,apiKey,dryRun:false,
             capturedGames:games.filter(game=>computeSlateDate("cbb",game.date)===slateDate),
-            identityFetcher:fetchCbbTeamIdentities}));
+            identityFetcher:fetchCbbTeamIdentities});
+          seeded.push(result);synced.push(result);
         }
+        return {quarantinedFixtures:synced.flatMap(row=>row.quarantinedFixtures)};
       }});
     trace("member_board_complete");
     const conflicts=[...new Set([...seeded.flatMap(row=>row.preservedLockedConflicts),
       ...board.problems.filter(p=>p.includes("locked_provider_conflict_preserved")).map(p=>Number(p.split(":")[0]))])]
       .filter(id=>!board.ownerApprovedExclusions.includes(id));
+    const identityHolds=[...new Set(seeded.flatMap(row=>row.quarantinedFixtures.map(fixture=>fixture.gameId)))];
     return {
-      partial:conflicts.length>0||board.providerWarnings.length>0||!!lockSweep?.problems.length,
-      error_message:[...(conflicts.length?[`CBB locked provider conflicts preserved (${conflicts.join(",")}); remaining board refreshed`]:[]),...board.providerWarnings,...(lockSweep?.problems??[])].join("; ")||null,
+      partial:conflicts.length>0||identityHolds.length>0||board.providerWarnings.length>0||!!lockSweep?.problems.length,
+      error_message:[...(identityHolds.length?[`CBB fixture identity holds (${identityHolds.join(",")}); remaining validated slate refreshed`]:[]),...(conflicts.length?[`CBB locked provider conflicts preserved (${conflicts.join(",")}); remaining board refreshed`]:[]),...board.providerWarnings,...(lockSweep?.problems??[])].join("; ")||null,
       records_updated: seeded.reduce((sum, row) => sum + (row.written ? row.games + row.teams : 0), 0)
         + board.written + board.trackingInserted + training.added + approvedResultCopies + graded.reduce((sum,row)=>sum+row.settled,0)
         + (lockSweep?.locked??0) + (lockSweep?.trackingInserted??0),

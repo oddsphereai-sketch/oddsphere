@@ -65,7 +65,7 @@ async function main(){
   assert.equal(schedule.games.length,1,"the future fixture remains on the member slate while its market is unavailable");
   const wrongStart={...schedule,games:schedule.games.map(row=>({...row,gameStartAt:"2026-11-01T14:31:00+00:00"}))};
   await assert.rejects(refreshCbbMemberBoard({loadContextualRuntime,anchorDate:"2026-10-29",season:2026,now:asOf,bdlKey:"test",owlsKey:"test",
-    trainingGames:[],provider,owls,db,fetcher,loadSchedule:async()=>wrongStart,saveSnapshot}),/lost exact games/);
+    trainingGames:[],provider,owls,db,fetcher,loadSchedule:async()=>wrongStart,saveSnapshot}),/no validated games/);
   assert.equal(stored.size,0,"a real start-time drift must not write a member game");
   const result=await refreshCbbMemberBoard({loadContextualRuntime,anchorDate:"2026-10-29",season:2026,now:asOf,bdlKey:"test",owlsKey:"test",
     trainingGames:[],provider,owls,db,fetcher,loadSchedule:async()=>schedule,saveSnapshot});
@@ -261,7 +261,7 @@ async function verifiedWestFloridaHandoff(){
   assert(!result.problems.some(p=>p.includes("seed_identity_missing_or_changed")));
   const before=JSON.stringify([...stored]);
   const wrong={...canonical,games:canonical.games.map(g=>({...g,awayTeamDisplayName:"Other Argonauts"}))};
-  await assert.rejects(refreshCbbMemberBoard({...args,loadSchedule:async()=>wrong}),/lost exact games/);
+  await assert.rejects(refreshCbbMemberBoard({...args,loadSchedule:async()=>wrong}),/no validated games/);
   assert.equal(JSON.stringify([...stored]),before,"Unverified labels cannot write or publish a mismatched game");
   const changedFixture={...fixture,visitor_team:{...fixture.visitor_team,id:11,full_name:"Notre Dame Fighting Irish",college:"Notre Dame",abbreviation:"ND"}};
   const changedSchedule={...canonical,games:canonical.games.map(g=>({...g,awayTeam:"ND",awayTeamDisplayName:"Notre Dame Fighting Irish"}))};

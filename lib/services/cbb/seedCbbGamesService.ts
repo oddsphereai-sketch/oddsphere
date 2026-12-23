@@ -8,9 +8,10 @@ import { cbbRollingSlateDates } from "../../cbb/rollingSlate";
 import { fetchCbbTeamIdentities } from "./fetchCbbTeamIdentities";
 import { addDaysToSlate, computeSlateDate } from "../../dates/slateDate";
 import {CBB_FULL_D1_COVERAGE_START} from "../../cbb/crossDivisionPrior";
-import {cbbDivisionOneFixture} from "../../cbb/divisionOneMembership";
+import {cbbDivisionOneFixture,CbbDivisionOneIdentityError} from "../../cbb/divisionOneMembership";
 
-export const CBB_FIXTURE_SEED_RELEASE = "cbb_fixture_seed_2026_11_29_r9_terminal_tip_continuity" as const;
+export const CBB_FIXTURE_SEED_RELEASE = "cbb_fixture_seed_2026_12_23_r10_fixture_identity_isolation" as const;
+export type CbbFixtureQuarantine = {gameId:number;teamIds:number[];reason:string};
 
 /** The same seven Eastern slate dates the member board will display. */
 export function cbbFixtureSeedDates(today: string): string[] {
@@ -70,12 +71,34 @@ export async function seedCbbGames(options: SeedOptions) {
     addDaysToSlate(options.slateDate, 1)];
   const client = options.client ?? new CbbBallDontLieClient(options.apiKey, { maxRequests: 25 });
   const expanded=options.slateDate>=CBB_FULL_D1_COVERAGE_START;
-  const selected = selectCbbSlateGames(options.capturedGames ?? await client.gamesForDates(dates, options.season),
+  const captured=options.capturedGames??await client.gamesForDates(dates,options.season);
+  if(captured.some(game=>game.season!==options.season))throw new Error("CBB provider returned a foreign season");
+  const quarantinedFixtures:CbbFixtureQuarantine[]=[],duplicateIds=new Set<number>(),sourceById=new Map<number,CbbGame>();
+  for(const game of captured){
+    const previous=sourceById.get(game.id);
+    if(previous&&JSON.stringify(previous)!==JSON.stringify(game))duplicateIds.add(game.id);
+    else sourceById.set(game.id,game);
+  }
+  for(const id of duplicateIds){const game=sourceById.get(id)!;
+    if(computeSlateDate("cbb",game.date)===options.slateDate)quarantinedFixtures.push({gameId:id,teamIds:[game.home_team.id,game.visitor_team.id],reason:"provider_fixture_conflict"});}
+  const selected = selectCbbSlateGames([...sourceById.values()].filter(game=>!duplicateIds.has(game.id)),
     options.slateDate, options.season,{allowMissingAbbreviations:expanded});
-  const eligible=expanded?selected.filter(game=>cbbDivisionOneFixture(game).eligible):selected;
+  const sourceTeams=new Map<number,string>(),conflictingTeams = new Map<number,string>();
+  for(const game of selected)for(const team of [game.home_team,game.visitor_team]){
+    const previous=sourceTeams.get(team.id);if(previous&&previous!==team.full_name)conflictingTeams.set(team.id,"provider_team_identity_conflict");
+    sourceTeams.set(team.id,team.full_name);
+  }
+  const eligible=selected.filter(game=>{
+    const conflicts=[game.home_team.id,game.visitor_team.id].filter(id=>conflictingTeams.has(id));
+    if(conflicts.length){quarantinedFixtures.push({gameId:game.id,teamIds:conflicts,reason:"provider_team_identity_conflict"});return false;}
+    try{return !expanded||cbbDivisionOneFixture(game).eligible;}catch(error){
+      if(!(error instanceof CbbDivisionOneIdentityError))throw error;
+      quarantinedFixtures.push({gameId:game.id,teamIds:[error.teamId],reason:"division_one_team_identity_mismatch"});return false;
+    }
+  });
   const identities = options.identityFetcher && eligible.length ?
     await options.identityFetcher({ games:eligible, slateDate: options.slateDate }) : null;
-  const games=selectCbbSlateGames(eligible.map(game=>({...game,...Object.fromEntries(
+  let games=selectCbbSlateGames(eligible.map(game=>({...game,...Object.fromEntries(
     (["home_team","visitor_team"] as const).map(side=>{
       const team=game[side],identity=identities?.get(team.id);
       return [side,!team.abbreviation?.trim()&&identity?.officialAbbreviationEvidence&&identity.espnAbbreviation
@@ -84,14 +107,14 @@ export async function seedCbbGames(options: SeedOptions) {
   for (const game of games) {
     for (const team of [game.home_team, game.visitor_team]) {
       const previous = teams.get(team.id);
-      if (previous && previous.full_name !== team.full_name) throw new Error("Conflicting CBB team identity in slate");
+      if (previous && previous.full_name !== team.full_name) conflictingTeams.set(team.id,"provider_team_identity_conflict");
       teams.set(team.id, team);
     }
   }
   const verifiedLogos = [...teams.values()].filter(team => identities?.get(team.id)?.logoUrl).length;
   const preservedLockedConflicts:number[]=[];
   const terminalScoresMappedToLockedIdentity:number[]=[];
-  const result = { preservedLockedConflicts, terminalScoresMappedToLockedIdentity, release: CBB_FIXTURE_SEED_RELEASE, slateDate: options.slateDate,
+  const result = { preservedLockedConflicts, terminalScoresMappedToLockedIdentity, quarantinedFixtures, release: CBB_FIXTURE_SEED_RELEASE, slateDate: options.slateDate,
     season: options.season, providerCalls: client.calls, games: games.length,
     teams: teams.size, verifiedLogos, identitySource: identities ? "espn_catalog_and_exact_event" : "not_requested", written: false };
   if (options.dryRun || !games.length) return result;
@@ -108,28 +131,43 @@ export async function seedCbbGames(options: SeedOptions) {
     for (const team of batch) {
       const prior = existing.get(team.external_id);
       if (prior && !cbbProviderStoredSchoolMatches(prior.display_name,{id:team.external_id,full_name:team.display_name,college:team.location})) {
-        throw new Error(`CBB team ${team.external_id} has a conflicting stored identity`);
+        conflictingTeams.set(team.external_id,"stored_team_identity_mismatch");
       }
     }
-    const missing = batch.filter(team => !existing.has(team.external_id));
+    const safeBatch=batch.filter(team=>!conflictingTeams.has(team.external_id));
+    if(!safeBatch.length)continue;
+    const missing = safeBatch.filter(team => !existing.has(team.external_id));
     if (missing.length) {
       const inserted = await supabase.from("teams")
         .upsert(missing, { onConflict: "sport,external_id", ignoreDuplicates: true });
       if (inserted.error) throw new Error(`CBB team insert failed: ${inserted.error.message}`);
     }
     const after = await supabase.from("teams")
-      .select("id,external_id,display_name").eq("sport", "cbb").in("external_id", ids);
-    if (after.error || !after.data || after.data.length !== batch.length) {
+      .select("id,external_id,display_name").eq("sport", "cbb").in("external_id", safeBatch.map(team=>team.external_id));
+    if (after.error || !after.data || after.data.length !== safeBatch.length) {
       throw new Error(`CBB team ID resolution failed: ${after.error?.message ?? "incomplete team set"}`);
     }
     for (const row of after.data) {
-      const expected = batch.find(team => team.external_id === Number(row.external_id));
-      if (!expected || !cbbProviderStoredSchoolMatches(row.display_name,{id:Number(row.external_id),full_name:expected.display_name,college:expected.location})) {
-        throw new Error(`CBB team ${row.external_id} changed identity during seed`);
+      const expected = safeBatch.find(team => team.external_id === Number(row.external_id));
+      if (!expected)throw new Error("CBB team lookup returned an unrequested identity");
+      if (!cbbProviderStoredSchoolMatches(row.display_name,{id:Number(row.external_id),full_name:expected.display_name,college:expected.location})) {
+        conflictingTeams.set(Number(row.external_id),"team_identity_changed_during_seed");continue;
       }
       teamDbIds.set(Number(row.external_id), Number(row.id));
     }
   }
+
+  // Hold every fixture using the conflicting exact team ID. Never repair a
+  // name automatically or let an unrelated game's publication depend on it.
+  games=games.filter(game=>{
+    const teamIds=[game.home_team.id,game.visitor_team.id].filter(id=>conflictingTeams.has(id));
+    if(!teamIds.length)return true;
+    quarantinedFixtures.push({gameId:game.id,teamIds,reason:[...new Set(teamIds.map(id=>conflictingTeams.get(id)!))].join(",")});
+    return false;
+  });
+  result.games=games.length;
+  result.teams=new Set(games.flatMap(game=>[game.home_team.id,game.visitor_team.id])).size;
+  if(!games.length)return result;
 
   const externalIds = games.map(game => game.id);
   const existingById = new Map<number, CbbExistingFixture>();
