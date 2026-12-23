@@ -39,6 +39,10 @@ async function main(){
   const partial=renderToStaticMarkup(<NflStats sample={sample} marketKey={key} period={period}/>);
   assert(!partial.includes('0 / 1')&&partial.includes('Complete TD/INT totals are not available'),'Never publish partial sums as complete totals');
  }
+ const missingRush=structuredClone(enriched);missingRush.nflContext!.quarterbacks[0].rushing_yards=null;
+ const rushHtml=renderToStaticMarkup(<NflStats sample={missingRush} marketKey='moneyline' period='season'/>);
+ assert(rushHtml.includes('Pass attempts')&&rushHtml.includes('128')&&rushHtml.includes('2 / 3'));
+ assert(!rushHtml.includes('<dt>Rush yards / game</dt>'),'An unknown rushing row cannot publish a partial-sample average');
  const target=fixture.provider.find((r:{game:{id:number}})=>r.game.id===1392302);
  for(const bad of [
   {...target,player:{...target.player,id:1}},
