@@ -1,0 +1,300 @@
+{
+  "retrievedAt": "2026-12-23T14:31:28.087Z",
+  "prior": [
+    {
+      "gameId": "1392302",
+      "season": 2026,
+      "week": 6,
+      "scheduledStart": "2026-10-18T17:00:00.000Z",
+      "playerId": "279805",
+      "playerName": "Tanner McKee",
+      "team": "PHI",
+      "passing_attempts": 45,
+      "passing_completions": 26,
+      "passing_yards": 215,
+      "rushing_yards": 0
+    },
+    {
+      "gameId": "1392322",
+      "season": 2026,
+      "week": 7,
+      "scheduledStart": "2026-10-27T00:15:00.000Z",
+      "playerId": "279805",
+      "playerName": "Tanner McKee",
+      "team": "PHI",
+      "passing_attempts": 35,
+      "passing_completions": 23,
+      "passing_yards": 211,
+      "rushing_yards": 1
+    },
+    {
+      "gameId": "1392335",
+      "season": 2026,
+      "week": 8,
+      "scheduledStart": "2026-11-02T01:20:00.000Z",
+      "playerId": "279805",
+      "playerName": "Tanner McKee",
+      "team": "PHI",
+      "passing_attempts": 34,
+      "passing_completions": 23,
+      "passing_yards": 212,
+      "rushing_yards": 25
+    },
+    {
+      "gameId": "1392414",
+      "season": 2026,
+      "week": 14,
+      "scheduledStart": "2026-12-13T18:00:00.000Z",
+      "playerId": "279805",
+      "playerName": "Tanner McKee",
+      "team": "PHI",
+      "passing_attempts": 8,
+      "passing_completions": 7,
+      "passing_yards": 47,
+      "rushing_yards": 0,
+      "passing_tds": 0,
+      "passing_interceptions": 0
+    },
+    {
+      "gameId": "1392425",
+      "season": 2026,
+      "week": 15,
+      "scheduledStart": "2026-12-19T22:00:00.000Z",
+      "playerId": "279805",
+      "playerName": "Tanner McKee",
+      "team": "PHI",
+      "passing_attempts": 6,
+      "passing_completions": 2,
+      "passing_yards": 19,
+      "rushing_yards": 20,
+      "passing_tds": 0,
+      "passing_interceptions": 1
+    }
+  ],
+  "provider": [
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 10,
+      "passing_completions": 6,
+      "passing_yards": 35,
+      "passing_touchdowns": 0,
+      "passing_interceptions": 0,
+      "game": {
+        "id": 1393562,
+        "season": 2026,
+        "date": "2026-08-15T23:00:00.000Z",
+        "status_state": "final",
+        "week": 2,
+        "home_team": {
+          "abbreviation": "BAL"
+        },
+        "visitor_team": {
+          "abbreviation": "PHI"
+        }
+      }
+    },
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 22,
+      "passing_completions": 16,
+      "passing_yards": 173,
+      "passing_touchdowns": 2,
+      "passing_interceptions": 0,
+      "game": {
+        "id": 1393576,
+        "season": 2026,
+        "date": "2026-08-22T23:00:00.000Z",
+        "status_state": "final",
+        "week": 3,
+        "home_team": {
+          "abbreviation": "NE"
+        },
+        "visitor_team": {
+          "abbreviation": "PHI"
+        }
+      }
+    },
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 22,
+      "passing_completions": 12,
+      "passing_yards": 55,
+      "passing_touchdowns": 0,
+      "passing_interceptions": 1,
+      "game": {
+        "id": 1393592,
+        "season": 2026,
+        "date": "2026-08-29T00:00:00.000Z",
+        "status_state": "final",
+        "week": 4,
+        "home_team": {
+          "abbreviation": "PHI"
+        },
+        "visitor_team": {
+          "abbreviation": "CIN"
+        }
+      }
+    },
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 45,
+      "passing_completions": 26,
+      "passing_yards": 215,
+      "passing_touchdowns": 1,
+      "passing_interceptions": 0,
+      "game": {
+        "id": 1392302,
+        "season": 2026,
+        "date": "2026-10-18T17:00:00.000Z",
+        "status_state": "final",
+        "week": 6,
+        "home_team": {
+          "abbreviation": "PHI"
+        },
+        "visitor_team": {
+          "abbreviation": "CAR"
+        }
+      }
+    },
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 35,
+      "passing_completions": 23,
+      "passing_yards": 211,
+      "passing_touchdowns": 1,
+      "passing_interceptions": 1,
+      "game": {
+        "id": 1392322,
+        "season": 2026,
+        "date": "2026-10-27T00:15:00.000Z",
+        "status_state": "final",
+        "week": 7,
+        "home_team": {
+          "abbreviation": "PHI"
+        },
+        "visitor_team": {
+          "abbreviation": "DAL"
+        }
+      }
+    },
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 34,
+      "passing_completions": 23,
+      "passing_yards": 212,
+      "passing_touchdowns": 0,
+      "passing_interceptions": 1,
+      "game": {
+        "id": 1392335,
+        "season": 2026,
+        "date": "2026-11-02T01:20:00.000Z",
+        "status_state": "final",
+        "week": 8,
+        "home_team": {
+          "abbreviation": "WSH"
+        },
+        "visitor_team": {
+          "abbreviation": "PHI"
+        }
+      }
+    },
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 8,
+      "passing_completions": 7,
+      "passing_yards": 47,
+      "passing_touchdowns": 0,
+      "passing_interceptions": 0,
+      "game": {
+        "id": 1392414,
+        "season": 2026,
+        "date": "2026-12-13T18:00:00.000Z",
+        "status_state": "final",
+        "week": 14,
+        "home_team": {
+          "abbreviation": "PHI"
+        },
+        "visitor_team": {
+          "abbreviation": "IND"
+        }
+      }
+    },
+    {
+      "player": {
+        "id": 279805,
+        "first_name": "Tanner",
+        "last_name": "McKee"
+      },
+      "team": {
+        "abbreviation": "PHI"
+      },
+      "passing_attempts": 6,
+      "passing_completions": 2,
+      "passing_yards": 19,
+      "passing_touchdowns": 0,
+      "passing_interceptions": 1,
+      "game": {
+        "id": 1392425,
+        "season": 2026,
+        "date": "2026-12-19T22:00:00.000Z",
+        "status_state": "final",
+        "week": 15,
+        "home_team": {
+          "abbreviation": "PHI"
+        },
+        "visitor_team": {
+          "abbreviation": "SEA"
+        }
+      }
+    }
+  ]
+}

@@ -135,7 +135,7 @@ async function main() {
       const profiles=projectedQuarterbackHistory(nfl,"moneyline",period);
       assert(profiles.some(profile=>profile.rows.length),"Stored fixture has actual projected-QB passing history");
       for(const profile of profiles)if(profile.name&&profile.rows.length){
-        assert(html.includes(profile.name)&&html.includes(`${profile.rows.length} passing appearances`),"Sample counts describe the projected quarterback's actual appearances, not team games or the former lead passer");
+        assert(html.includes(profile.name)&&html.includes(`${profile.rows.length} ${profile.rows.length===1?"game":"games"} with passing attempts`),"Sample counts describe the projected quarterback's actual appearances, not team games or the former lead passer");
         assert(profile.rows.every(row=>row.playerName===profile.name));
       }
     }

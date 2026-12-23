@@ -46,8 +46,8 @@ export async function attachNflStats(sample:ReviewSample,season:number){
    if(!games.length)return context;
    const ids=games.map(g=>g.gameId),byId=new Map(games.map(g=>[g.gameId,g]));
    const [rawStats,rawTeams]=await Promise.all([bdlRows("nfl/v1/stats",{"game_ids[]":ids},20),bdlRows("nfl/v1/team_stats",{"game_ids[]":ids},8)]);
-   type PlayerRow={game:{id:number};team:{abbreviation:string};player:{first_name:string;last_name:string};passing_attempts:number;passing_completions:number;passing_yards:number;passing_touchdowns?:number;passing_tds?:number;passing_interceptions:number;rushing_yards:number};
-   const quarterbacks=(rawStats as unknown as PlayerRow[]).filter(r=>byId.has(String(r.game.id))&&r.passing_attempts>0&&[r.passing_attempts,r.passing_completions,r.passing_yards,r.rushing_yards].every(Number.isFinite)).map(r=>({gameId:String(r.game.id),team:team(r.team.abbreviation),playerName:[r.player.first_name,r.player.last_name].filter(Boolean).join(" "),passing_attempts:r.passing_attempts,passing_completions:r.passing_completions,passing_yards:r.passing_yards,rushing_yards:r.rushing_yards,passing_tds:r.passing_touchdowns??r.passing_tds??null,passing_interceptions:r.passing_interceptions}));
+   type PlayerRow={game:{id:number};team:{abbreviation:string};player:{id:number;first_name:string;last_name:string};passing_attempts:number;passing_completions:number;passing_yards:number;passing_touchdowns?:number;passing_tds?:number;passing_interceptions:number;rushing_yards:number};
+   const quarterbacks=(rawStats as unknown as PlayerRow[]).filter(r=>byId.has(String(r.game.id))&&r.passing_attempts>0&&[r.passing_attempts,r.passing_completions,r.passing_yards,r.rushing_yards].every(Number.isFinite)).map(r=>({gameId:String(r.game.id),playerId:String(r.player.id),team:team(r.team.abbreviation),playerName:[r.player.first_name,r.player.last_name].filter(Boolean).join(" "),passing_attempts:r.passing_attempts,passing_completions:r.passing_completions,passing_yards:r.passing_yards,rushing_yards:r.rushing_yards,passing_tds:r.passing_touchdowns??r.passing_tds??null,passing_interceptions:r.passing_interceptions}));
    const fields={totalYards:"total_yards",totalOffensivePlays:"total_offensive_plays",rushingYards:"rushing_yards",netPassingYards:"net_passing_yards",thirdDownConversions:"third_down_conversions",thirdDownAttempts:"third_down_attempts",turnovers:"turnovers",firstDowns:"first_downs",sacksAllowed:"sacks_allowed",redZoneScores:"red_zone_scores",redZoneAttempts:"red_zone_attempts",fourthDownConversions:"fourth_down_conversions",fourthDownAttempts:"fourth_down_attempts",possessionTimeSeconds:"possession_time_seconds"};
    type TeamRow={game:{id:number};team:{abbreviation:string};[key:string]:unknown};
    const teamStats=(rawTeams as unknown as TeamRow[]).filter(r=>byId.has(String(r.game.id))).map(r=>({gameId:String(r.game.id),team:team(r.team.abbreviation),...Object.fromEntries(Object.entries(fields).map(([key,source])=>[key,typeof r[source]==="number"?r[source]:null]))}));
@@ -55,4 +55,15 @@ export async function attachNflStats(sample:ReviewSample,season:number){
   });
   sample.nflContext=enriched as ReviewSample["nflContext"];
  }catch{/* Durable season state remains available during optional feed outages. */}
+ // Read-only enrichment of missing legacy TD/INT fields for the projected QBs.
+ // Cache the bounded player-season receipt; never write it into model state or locks.
+ try {
+  const {nflPassingOutcomePlayerIds,supplementNflPassingOutcomes}=await import("@/app/lab/components/daily-edge/reader/nflPassingOutcomes");
+  const ids=nflPassingOutcomePlayerIds(sample);
+  if(ids.length){
+   const rows=await previewRead(`nfl-reader-passing-outcomes:r1:${season}:${state.updatedAt}:${ids.join(",")}`,900_000,
+    ()=>bdlRows("nfl/v1/stats",{"seasons[]":String(season),"player_ids[]":ids},2));
+   sample.nflContext=supplementNflPassingOutcomes(sample,season,rows);
+  }
+ }catch{/* Partial passing totals must not be presented as complete totals. */}
 }
