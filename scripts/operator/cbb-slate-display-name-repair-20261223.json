@@ -1,0 +1,581 @@
+{
+  "asOf": "2026-12-23T13:41:32.015Z",
+  "rows": [
+    {
+      "before": {
+        "id": 497590,
+        "external_id": 916,
+        "sport": "cbb",
+        "slug": "cbb-916",
+        "abbreviation": "WVT",
+        "display_name": "Golden Bears",
+        "short_display_name": "Golden Bears",
+        "name": "Golden Bears",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-11-14T05:02:36.593957+00:00",
+        "updated_at": "2026-11-14T05:02:36.593957+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 916
+          }
+        }
+      },
+      "provider": {
+        "id": 916,
+        "conference_id": null,
+        "name": "Golden Bears",
+        "full_name": "WVU Tech Golden Bears",
+        "college": "WVU Tech",
+        "abbreviation": "WVUT"
+      },
+      "fixture": {
+        "id": 10885154,
+        "date": "2026-12-24T00:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 340,
+        "otherName": "Marshall Thundering Herd"
+      },
+      "canonicalFixture": {
+        "id": 432684,
+        "external_id": 10885154,
+        "home_team_id": 386633,
+        "away_team_id": 497590,
+        "game_date": "2026-12-24T00:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 613643,
+        "external_id": 1226,
+        "sport": "cbb",
+        "slug": "cbb-1226",
+        "abbreviation": "MB",
+        "display_name": "Spartans",
+        "short_display_name": "Spartans",
+        "name": "Spartans",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-12-07T05:03:16.707643+00:00",
+        "updated_at": "2026-12-07T05:03:16.707643+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 1226
+          }
+        }
+      },
+      "provider": {
+        "id": 1226,
+        "conference_id": null,
+        "name": "Spartans",
+        "full_name": "Missouri Baptist Spartans",
+        "college": "Missouri Baptist",
+        "abbreviation": "MOBU"
+      },
+      "fixture": {
+        "id": 10885158,
+        "date": "2026-12-27T20:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 64,
+        "otherName": "Saint Louis Billikens"
+      },
+      "canonicalFixture": {
+        "id": 443780,
+        "external_id": 10885158,
+        "home_team_id": 386705,
+        "away_team_id": 613643,
+        "game_date": "2026-12-27T20:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 690444,
+        "external_id": 724,
+        "sport": "cbb",
+        "slug": "cbb-724",
+        "abbreviation": "JHU",
+        "display_name": "Johns Hopkins University Blue Jays",
+        "short_display_name": "Johns Hopkins University Blue Jays",
+        "name": "Blue Jays",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-12-22T05:02:38.003684+00:00",
+        "updated_at": "2026-12-22T05:02:38.003684+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 724
+          }
+        }
+      },
+      "provider": {
+        "id": 724,
+        "conference_id": null,
+        "name": "Blue Jays",
+        "full_name": "Johns Hopkins Blue Jays",
+        "college": "Johns Hopkins",
+        "abbreviation": "JHU"
+      },
+      "fixture": {
+        "id": 10885165,
+        "date": "2026-12-28T23:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 152,
+        "otherName": "Towson Tigers"
+      },
+      "canonicalFixture": {
+        "id": 446619,
+        "external_id": 10885165,
+        "home_team_id": 386818,
+        "away_team_id": 690444,
+        "game_date": "2026-12-28T23:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 690438,
+        "external_id": 1228,
+        "sport": "cbb",
+        "slug": "cbb-1228",
+        "abbreviation": "PBU",
+        "display_name": "Highlanders",
+        "short_display_name": "Highlanders",
+        "name": "Highlanders",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-12-22T05:02:38.003684+00:00",
+        "updated_at": "2026-12-22T05:02:38.003684+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 1228
+          }
+        }
+      },
+      "provider": {
+        "id": 1228,
+        "conference_id": null,
+        "name": "Highlanders",
+        "full_name": "Cairn Highlanders",
+        "college": "Cairn",
+        "abbreviation": "CAIR"
+      },
+      "fixture": {
+        "id": 10885166,
+        "date": "2026-12-28T17:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 144,
+        "otherName": "Drexel Dragons"
+      },
+      "canonicalFixture": {
+        "id": 446604,
+        "external_id": 10885166,
+        "home_team_id": 386865,
+        "away_team_id": 690438,
+        "game_date": "2026-12-28T17:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 690442,
+        "external_id": 979,
+        "sport": "cbb",
+        "slug": "cbb-979",
+        "abbreviation": "FIT",
+        "display_name": "Panthers",
+        "short_display_name": "Panthers",
+        "name": "Panthers",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-12-22T05:02:38.003684+00:00",
+        "updated_at": "2026-12-22T05:02:38.003684+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 979
+          }
+        }
+      },
+      "provider": {
+        "id": 979,
+        "conference_id": null,
+        "name": "Panthers",
+        "full_name": "Florida Tech Panthers",
+        "college": "Florida Tech",
+        "abbreviation": "FIT"
+      },
+      "fixture": {
+        "id": 10885168,
+        "date": "2026-12-28T19:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 23,
+        "otherName": "Florida Gulf Coast Eagles"
+      },
+      "canonicalFixture": {
+        "id": 446609,
+        "external_id": 10885168,
+        "home_team_id": 386552,
+        "away_team_id": 690442,
+        "game_date": "2026-12-28T19:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 690439,
+        "external_id": 847,
+        "sport": "cbb",
+        "slug": "cbb-847",
+        "abbreviation": "MANHA",
+        "display_name": "Valiants",
+        "short_display_name": "Valiants",
+        "name": "Valiants",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-12-22T05:02:38.003684+00:00",
+        "updated_at": "2026-12-22T05:02:38.003684+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 847
+          }
+        }
+      },
+      "provider": {
+        "id": 847,
+        "conference_id": null,
+        "name": "Valiants",
+        "full_name": "Manhattanville Valiants",
+        "college": "Manhattanville",
+        "abbreviation": "MNHV"
+      },
+      "fixture": {
+        "id": 10885177,
+        "date": "2026-12-28T17:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 245,
+        "otherName": "Fairleigh Dickinson Knights"
+      },
+      "canonicalFixture": {
+        "id": 446605,
+        "external_id": 10885177,
+        "home_team_id": 386746,
+        "away_team_id": 690439,
+        "game_date": "2026-12-28T17:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 386644,
+        "external_id": 1146,
+        "sport": "cbb",
+        "slug": "cbb-1146",
+        "abbreviation": "MOR",
+        "display_name": "Hornets",
+        "short_display_name": "Hornets",
+        "name": "Hornets",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-10-30T11:15:03.307345+00:00",
+        "updated_at": "2026-10-30T11:15:03.307345+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 1146
+          }
+        }
+      },
+      "provider": {
+        "id": 1146,
+        "conference_id": null,
+        "name": "Hornets",
+        "full_name": "Morris Hornets",
+        "college": "Morris",
+        "abbreviation": "MRRS"
+      },
+      "fixture": {
+        "id": 10885179,
+        "date": "2026-12-28T20:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 112,
+        "otherName": "Winthrop Eagles"
+      },
+      "canonicalFixture": {
+        "id": 446614,
+        "external_id": 10885179,
+        "home_team_id": 386484,
+        "away_team_id": 386644,
+        "game_date": "2026-12-28T20:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 487282,
+        "external_id": 1286,
+        "sport": "cbb",
+        "slug": "cbb-1286",
+        "abbreviation": "CLSC",
+        "display_name": "Fighting Koalas",
+        "short_display_name": "Fighting Koalas",
+        "name": "Fighting Koalas",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-11-12T05:02:36.995376+00:00",
+        "updated_at": "2026-11-12T05:02:36.995376+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 1286
+          }
+        }
+      },
+      "provider": {
+        "id": 1286,
+        "conference_id": null,
+        "name": "Fighting Koalas",
+        "full_name": "Columbia (SC) Fighting Koalas",
+        "college": "Columbia (SC)",
+        "abbreviation": "CCSC"
+      },
+      "fixture": {
+        "id": 10885180,
+        "date": "2026-12-28T22:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 153,
+        "otherName": "UNC Wilmington Seahawks"
+      },
+      "canonicalFixture": {
+        "id": 446615,
+        "external_id": 10885180,
+        "home_team_id": 386581,
+        "away_team_id": 487282,
+        "game_date": "2026-12-28T22:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 690443,
+        "external_id": 839,
+        "sport": "cbb",
+        "slug": "cbb-839",
+        "abbreviation": "LYNCHBURG",
+        "display_name": "Hornets",
+        "short_display_name": "Hornets",
+        "name": "Hornets",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-12-22T05:02:38.003684+00:00",
+        "updated_at": "2026-12-22T05:02:38.003684+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 839
+          }
+        }
+      },
+      "provider": {
+        "id": 839,
+        "conference_id": null,
+        "name": "Hornets",
+        "full_name": "Lynchburg Hornets",
+        "college": "Lynchburg",
+        "abbreviation": "LYBG"
+      },
+      "fixture": {
+        "id": 10885181,
+        "date": "2026-12-28T22:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 107,
+        "otherName": "Longwood Lancers"
+      },
+      "canonicalFixture": {
+        "id": 446616,
+        "external_id": 10885181,
+        "home_team_id": 386665,
+        "away_team_id": 690443,
+        "game_date": "2026-12-28T22:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 647686,
+        "external_id": 1040,
+        "sport": "cbb",
+        "slug": "cbb-1040",
+        "abbreviation": "UTSOU",
+        "display_name": "Tennessee Southern Firehawks",
+        "short_display_name": "Tennessee Southern Firehawks",
+        "name": "Firehawks",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-12-14T05:02:38.015577+00:00",
+        "updated_at": "2026-12-14T05:02:38.015577+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 1040
+          }
+        }
+      },
+      "provider": {
+        "id": 1040,
+        "conference_id": null,
+        "name": "Firehawks",
+        "full_name": "UT Southern Firehawks",
+        "college": "UT Southern",
+        "abbreviation": "UTSO"
+      },
+      "fixture": {
+        "id": 10885172,
+        "date": "2026-12-29T01:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 19,
+        "otherName": "Austin Peay Governors"
+      },
+      "canonicalFixture": {
+        "id": 446630,
+        "external_id": 10885172,
+        "home_team_id": 386703,
+        "away_team_id": 647686,
+        "game_date": "2026-12-29T01:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 482169,
+        "external_id": 639,
+        "sport": "cbb",
+        "slug": "cbb-639",
+        "abbreviation": "PACUNION",
+        "display_name": "Pacific Union",
+        "short_display_name": "Pacific Union",
+        "name": "Pacific Union",
+        "location": "Pacific Union",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-11-11T05:02:37.152409+00:00",
+        "updated_at": "2026-11-11T05:02:37.152409+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 639
+          }
+        }
+      },
+      "provider": {
+        "id": 639,
+        "conference_id": null,
+        "name": "Pioneers",
+        "full_name": "Pacific Union Pioneers",
+        "college": "Pacific Union",
+        "abbreviation": "PUC"
+      },
+      "fixture": {
+        "id": 10885173,
+        "date": "2026-12-29T02:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 137,
+        "otherName": "UC Davis Aggies"
+      },
+      "canonicalFixture": {
+        "id": 446636,
+        "external_id": 10885173,
+        "home_team_id": 386819,
+        "away_team_id": 482169,
+        "game_date": "2026-12-29T02:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    },
+    {
+      "before": {
+        "id": 386666,
+        "external_id": 1201,
+        "sport": "cbb",
+        "slug": "cbb-1201",
+        "abbreviation": "PFEIF",
+        "display_name": "Falcons",
+        "short_display_name": "Falcons",
+        "name": "Falcons",
+        "location": "",
+        "league": null,
+        "division": null,
+        "logo_url": null,
+        "primary_color": null,
+        "created_at": "2026-10-30T11:15:03.307345+00:00",
+        "updated_at": "2026-10-30T11:15:03.307345+00:00",
+        "provider_ids": {
+          "balldontlie": {
+            "id": 1201
+          }
+        }
+      },
+      "provider": {
+        "id": 1201,
+        "conference_id": null,
+        "name": "Falcons",
+        "full_name": "Pfeiffer Falcons",
+        "college": "Pfeiffer",
+        "abbreviation": "PFEI"
+      },
+      "fixture": {
+        "id": 10885187,
+        "date": "2026-12-29T00:00:00.000Z",
+        "season": 2026,
+        "side": "visitor_team",
+        "otherId": 106,
+        "otherName": "High Point Panthers"
+      },
+      "canonicalFixture": {
+        "id": 446623,
+        "external_id": 10885187,
+        "home_team_id": 386477,
+        "away_team_id": 386666,
+        "game_date": "2026-12-29T00:00:00+00:00",
+        "status": "STATUS_SCHEDULED"
+      }
+    }
+  ]
+}
