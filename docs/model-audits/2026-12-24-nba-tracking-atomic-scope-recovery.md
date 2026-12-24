@@ -22,8 +22,9 @@ unrelated targets. Per-market sequential persistence allowed partial captures.
 The all-sport audit covers December23 05:00UTC to December24 05:00UTC, plus date
 keys: CFB4games/12records and CBB9coveredgames/27records are locked/settled. A
 Marshall–West Virginia Tech fixture has no model records and no saved member-game
-publication (`cbb::member-game::10885154`). There is no saved covered forecast to
-restore from that fixture; do not fabricate retrospective predictions. No other sport has games
+publication (`cbb::member-game::10885154`). It matches the fixture-identity quarantine documented in
+`cbb-slate-display-name-repair-20261223.json` (provider team916 / WVU Tech).
+There is no saved covered forecast to restore; do not fabricate retrospective predictions. No other sport has games
 in this stored ET window. No claim of external-provider schedule completeness.
 
 ## Exact historical recovery
