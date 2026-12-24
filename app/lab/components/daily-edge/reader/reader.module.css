@@ -544,3 +544,18 @@
 @media (max-width:639px) {
  .mobileReaderBody > .tabs { position:sticky; top:0; z-index:10; margin-bottom:12px; background:#15111c; box-shadow:0 12px 0 #15111c,0 18px 14px #0004; }
 }
+
+.weatherHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.weatherHeading h4 { margin: 6px 0 0; }
+.weatherCondition { color: #b7e7f4; font-size: 12px; }
+.weatherMetrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.weatherMetrics > div { min-width: 0; border: 1px solid #ffffff14; border-radius: 10px; padding: 12px; background: #ffffff03; }
+.weatherMetrics dt { font-size: 11px; color: #a9a4ba; overflow-wrap: anywhere; }
+.weatherMetrics dd { font-size: 20px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; margin: 7px 0 0; color: #f4f1fa; }
+.weatherSeparation { border-top: 1px solid #ffffff14; margin: 12px 0 0; padding-top: 10px; color: #a9a4ba; font-size: 11px; line-height: 1.5; }
+@media (max-width: 480px) {
+  .weatherMetrics { gap: 6px; }
+  .weatherMetrics > div { padding: 10px 8px; }
+  .weatherMetrics dd { font-size: 18px; }
+  .weatherMetrics dt { font-size: 10px; }
+}

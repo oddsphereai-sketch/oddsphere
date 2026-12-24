@@ -1,0 +1,36 @@
+name: Reader current weather
+on:
+  pull_request:
+    paths:
+      - 'lib/services/dailyEdge/reader/weather/**'
+      - 'lib/services/football/nflVenueWeather.ts'
+      - 'app/api/lab/reader-weather/**'
+      - 'app/lab/components/daily-edge/reader/CurrentWeather.tsx'
+      - 'app/lab/components/daily-edge/reader/ReaderBody.tsx'
+      - 'app/lab/components/daily-edge/reader/ReaderPanels.tsx'
+      - 'scripts/test-reader-current-weather*'
+      - '.github/workflows/reader-current-weather-proof.yml'
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  reader-current-weather-proof:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1
+      SUPABASE_SERVICE_ROLE_KEY: test
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verify weather refresh and immutable captured evidence
+        run: |
+          node --import tsx scripts/test-reader-current-weather.tsx
+          node --import tsx scripts/test-reader-current-weather-lifecycle.ts
+          node --import tsx scripts/test-reader-current-weather-route.ts
+          node --import tsx scripts/test-openweather-provider.ts
+          node --import tsx scripts/test-cfb-kickoff-weather.ts

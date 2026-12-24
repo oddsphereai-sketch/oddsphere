@@ -1,14 +1,14 @@
 import type { IWeatherProvider } from "@/lib/providers/interfaces/IWeatherProvider";
 import type { NflForwardEvidenceStage, NflForwardWeatherSnapshot } from "./nflForwardEvidence";
 
-type Venue = {
+export type NflWeatherVenue = {
   name: string;
   latitude: number;
   longitude: number;
   roofType: "outdoor" | "retractable" | "fixed";
 };
 
-const NFL_VENUES: Record<string, Venue> = {
+const NFL_VENUES: Record<string, NflWeatherVenue> = {
   ARI: { name: "State Farm Stadium", latitude: 33.5276, longitude: -112.2626, roofType: "retractable" },
   ATL: { name: "Mercedes-Benz Stadium", latitude: 33.7554, longitude: -84.4008, roofType: "retractable" },
   BAL: { name: "M&T Bank Stadium", latitude: 39.2780, longitude: -76.6227, roofType: "outdoor" },
@@ -43,6 +43,12 @@ const NFL_VENUES: Record<string, Venue> = {
   WAS: { name: "Northwest Stadium", latitude: 38.9077, longitude: -76.8645, roofType: "outdoor" },
   WSH: { name: "Northwest Stadium", latitude: 38.9077, longitude: -76.8645, roofType: "outdoor" },
 };
+
+/** Read-only venue metadata for descriptive reader weather; never a model refresh. */
+export function nflWeatherVenue(team: string): NflWeatherVenue | null {
+  const venue = NFL_VENUES[team.toUpperCase()];
+  return venue ? { ...venue } : null;
+}
 
 export async function collectNflForwardWeather(args: {
   homeTeam: string;
