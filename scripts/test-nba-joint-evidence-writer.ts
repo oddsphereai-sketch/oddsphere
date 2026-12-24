@@ -1,3 +1,4 @@
+import { attachMockNbaAtomicRecordRpc } from "./fixtures/nba/mockAtomicRecordRpc";
 import {assessNbaLockCoherence} from "../lib/services/nba/nbaLockCoherence";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,7 @@ async function run(mode: 'unlocked' | 'locked' | 'race' | 'fallback' | 'wrong-re
                     r.locked_at = '2026-12-22T23:00:00Z'; return q; }, then(done: (x: unknown) => unknown) { if (!payload)
                 return Promise.resolve(done({ data: structuredClone(originals), error: null })); assert(guard); const row = originals.find(r => r.id === id); if (row.locked_at)
                 return Promise.resolve(done({ data: [], error: null })); Object.assign(row, payload); return Promise.resolve(done({ data: [{ id }], error: null })); } }; return q; } };
+    attachMockNbaAtomicRecordRpc(db);
     const packet = { as_of: asOf, slate_date_et: '2026-12-22', utc_window: { startISO: sourceAt, endISO: s.tip }, provisional: true as const, notice: '', injury_ingest_enabled: true, market_signals_capability: 'unavailable_unvalidated_source' as const, games: [game] };
     const exports: any = {}, code = ts.transpileModule(readFileSync('lib/services/nba/buildNbaPredictionRecords.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     class TestDate extends Date {

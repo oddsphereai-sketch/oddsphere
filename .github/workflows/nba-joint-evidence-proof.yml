@@ -36,6 +36,10 @@ jobs:
         run: |
           printf '%s\n' 'NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1' 'NEXT_PUBLIC_SUPABASE_ANON_KEY=test' 'SUPABASE_SERVICE_ROLE_KEY=test' > .env.local
           npm run verify:model-change
+      - name: Prove atomic NBA capture in disposable PostgreSQL
+        run: |
+          npm install --prefix "$RUNNER_TEMP/nba-tracking-pg" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.4
+          node scripts/test-nba-atomic-record-game-postgres.mjs "$RUNNER_TEMP/nba-tracking-pg/node_modules/@electric-sql/pglite/dist/index.js"
       - name: Typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=8192

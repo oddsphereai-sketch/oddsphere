@@ -37,7 +37,7 @@ const TRACKING_LOADING = readFileSync("app/lab/tracking/loading.tsx", "utf8");
 const PROPS_LOADING = readFileSync("app/mlb/props/loading.tsx", "utf8");
 const PUBLIC_TRACKING_SUMMARY = readFileSync("lib/services/tracking/publicTrackRecordSummary.ts", "utf8");
 const PUBLIC_CATEGORY_WINDOWS = readFileSync("lib/services/tracking/publicTrackingCategoryWindows.ts", "utf8");
-const HOMEPAGE = readFileSync("app/page.tsx", "utf8");
+const HOMEPAGE = `${readFileSync("app/page.tsx", "utf8")}\n${readFileSync("app/components/HomePageContent.tsx", "utf8")}`;
 const HOMEPAGE_CATEGORY_TRACKER = readFileSync("app/components/HomepageTrackingCategoryBoard.tsx", "utf8");
 
 let pass = 0, fail = 0;
@@ -631,7 +631,7 @@ check(
 check(
   "API shares the five-minute aggregate cache across server instances",
   API.includes("unstable_cache") &&
-    API.includes('"member-tracking-aggregate-v17-original-nba-publication"') &&
+    API.includes('"member-tracking-aggregate-v18-dec23-nba-publication"') &&
     API.includes("TRACKING_RESPONSE_CACHE_TTL_MS / 1000"),
 );
 check(

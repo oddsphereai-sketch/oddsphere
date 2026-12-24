@@ -39,14 +39,14 @@ export function dailyEdgeSnapshotKey(input: DailyEdgeSnapshotKeyInput): string {
 }
 
 export function trackingSnapshotKey(): string {
-  return "tracking::all::original-lock-corrections-r4";
+  return "tracking::all::original-lock-corrections-r5-dec23";
 }
 
 export function trackingFoundationSnapshotKey(input: {
   sport?: string | null;
   date: string;
 }): string {
-  return ["tracking-foundation-r14-reviewed-nba-pregame", input.sport ?? "all", input.date].join("::");
+  return ["tracking-foundation-r15-reviewed-nba-dec23", input.sport ?? "all", input.date].join("::");
 }
 
 export async function readLabResponseSnapshot<T extends LabResponseSnapshotPayload>(

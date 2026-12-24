@@ -1,3 +1,23 @@
+## December24 NBA tracking recovery and atomic scoped capture
+
+Prediction/model/record R52, marriageR54, jointR1, leadingR1 and gradeR31 remain
+unchanged. Operational writer advances to
+`nba_prediction_record_writer_2026_12_24_r3_atomic_game_scope`;
+`nba_lock_batch_2026_12_24_r1_two_game_fair_scope` bounds the existing minute
+sweep to two rotating due games. The same `prediction_pipeline:nba` lease,
+provider cadence and sole writer remain. Schema migration73 must be installed
+before using the R3 writer; a missing transaction RPC fails closed.
+
+Owner-directed December23 tracking repair admits only the45 exact reviewed
+unsealed records from the15-game last successfully published member page.
+Retained tracking release
+`nba_retained_tracking_2026_12_24_r2_original_dec12_dec23` preserves the prior
+December12 exception. Raw records, grades, source payloads and null lock clocks
+remain exact; existing genuine locks always win. No successful T60 lock is
+invented. The page’s actual later source forecasts differ from the frozen
+morning test and must never be blended or called achieved candidate results.
+See [the repair audit](model-audits/2026-12-24-nba-tracking-atomic-scope-recovery.md).
+
 ## December22 NBA R52 joint winner/Total — owner-approved provisional release
 
 The retained 25–11 research version is integrated as model/record

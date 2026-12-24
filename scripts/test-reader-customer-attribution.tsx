@@ -28,7 +28,8 @@ async function main(){
   assert.equal(JSON.stringify(sample),before,"Attribution presentation never edits stored or locked records");
  }
  const base=sources.find(source=>source.sport==="cbb")!.samples[0];
- const sample:ReviewSample={...base,historyNotice:"BALLDONTLIE · recent completed games",seasonTeamStats:{source:"BALLDONTLIE · full season",season:2026,retrievedAt:base.asOf,rows:[{label:"Field goal percentage",away:"44.1%",home:"42.3%",note:"ESPN · same season"}]}};
+ const provenanceRow={label:"Field goal percentage",away:"44.1%",home:"42.3%",note:"ESPN · same season"};
+ const sample:ReviewSample={...base,historyNotice:"BALLDONTLIE · recent completed games",seasonTeamStats:{source:"BALLDONTLIE · full season",season:2026,retrievedAt:base.asOf,rows:[provenanceRow]}};
  const before=JSON.stringify(sample),stats=visible(renderToStaticMarkup(<StatsPanel sample={sample} sport="cbb" marketKey="moneyline"/>));
  assert(!vendors.test(stats));assert(/full season/i.test(stats)&&stats.includes("44.1%"));
  assert(sample.seasonTeamStats!.source.includes("BALLDONTLIE"),"Provider tracking stays in the original source data");
