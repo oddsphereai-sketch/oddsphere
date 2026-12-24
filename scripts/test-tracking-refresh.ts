@@ -213,7 +213,7 @@ check(
 );
 check(
   "online tracking publishes after NBA and again after the final sport",
-  trackingCronSource.includes('"tracking_refresh_publication_2026_11_08_r4_all_sport_integrity_guard"') &&
+  trackingCronSource.includes('"tracking_refresh_publication_2026_12_24_r6_nba_pregame_scope"') &&
     trackingCronSource.includes('new Set<Sport>(["nba", "nhl"])') &&
     trackingCronSource.includes("publishAfterSports.has(sport)") &&
     trackingCronSource.includes("export const maxDuration = 300"),

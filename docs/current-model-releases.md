@@ -1,3 +1,15 @@
+## December24 NBA settlement-only historical tracking scope
+
+Tracking refresh publication advances to
+`tracking_refresh_publication_2026_12_24_r6_nba_pregame_scope`, with
+`nba_tracking_creation_scope_2026_12_24_r1_pregame_only`. Before invoking the
+existing R3 prediction writer, the existing tracking owner selects only games
+whose actual tip is still ahead. Completed slates still ingest/settle scores
+and publish tracking; they never enter model math or reread a failed old
+capture. Rescheduled future games on an older slate date remain covered.
+R52 predictions/calibration/grades, atomic R3 writer, lock semantics, existing
+lease/cadence, original records and December23 reviewed publication stay exact.
+
 ## December24 NBA tracking recovery and atomic scoped capture
 
 Prediction/model/record R52, marriageR54, jointR1, leadingR1 and gradeR31 remain

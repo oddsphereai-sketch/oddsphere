@@ -37,6 +37,7 @@ import { createPredictionRecords } from "./predictionRecordService";
 import { ingestMlbLinescores } from "./mlbLinescoreIngestService";
 import { ingestFinalScores } from "./scoreIngestService";
 import { gradePredictionsForSlate } from "./predictionGradingService";
+import { loadNbaUpcomingTrackingScope } from "./nba/nbaTrackingCreationScope";
 import { createNbaPredictionRecords } from "./nba/buildNbaPredictionRecords";
 import { ingestNbaFinalScores } from "./nba/nbaScoreIngestService";
 // Phase 7L Step 5 — NHL sport loop branch. Only fires when caller
@@ -350,15 +351,19 @@ export async function runTrackingRefresh(
           perDate.records_skipped_due_to_launch_day_preservation = true;
         } else {
           try {
-            const createRes = await createNbaPredictionRecords({
-              slateDate: date,
-              launchDay: false,
-              apply: opts.apply,
-              supabase: opts.supabase,
-            });
-            perDate.records_created = createRes.insertedCount;
-            for (const e of createRes.errors) {
-              perDate.errors.push(`nba-records: game_id=${e.game_id ?? "?"} ${e.market} ${e.reason}`);
+            const externalIdsFilter = await loadNbaUpcomingTrackingScope(opts.supabase, date);
+            if (externalIdsFilter.length > 0) {
+              const createRes = await createNbaPredictionRecords({
+                slateDate: date,
+                launchDay: false,
+                apply: opts.apply,
+                supabase: opts.supabase,
+                externalIdsFilter,
+              });
+              perDate.records_created = createRes.insertedCount;
+              for (const e of createRes.errors) {
+                perDate.errors.push(`nba-records: game_id=${e.game_id ?? "?"} ${e.market} ${e.reason}`);
+              }
             }
           } catch (e) {
             perDate.errors.push(`nba-records exception: ${e instanceof Error ? e.message : String(e)}`);
