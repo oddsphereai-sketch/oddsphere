@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DailyEdgeGameDto } from "@/app/lab/lib/labTypes";
-import { nflWeatherVenue } from "@/lib/services/football/nflVenueWeather";
+import { nflWeatherVenue, nflWeatherVenues } from "@/lib/services/football/nflVenueWeather";
 import type { ReaderWeatherSport, ReaderWeatherVenue } from "./contract";
 
 /** Exact published fixture metadata only. No geocoding or guessed home venues for bowls. */
@@ -35,7 +35,14 @@ export async function readReaderWeatherVenue(client: SupabaseClient, sport: Read
     if (!source || source.neutralSite !== false || source.scheduledStart !== game.gameStartAt
       || source.away?.abbreviation !== game.awayTeam || source.home?.abbreviation !== game.homeTeam
       || !weather?.venueName || typeof weather.latitude !== "number" || typeof weather.longitude !== "number") return null;
-    const roof = weather.roofType === "fixed" ? "fixed" : weather.roofType === "retractable" ? "retractable" : weather.roofType === "open_air" ? "outdoor" : "unknown";
+    const capturedRoof = weather.roofType === "fixed" ? "fixed" : weather.roofType === "retractable" ? "retractable" : weather.roofType === "open_air" ? "outdoor" : "unknown";
+    // Shared NFL/college venues retain the same roof facts. Exact name plus location
+    // prevents a bad college-feed roof label (e.g. Allegiant's retractable FIELD)
+    // from turning a fixed-roof indoor stadium into outdoor weather in the reader.
+    const sameStadium = nflWeatherVenues().filter(venue => venue.name.toLowerCase() === weather.venueName!.trim().toLowerCase()
+      && Math.abs(venue.latitude - weather.latitude!) <= 0.002 && Math.abs(venue.longitude - weather.longitude!) <= 0.002);
+    const roofs = [...new Set(sameStadium.map(venue => venue.roofType))];
+    const roof = roofs.length === 1 ? roofs[0]! : capturedRoof;
     return { name: weather.venueName, latitude: weather.latitude, longitude: weather.longitude, roof };
   }
   const { data, error } = await client.from("games")

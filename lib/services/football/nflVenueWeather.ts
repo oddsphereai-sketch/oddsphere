@@ -50,6 +50,11 @@ export function nflWeatherVenue(team: string): NflWeatherVenue | null {
   return venue ? { ...venue } : null;
 }
 
+/** Shared stadium facts for exact venue-name/location reconciliation in readers. */
+export function nflWeatherVenues(): NflWeatherVenue[] {
+  return Object.values(NFL_VENUES).map(venue => ({ ...venue }));
+}
+
 export async function collectNflForwardWeather(args: {
   homeTeam: string;
   gameStartsAt: string;

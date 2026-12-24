@@ -73,3 +73,12 @@ protected PR checks, then deployed current forecast and original lock equality o
   deployed responsive/locked-record proof must all be recorded before production acceptance.
 
 The final cache-boundary regression also verifies that a week-idle first visit makes a fresh read, and a transient refresh failure retains a still-valid prior forecast with an explicit delayed label until ordinary recovery.
+
+The complete current venue audit returned 16/16 verified NFL venues (12 outdoor/retractable
+forecasts; four fixed-roof venues) and 9/9 CFB venues. It exposed a college-feed roof label of
+`retractable` for Allegiant Stadium. The stadium's own guide confirms a fixed roof:
+https://www.allegiantstadium.com/stadium-info/a-z-guide . The descriptive reader reconciles an
+exact stadium name AND matching coordinates against the existing NFL stadium facts, so NFL and
+CFB now consistently show controlled indoor conditions for that building and make no outdoor
+forecast request. Other locations cannot inherit the roof based on name alone. This does not
+rewrite the college provider receipt or modify any weather-adjustment/model-input function.

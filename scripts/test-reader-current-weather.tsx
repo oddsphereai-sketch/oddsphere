@@ -80,6 +80,14 @@ async function main() {
   assert.equal((await readReaderWeatherVenue(queryClient(cfbRow) as never, "cfb", cfb))?.roof, "outdoor");
   assert.equal(await readReaderWeatherVenue(queryClient({ ...cfbRow, game: { ...cfbRow.game, neutralSite: true } }) as never, "cfb", cfb), null, "A bowl cannot inherit its nominal home team's stadium");
   assert.equal(await readReaderWeatherVenue(queryClient({ ...cfbRow, game: { ...cfbRow.game, home: { abbreviation: "OTHER" } } }) as never, "cfb", cfb), null);
+  const allegiant = { ...cfbRow, weather: { venueName: "Allegiant Stadium", latitude: 36.090736, longitude: -115.18333, roofType: "retractable" } };
+  const allegiantBefore = JSON.stringify(allegiant);
+  const indoor = await readReaderWeatherVenue(queryClient(allegiant) as never, "cfb", cfb);
+  assert.equal(indoor?.roof, "fixed", "The same verified Allegiant venue has a fixed roof in NFL and college football despite a bad source label");
+  let indoorForecastCalls = 0;
+  assert.equal((await readReaderWeather("cfb", game.id, start, "none", { ...deps, published: async () => ({game:cfb,asOf:capturedAt,availability:null}),venue:async()=>indoor,forecast:async()=>{indoorForecastCalls++;return forecast} })).body?.status,"controlled_indoor");
+  assert.equal(indoorForecastCalls,0); assert.equal(JSON.stringify(allegiant),allegiantBefore,"Captured venue evidence remains exact");
+  assert.equal((await readReaderWeatherVenue(queryClient({ ...allegiant,weather:{...allegiant.weather,latitude:30} }) as never,"cfb",cfb))?.roof,"retractable","A shared name at a different location cannot inherit another building's roof");
   assert.equal((await readReaderWeatherVenue(queryClient({ venue: "Verified Park", ballpark: { name: "Verified Park", latitude: 1, longitude: 2, is_dome: true, is_retractable: true } }) as never, "mlb", { ...game, sport: "mlb" }))?.roof, "retractable", "A retractable roof is not assumed closed");
   assert.equal(await readReaderWeatherVenue(queryClient({ venue: "Neutral Park", ballpark: { name: "Home Park", latitude: 1, longitude: 2 } }) as never, "mlb", { ...game, sport: "mlb" }), null);
   process.env.OPENWEATHER_API_KEY ||= "test";
