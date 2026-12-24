@@ -208,6 +208,8 @@ export async function buildNbaDailyEdgePipeline(
   date: string,
   options: {
     injuryResolver?: InjuryResolver;
+    /** Sole writer scope; filter before features, evidence and model execution. */
+    externalIdsFilter?: readonly number[];
     /** Read-only same-input audit hook; production callers omit this. */
     professionalArtifact?: NbaPortableModelArtifact;
     /** Read-only same-input audit hook for the superseded injury-count cap. */
@@ -270,6 +272,7 @@ export async function buildNbaDailyEdgePipeline(
     buildResults.push(
       await buildNbaFeatureSnapshotsWithProvenance(d, {
         injuryResolver,
+        externalIdsFilter: options.externalIdsFilter,
         teamRatingsOverride: options.teamRatingsOverride,
       }),
     );

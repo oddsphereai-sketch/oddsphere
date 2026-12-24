@@ -164,6 +164,8 @@ export type InjuryResolver = (opts: {
 }) => Promise<NbaPlayerInjury[] | null>;
 
 export type BuildNbaSnapshotOptions = {
+  /** Targeted lock work must not build unrelated or already-started games. */
+  externalIdsFilter?: readonly number[];
   /** When provided, called once per team to populate injuries. When
    *  it returns null the slot is treated as "unknown" (injuries_known=false). */
   injuryResolver?: InjuryResolver;
@@ -326,7 +328,7 @@ async function runBuild(
   const endISO = `${date}T23:59:59.999Z`;
 
   // 1) games for the slate (sport='nba')
-  const { data: gameRows, error: gamesErr } = await supabase
+  let gamesQuery = supabase
     .from("games")
     .select(
       "id, external_id, sport, home_team_id, away_team_id, game_date, slate_date, season_type, postseason, status, home_score, away_score",
@@ -334,6 +336,12 @@ async function runBuild(
     .eq("sport", "nba")
     .gte("game_date", startISO)
     .lte("game_date", endISO);
+  if (opts.externalIdsFilter !== undefined) {
+    if (opts.externalIdsFilter.length === 0) return { snapshots: [], provenance: [] };
+    if (opts.externalIdsFilter.length > 32 || new Set(opts.externalIdsFilter).size !== opts.externalIdsFilter.length || opts.externalIdsFilter.some(id => !Number.isSafeInteger(id) || id <= 0)) throw new Error("Invalid NBA writer game scope");
+    gamesQuery = gamesQuery.in("external_id", [...opts.externalIdsFilter]);
+  }
+  const { data: gameRows, error: gamesErr } = await gamesQuery;
   if (gamesErr !== null) {
     throw new Error(`buildNbaFeatureSnapshots: games query failed: ${gamesErr.message}`);
   }

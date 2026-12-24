@@ -41,6 +41,7 @@
  * typically covers 0-2 games per invocation.
  */
 
+import { selectNbaLockBatch, NBA_LOCK_BATCH_RELEASE } from "@/lib/services/nba/nbaLockBatch";
 import { cronHandlerPerSport } from "@/lib/cron/runCron";
 import { validateCronAuth } from "@/lib/cron/auth";
 import { parseDateFromUrl } from "@/lib/cron/dates";
@@ -537,7 +538,10 @@ async function runPregameSweepForDate(request: Request, date: string, requestSta
       // ── 1. Read slate + partition by lock state ─────────────────────
       const candidates = await loadSlateCandidates(sport, date);
       const now = new Date();
-      const partition = partitionByLockState(candidates, now);
+      const classified = partitionByLockState(candidates, now);
+      const nbaBatch = sport === "nba" && !dryRun ? selectNbaLockBatch(classified.entering_lock, now) : classified.entering_lock;
+      const partition = { ...classified, entering_lock: nbaBatch };
+      const nbaDeferredLockGameIds = classified.entering_lock.filter(game => !nbaBatch.some(selected => selected.game_id === game.game_id)).map(game => game.game_id);
 
       // ── R-19 Phase 5a — Dry-run early return ────────────────────────
       // Read-only path: full classification + report, ZERO writes.
@@ -550,6 +554,7 @@ async function runPregameSweepForDate(request: Request, date: string, requestSta
           api_calls_made: 0,
           partial: false,
           details: {
+            nba_lock_batch: sport === "nba" ? { release: NBA_LOCK_BATCH_RELEASE, deferred_game_ids: nbaDeferredLockGameIds } : undefined,
             schedule_release: PREGAME_SWEEP_COVERAGE_RELEASE,
             dry_run: true,
             pregame_sweep_active: gateActive,
@@ -1141,6 +1146,7 @@ async function runPregameSweepForDate(request: Request, date: string, requestSta
               ].slice(0, 5).join(" | ").slice(0, 1500)
             : null,
           details: {
+            nba_lock_batch: sport === "nba" ? { release: NBA_LOCK_BATCH_RELEASE, deferred_game_ids: nbaDeferredLockGameIds } : undefined,
             schedule_release: PREGAME_SWEEP_COVERAGE_RELEASE,
             dry_run: false,
             pregame_sweep_active: true,

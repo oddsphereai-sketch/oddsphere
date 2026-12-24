@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{pathToFileURL}from'node:url';
+const{PGlite}=await import(pathToFileURL(process.argv[2]));const db=new PGlite();
+try{
+ await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;
+ CREATE TABLE games(id bigint PRIMARY KEY,sport text,slate_date date,game_date timestamptz);
+ CREATE TABLE prediction_records(id bigserial PRIMARY KEY,game_id bigint,sport text,slate_date date,game_date timestamptz,market text,model_version text,locked_at timestamptz,published_at timestamptz,created_at timestamptz DEFAULT now(),snapshot_json jsonb,pick text,line_value numeric,odds_american integer,model_probability numeric,calibration_version text,external_id bigint,game_prediction_id bigint);
+ INSERT INTO games VALUES(1,'nba',current_date,now()+interval '6 hours');`);
+ const migration=readFileSync('lib/db/schema-migration-v73-nba-atomic-record-game.sql','utf8');await db.exec(migration);
+ const tip=(await db.query('SELECT game_date FROM games')).rows[0].game_date;
+ const source=new Date().toISOString(),snapshot={nba_prediction_record_writer_release:'nba_prediction_record_writer_2026_12_24_r3_atomic_game_scope',nba_game_dto_at_capture:{original:'exact saved DTO'},nba_daily_edge_game_at_capture:{original:'exact saved member'}};
+ const markets=['moneyline','spread','total'];const inserts=markets.map(market=>({game_id:1,sport:'nba',slate_date:new Date().toISOString().slice(0,10),game_date:tip,market,model_version:'r52',locked_at:null,published_at:source,snapshot_json:snapshot,pick:market==='total'?'under':'home',line_value:market==='moneyline'?null:5,odds_american:-110,model_probability:.6}));
+ const call=async(ins,ups)=>(await db.query('SELECT commit_nba_prediction_record_game_v1(1,$1::jsonb,$2::jsonb) AS result',[JSON.stringify(ins),JSON.stringify(ups)])).rows[0].result;
+ assert.deepEqual(await call(inserts,[]),{inserted:3,updated:0,locked:0});
+ const read=async()=>(await db.query('SELECT * FROM prediction_records ORDER BY id')).rows;
+ const original=await read(),updates=original.map(row=>({id:row.id,payload:{game_date:row.game_date,published_at:source,snapshot_json:structuredClone(snapshot),pick:'away',odds_american:-120,locked_at:null}}));
+ assert.deepEqual(await call([],updates),{inserted:0,updated:3,locked:0});
+ await db.exec("DELETE FROM prediction_records WHERE market='total'");
+ const mixedUpdates=updates.filter(row=>row.id!==original[2].id);
+ assert.deepEqual(await call([inserts[2]],mixedUpdates),{inserted:1,updated:2,locked:0},'a previously missing market fills atomically with the other two');
+ const filled=await read();updates.splice(0,updates.length,...filled.map(row=>({id:row.id,payload:{game_date:row.game_date,published_at:source,snapshot_json:structuredClone(snapshot),pick:'away',odds_american:-120,locked_at:null}})));
+ const before=await read();
+ await assert.rejects(call([],updates.slice(0,2)),/Incomplete NBA game capture/);assert.deepEqual(await read(),before);
+ const mixed=structuredClone(updates);mixed[2].payload.snapshot_json.nba_game_dto_at_capture.original='mixed';await assert.rejects(call([],mixed),/sources differ/);assert.deepEqual(await read(),before);
+ await db.exec(`CREATE FUNCTION fail_third() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NEW.market='total' AND NEW.odds_american=-199 THEN RAISE EXCEPTION 'injected third-market failure';END IF;RETURN NEW;END$$;CREATE TRIGGER fail_third BEFORE UPDATE ON prediction_records FOR EACH ROW EXECUTE FUNCTION fail_third();`);
+ const fail=updates.map(row=>({...row,payload:{...row.payload,odds_american:-199}}));await assert.rejects(call([],fail),/third-market failure/);assert.deepEqual(await read(),before,'all earlier row changes roll back with the third market');
+ const identity=structuredClone(updates);identity[1].payload.external_id=999;await assert.rejects(call([],identity),/immutable identity/);assert.deepEqual(await read(),before);
+ await db.exec(`UPDATE prediction_records SET locked_at=now();`);const locks=await read();assert.deepEqual(await call([],updates),{inserted:0,updated:0,locked:3});assert.deepEqual(await read(),locks,'every stored lock stays byte-for-byte authoritative');
+ await db.exec(`UPDATE games SET game_date=now()-interval '1 second';`);await assert.rejects(call([],updates),/cannot write after tip/);assert.deepEqual(await read(),locks);
+ console.log('PASS real PostgreSQL atomic NBA capture: three-market insert/update, incomplete/mixed refusal, third-market failure rollback, identity and clock guards, exact locked precedence; no production IO.');
+}finally{await db.close()}

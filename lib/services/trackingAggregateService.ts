@@ -24,7 +24,7 @@
  */
 
 import { resolveRecordForGrading } from "./predictionGradingService";
-import { isReviewedNbaRetainedTrackingRecord, withReviewedNbaPublishedTracking } from "./nba/nbaRetainedTracking";
+import { isReviewedNbaRetainedTrackingRecord, withReviewedNbaPublishedTracking, withReviewedNbaPublishedGrade } from "./nba/nbaRetainedTracking";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRpcFunction } from "../db/missingRpcFunction";
 import {
@@ -92,7 +92,7 @@ export type DimensionRow<K extends string = string> = {
 export type TrackingDisplaySport = TrackedSport | "epl";
 
 export const TRACKING_AGGREGATE_CONTRACT_VERSION =
-  "tracking_aggregate_v23_original_nba_publication_2026_12_13" as const;
+  "tracking_aggregate_v24_original_nba_publication_2026_12_24" as const;
 
 /**
  * Sport+market joint split with the Best Angle / Lean cuts most members
@@ -962,11 +962,11 @@ export async function computeTrackingAggregate(opts: {
 
   const rows: Row[] = records.map((r) => ({
     record: r,
-    grade: r.id !== undefined ? gradeByRecordId.get(r.id) ?? null : null,
+    grade: withReviewedNbaPublishedGrade(r, r.id !== undefined ? gradeByRecordId.get(r.id) ?? null : null),
   }));
   const calendarRows: Row[] = calendarRecords.map((record) => ({
     record,
-    grade: record.id !== undefined ? gradeByRecordId.get(record.id) ?? null : null,
+    grade: withReviewedNbaPublishedGrade(record, record.id !== undefined ? gradeByRecordId.get(record.id) ?? null : null),
   }));
   const alternateRows: AlternateLineSourceRow[] = rows.map((row) => ({
     ...row,
