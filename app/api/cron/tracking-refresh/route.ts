@@ -63,7 +63,7 @@ import { assertMlbChampionRuntime } from "@/lib/automodel/mlbChampionRuntime";
 export const maxDuration = 300;
 
 const TRACKING_REFRESH_PUBLICATION_RELEASE =
-  "tracking_refresh_publication_2026_11_16_r5_complete_nfl_slate";
+  "tracking_refresh_publication_2026_12_24_r6_nba_pregame_scope";
 
 // The active EPL pipeline stores under sport="soccer" and is competition-
 // scoped in snapshot_json. Include soccer in the scheduled cycle so EPL
