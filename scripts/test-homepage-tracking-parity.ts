@@ -152,7 +152,7 @@ const withoutAlternate = buildPublicTrackingCategoryWindows({ ...snapshot, alter
 assert.equal(withoutAlternate.every((window) => window.alternateRows.length === 0), true, "an older incomplete snapshot never invents alternate-line rows");
 
 const homepageBoard = readFileSync("app/components/HomepageTrackingCategoryBoard.tsx", "utf8");
-const homepage = readFileSync("app/page.tsx", "utf8");
+const homepage = `${readFileSync("app/page.tsx", "utf8")}\n${readFileSync("app/components/HomePageContent.tsx", "utf8")}`;
 const summary = readFileSync("lib/services/tracking/publicTrackRecordSummary.ts", "utf8");
 assert.match(homepageBoard, /Same tracked picks at adjusted lines\. Prices excluded; not additional independent picks or betting returns\./);
 assert.match(homepageBoard, /row\.source === "prior_release"/);
