@@ -5,7 +5,7 @@ import type {CbbGame} from '../lib/cbb/types';
 const incident=JSON.parse(readFileSync('scripts/operator/cbb-slate-display-name-repair-20261223.json','utf8')).rows[0];
 const marshall={id:340,conference_id:5,name:'Thundering Herd',college:'Marshall',full_name:'Marshall Thundering Herd',abbreviation:'MRSH'};
 const temple={id:47,conference_id:5,name:'Owls',college:'Temple',full_name:'Temple Owls',abbreviation:'TEM'};
-const healthy={id:9100001,date:incident.fixture.date,season:2026,status:'Scheduled',status_state:'scheduled',period:0,home_score:null,away_score:null,home_team:marshall,visitor_team:temple}as CbbGame;
+const healthy={id:9100001,date:incident.fixture.date,season:2026,status:'Scheduled',status_state:'scheduled',period:0,home_score:null,away_score:null,home_team:marshall,visitor_team:temple}as unknown as CbbGame;
 const bad={...healthy,id:incident.fixture.id,visitor_team:incident.provider};
 const shared={...bad,id:9100002,home_team:temple};
 function fakeDb(options:{race?:boolean;databaseFailure?:boolean}={}){

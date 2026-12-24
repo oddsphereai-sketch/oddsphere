@@ -83,7 +83,7 @@ async function main() {
   assert.ok(refresh > 0 && capture > refresh && model > capture && coherence > model && lock > coherence && publish > lock);
   assert.match(route, /leaseGroup: "prediction_pipeline"/);
   const writer = readFileSync("lib/services/nba/buildNbaPredictionRecords.ts", "utf8");
-  assert.match(writer, /buildNbaDailyEdgePipeline\(opts\.slateDate, \{ prelockMarketCapture: opts\.prelockMarketCapture \}\)/);
+  assert.match(writer, /buildNbaDailyEdgePipeline\(opts\.slateDate, \{ prelockMarketCapture: opts\.prelockMarketCapture, externalIdsFilter: opts\.externalIdsFilter \}\)/);
   const pipeline = readFileSync("lib/services/nba/buildNbaDailyEdgeAdapted.ts", "utf8");
   assert.ok(pipeline.indexOf("const injuryResolver = options.injuryResolver") < pipeline.indexOf("const candidate = resolvedExecution.candidate"));
   assert.ok(pipeline.indexOf("const pred = applyNbaProfessionalCandidate") < pipeline.indexOf("lock_time_market_capture:"));

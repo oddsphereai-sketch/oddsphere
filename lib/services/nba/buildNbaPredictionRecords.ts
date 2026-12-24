@@ -366,7 +366,7 @@ export async function createNbaPredictionRecords(
   // tracking matches what users saw. The pipeline is read-only.
   let pipelineResult: Awaited<ReturnType<typeof buildNbaDailyEdgePipeline>>;
   try {
-    pipelineResult = await buildNbaDailyEdgePipeline(opts.slateDate, { prelockMarketCapture: opts.prelockMarketCapture });
+    pipelineResult = await buildNbaDailyEdgePipeline(opts.slateDate, { prelockMarketCapture: opts.prelockMarketCapture, externalIdsFilter: opts.externalIdsFilter });
   } catch (e) {
     result.errors.push({
       game_id: null,
@@ -691,52 +691,35 @@ export async function createNbaPredictionRecords(
     return result;
   }
 
-  // Apply INSERTs as a single batch. Small slate size (NBA Finals = 1
-  // game; reg season peaks ~15 games × 3 markets = 45 rows max).
-  const commitEligible = (gameId: number, tip: string | null | undefined, sourceAsOf: string | null | undefined) => {
-    const failure = nbaRecordAuthoringFailure({ tip, sourceAsOf, now: new Date() });
-    if (failure) result.errors.push({ game_id: gameId, market: "commit", reason: `NBA pregame-only writer: ${failure}` });
-    return failure === null;
-  };
-  const eligibleInserts = toInsert.filter(row => commitEligible(row.game_id, row.game_date, row.published_at));
-  if (eligibleInserts.length > 0) {
-    const { error: insErr, count } = await opts.supabase
-      .from("prediction_records")
-      .insert(eligibleInserts, { count: "exact" });
-    if (insErr) {
-      result.errors.push({
-        game_id: null,
-        market: "insert",
-        reason: insErr.message,
-      });
-    } else {
-      result.insertedCount = count ?? eligibleInserts.length;
+  // One game is one transaction: a missing/held market or a failed UPDATE
+  // cannot leave mixed source clocks that poison later slate/lock reads.
+  const gameIds = [...new Set([...toInsert.map(row => row.game_id), ...toUpdate.map(row => row.gameId)])];
+  for (const gameId of gameIds) {
+    const inserts = toInsert.filter(row => row.game_id === gameId);
+    const updates = toUpdate.filter(row => row.gameId === gameId);
+    const plans = [...inserts, ...updates.map(row => row.payload)];
+    const expectedMarkets = opts.slateDate >= NBA_SPREAD_OFFICIAL_TRACKING_START ? 3 : 2;
+    if (plans.length !== expectedMarkets || result.errors.some(error => error.game_id === gameId) ||
+        plans.some(row => nbaRecordAuthoringFailure({ tip: row.game_date, sourceAsOf: row.published_at, now: new Date() }))) {
+      result.errors.push({ game_id: gameId, market: "commit", reason: "Incomplete NBA game capture; preserve the complete previous tuple" });
+      continue;
     }
-  }
-
-  // Apply UPDATEs row-by-row keyed on id. Each row is a different game
-  // so per-row failures don't taint the batch.
-  for (const u of toUpdate) {
-    if (!commitEligible(u.gameId, u.payload.game_date, u.payload.published_at)) continue;
-    const { data: updated, error: upErr } = await opts.supabase
-      .from("prediction_records")
-      .update(u.payload)
-      .eq("id", u.id)
-      .is("locked_at", null)
-      .select("id");
-    if (upErr) {
-      result.errors.push({
-        game_id: null,
-        market: "update",
-        reason: `pr.id=${u.id}: ${upErr.message}`,
-      });
-    } else if (!updated?.length) {
-      // A lock acquired since discovery remains authoritative atomically.
-      result.skippedLocked++;
-    } else {
-      result.updatedCount++;
+    const { data, error } = await opts.supabase.rpc("commit_nba_prediction_record_game_v1", {
+      p_game_id: gameId,
+      p_inserts: inserts,
+      p_updates: updates.map(row => ({ id: row.id, payload: row.payload })),
+    });
+    if (error) {
+      result.errors.push({ game_id: gameId, market: "commit", reason: `Atomic NBA capture failed: ${error.message}` });
+      continue;
     }
+    if (!data || typeof data !== "object" || !("inserted" in data) || !("updated" in data) || !("locked" in data)) {
+      result.errors.push({ game_id: gameId, market: "commit", reason: "Atomic NBA capture returned no verified result" });
+      continue;
+    }
+    result.insertedCount += Number(data.inserted);
+    result.updatedCount += Number(data.updated);
+    result.skippedLocked += Number(data.locked);
   }
-
   return result;
 }

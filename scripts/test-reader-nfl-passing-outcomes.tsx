@@ -97,7 +97,7 @@ async function main(){
  };
  try{
   const {attachNflStats}=await import('../lib/services/dailyEdge/reader/sportStats');
-  const live={...sample,nflContext:undefined};await attachNflStats(live,2026);
+  const live:ReviewSample={...sample,nflContext:undefined};await attachNflStats(live,2026);
   assert.equal(live.nflContext!.quarterbacks.reduce((n,r)=>n+(r.passing_tds??0),0),2);
   assert.equal(live.nflContext!.quarterbacks.reduce((n,r)=>n+(r.passing_interceptions??0),0),3);
   assert.equal(passingCalls,1);const firstCalls=calls;

@@ -1,3 +1,4 @@
+import { attachMockNbaAtomicRecordRpc } from "./fixtures/nba/mockAtomicRecordRpc";
 import { NBA_JOINT_EVIDENCE_RELEASE, NBA_JOINT_EVIDENCE_MODEL_RELEASE } from "../lib/automodel/nba/nbaJointEvidence";
 import { NBA_TOTAL_RELIABILITY_RELEASE } from "../lib/automodel/nba/nbaTotalReliability";
 import { NBA_TOTAL_RELIABILITY_MODEL_RELEASE } from "../lib/automodel/nba/nbaChampionRuntime";
@@ -21,7 +22,7 @@ const compiled = ts.transpileModule(readFileSync("lib/services/nba/buildNbaPredi
 
 async function scenario(options: {
   now?: string; source?: string; tip?: string | null; existing?: boolean; locked?: boolean;
-  deferLock?: boolean; finishPipelineAfterTip?: boolean; crossDuringPlanning?: boolean;
+  missingMarket?: boolean; deferLock?: boolean; finishPipelineAfterTip?: boolean; crossDuringPlanning?: boolean;
 }) {
   let clock = Date.parse(options.now ?? "2026-12-05T18:00:00Z");
   class TestDate extends Date {
@@ -40,7 +41,7 @@ async function scenario(options: {
     projection: { home_score: 113, away_score: 109, total: 222, spread_home: 4 },
     intelligence: {
       sources: { has_lines: true, has_splits: false, has_opportunities: false, limited_book_coverage: false, book_count: 3 },
-      ml: { ...intel, consensus_line: null }, spread: intel, total: { ...intel, pick_side: "under", consensus_line: 224.5 },
+      ml: { ...intel, consensus_line: null }, spread: intel, total: { ...intel, pick_side: options.missingMarket ? null : "under", consensus_line: 224.5 },
     },
     grounding_audit: {},
   };
@@ -76,6 +77,7 @@ async function scenario(options: {
       return query;
     },
   };
+  attachMockNbaAtomicRecordRpc(db);
   const member = { external_id: 123, markets: Object.fromEntries(["moneyline", "first_inning", "total"].map(market => [market, { publicSplits: [], oddsTrail: [], lineTrail: [] }])) };
   const imports: Record<string, unknown> = {
     "../../automodel/nba/nbaJointEvidence": { NBA_JOINT_EVIDENCE_RELEASE, NBA_JOINT_EVIDENCE_MODEL_RELEASE },
@@ -126,6 +128,10 @@ async function main() {
       assert.equal(s.mutations, 0); assert.equal(JSON.stringify(s.originals), s.before);
       assert(s.result.errors.length > 0);
     }
+    const incomplete = await scenario({ existing, missingMarket: true });
+    assert.equal(incomplete.mutations, 0, "one Held market cannot partially replace the other two stored captures");
+    assert.equal(JSON.stringify(incomplete.originals), incomplete.before);
+    assert(incomplete.result.errors.length > 0);
     const normal = await scenario({ existing });
     assert.equal(normal.result.errors.length, 0);
     assert.equal(normal.result.insertedCount + normal.result.updatedCount, 3);
