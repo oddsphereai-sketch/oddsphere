@@ -2,9 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DailyEdgeGameDto } from "@/app/lab/lib/labTypes";
 import { nflWeatherVenue, nflWeatherVenues } from "@/lib/services/football/nflVenueWeather";
 import type { ReaderWeatherSport, ReaderWeatherVenue } from "./contract";
+import { readSoccerWeatherVenue } from "./soccerVenue";
 
 /** Exact published fixture metadata only. No geocoding or guessed home venues for bowls. */
 export async function readReaderWeatherVenue(client: SupabaseClient, sport: ReaderWeatherSport, game: DailyEdgeGameDto): Promise<ReaderWeatherVenue | null> {
+  if (sport === "soccer" || sport === "ucl") return readSoccerWeatherVenue(client, sport, game);
   if (sport === "nfl") {
     const venue = nflWeatherVenue(game.homeTeam);
     if (!venue) return null;

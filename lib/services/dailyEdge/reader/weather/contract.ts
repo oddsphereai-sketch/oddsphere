@@ -1,11 +1,11 @@
 import type { WeatherForecastRecord } from "@/lib/providers/interfaces/IWeatherProvider";
 
-export const READER_WEATHER_RELEASE = "reader_current_weather_2026_12_23_r1" as const;
+export const READER_WEATHER_RELEASE = "reader_current_weather_2026_12_24_r2_verified_soccer_venues" as const;
 export const READER_WEATHER_REFRESH_MS = 5 * 60_000;
 export const READER_WEATHER_CACHE_SECONDS = 30 * 60;
 export const READER_WEATHER_HORIZON_MS = 5 * 24 * 60 * 60_000;
 export const READER_WEATHER_MAX_AGE_MS = 60 * 60_000;
-export const READER_WEATHER_SPORTS = ["nfl", "cfb", "mlb"] as const;
+export const READER_WEATHER_SPORTS = ["nfl", "cfb", "mlb", "soccer", "ucl"] as const;
 export type ReaderWeatherSport = typeof READER_WEATHER_SPORTS[number];
 export type ReaderWeatherVenue = {
   name: string;

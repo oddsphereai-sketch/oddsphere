@@ -18,7 +18,9 @@ const defaults: Dependencies = { published: async (...args) => (await import("..
 export async function readReaderWeather(sport: ReaderWeatherSport, id: string, start: string, lock: string, dependencies: Dependencies = defaults) {
   const source = await dependencies.published(sport, id);
   if (!source) return { status: 404 as const };
-  if (source.game.id !== id || source.game.sport !== sport || source.game.gameStartAt !== start || (source.game.lockedAt ?? "none") !== lock) return { status: 409 as const };
+  const matchesSport = source.game.sport === sport || sport === "ucl" && source.game.sport === "soccer"
+    && source.game.soccerCompetitionContext?.competition === "uefa_champions_league" && source.game.id.startsWith("soccer-ucl-");
+  if (source.game.id !== id || !matchesSport || source.game.gameStartAt !== start || (source.game.lockedAt ?? "none") !== lock) return { status: 409 as const };
   const now = dependencies.now();
   const body: ReaderWeather = { release: READER_WEATHER_RELEASE, id, start, lock, venue: null, roof: "unknown", status: "venue_unavailable", checkedAt: new Date(now).toISOString(), forecast: null };
   if (Date.parse(start) <= now) return { status: 200 as const, body: { ...body, status: "started" as const } };

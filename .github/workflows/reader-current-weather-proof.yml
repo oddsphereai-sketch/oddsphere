@@ -9,6 +9,7 @@ on:
       - 'app/lab/components/daily-edge/reader/ReaderBody.tsx'
       - 'app/lab/components/daily-edge/reader/ReaderPanels.tsx'
       - 'scripts/test-reader-current-weather*'
+      - 'scripts/test-reader-soccer-weather.tsx'
       - '.github/workflows/reader-current-weather-proof.yml'
   merge_group:
 permissions:
@@ -32,5 +33,6 @@ jobs:
           node --import tsx scripts/test-reader-current-weather.tsx
           node --import tsx scripts/test-reader-current-weather-lifecycle.ts
           node --import tsx scripts/test-reader-current-weather-route.ts
+          node --import tsx scripts/test-reader-soccer-weather.tsx
           node --import tsx scripts/test-openweather-provider.ts
           node --import tsx scripts/test-cfb-kickoff-weather.ts

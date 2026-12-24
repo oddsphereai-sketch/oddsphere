@@ -24,7 +24,8 @@ async function readWeather(query: URLSearchParams) {
 export function CurrentWeather({ game, sport }: { game: DailyEdgeGameDto; sport: ReviewSport }) {
   const [receipt, setReceipt] = useState<ReaderWeather | null>(null), [now, setNow] = useState(Date.now), [error, setError] = useState(false);
   const id = game.id, start = game.gameStartAt ?? "", lock = game.lockedAt ?? "none";
-  const supported = READER_WEATHER_SPORTS.some(value => value === sport);
+  const supported = READER_WEATHER_SPORTS.some(value => value === sport)
+    && (sport !== "soccer" || id.startsWith("soccer-epl-"));
   useEffect(() => {
     if (!supported || !start || Date.parse(start) <= Date.now()) return;
     let active = true, running = false;
@@ -73,6 +74,7 @@ export function WeatherCard({ weather, locked, sport, now, refreshFailed = false
       <dl className={styles.weatherMetrics}>{metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <p className={styles.muted}>Forecast for {event} · updated {time(forecast.fetched_at)}{delayed ? " · refresh delayed; last available forecast" : ""}</p>
       {weather.roof === "retractable" ? <p className={styles.muted}>Outdoor forecast · roof position is unconfirmed.</p> : null}
+      {weather.roof === "unknown" && (sport === "soccer" || sport === "ucl") ? <p className={styles.muted}>Outdoor forecast · stadium roof status unavailable.</p> : null}
     </> : <p className={styles.muted}>{weather.status === "outside_forecast_window" ? "The game is beyond the five-day forecast window. Weather will appear closer to game time." : "The current forecast is temporarily unavailable. We’ll retry while this reader is open."}</p>}
     {locked ? <p className={styles.weatherSeparation}>Current weather · separate from the original locked forecast.</p> : null}
   </section>;
