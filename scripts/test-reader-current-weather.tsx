@@ -87,6 +87,12 @@ async function main() {
   assert.equal(apiCalls, 1, "Different games/markets at the same stadium share a single cached forecast tape");
   assert.equal(tape1?.fetched_at, tape2?.fetched_at, "Cached reads retain the real provider retrieval time");
   assert.equal(tape1?.temperature_f, 0); assert.equal(tape1?.precipitation_probability, 0);
+  const systemNow = Date.now;
+  try {
+    Date.now = () => systemNow() + 7 * 86400000;
+    await readCurrentVenueForecast(39.9, -75.1, start);
+    assert.equal(apiCalls, 2, "A first visit after an idle week awaits a fresh provider tape instead of reusing a days-old SWR entry");
+  } finally { Date.now = systemNow; }
   const body: ReaderWeather = { release: READER_WEATHER_RELEASE, id: game.id, start, lock: "none", venue: "Lincoln Financial Field", roof: "outdoor", status: "forecast_available", checkedAt: capturedAt, forecast };
   const html = renderToStaticMarkup(<WeatherCard weather={body} sport="nfl" locked now={now}/>);
   assert(html.includes("0°F") && html.includes("0 mph") && html.includes("0%") && html.includes("separate from the original locked forecast"));

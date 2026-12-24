@@ -33,7 +33,14 @@ export function CurrentWeather({ game, sport }: { game: DailyEdgeGameDto; sport:
       setNow(Date.now());
       if (running || document.hidden || Date.parse(start) <= Date.now()) return;
       running = true;
-      try { const body = await readWeather(query); if (active) { setReceipt(body); setError(false); } }
+      try {
+        const body = await readWeather(query);
+        if (active) {
+          setReceipt(previous => body.status === "temporarily_unavailable" && previous?.id === id && previous.start === start && previous.lock === lock
+            && validReaderWeather(previous.forecast, start, Date.now()) ? previous : body);
+          setError(body.status === "temporarily_unavailable");
+        }
+      }
       catch { if (active) setError(true); }
       finally { running = false; }
     };

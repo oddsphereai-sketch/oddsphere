@@ -65,9 +65,11 @@ protected PR checks, then deployed current forecast and original lock equality o
   Philadelphia game-time forecast and original projected quarterbacks/passing stats. A separate
   local analytics-consent configuration issue blocks an unobstructed local screenshot; it is not
   changed in this PR. Final responsive proof uses the existing authenticated hosted preview.
-- The server shares a bounded 48-observation stadium forecast tape for 30 minutes. The open
+- The server shares a bounded 48-observation stadium forecast tape within each 30-minute clock window. A new window awaits a new tape, including the first visit after a long idle period; no expired stale-while-revalidate response is presented as current. The open
   Stats reader checks every five minutes and on visibility/focus return; hidden tabs pause.
   An older retained forecast is explicitly marked delayed, expires after one hour, and disappears
   at kickoff. No requests for each card or prediction category; no model writes or new cron.
 - Build, integration safety, complete model-safety verification, hosted required checks and
   deployed responsive/locked-record proof must all be recorded before production acceptance.
+
+The final cache-boundary regression also verifies that a week-idle first visit makes a fresh read, and a transient refresh failure retains a still-valid prior forecast with an explicit delayed label until ordinary recovery.
