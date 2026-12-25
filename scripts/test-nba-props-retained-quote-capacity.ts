@@ -1,5 +1,8 @@
 /** Production history merge/codec; synthetic quotes, blocked network, no AI. */
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+import {planNbaPropsMarketRowTable,stringifyNbaPropsMarketRowTable,NBA_PROPS_MARKET_ROW_TABLE} from '../lib/services/nba/nbaPlayerPropsMarketRowTable';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {NBA_PLAYER_PROPS_OBSERVATION_RELEASE,type NbaPlayerPropPriceObservation} from '../lib/services/nba/nbaPlayerPropsContract';
 import {mergeNbaPlayerPropsMarketHistory as merge,encodeNbaPlayerPropsMarketHistoryPayload as encode,decodeNbaPlayerPropsPrivatePayload as decode,readNbaPlayerPropsMarketHistory as read,NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE as release,NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_QUOTES as maxQuotes,NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS as maxRows} from '../lib/services/nba/nbaPlayerPropsPrivateStore';
@@ -21,7 +24,11 @@ async function main(){
  const db=(payload:unknown)=>({from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{payload},error:null})})})})}) as unknown as SupabaseClient;
  assert.deepEqual(await read({client:db(envelope),slateDate:day}),nextHistory.history);
  assert.equal(decode({...envelope,release:'nba_player_props_private_store_2026_11_23_r9_lossless_market_rows'},'market_history'),null,'Old R9 row-table authority cannot expand beyond its original limit');
- const oldPayload=await encode({...initial.history,release:'nba_player_props_private_store_2026_11_23_r9_lossless_market_rows'});
+ const legacy=(history:NbaPlayerPropsMarketHistory,envelopeRelease:string)=>{const plan=planNbaPropsMarketRowTable(history,750000);assert(plan);const raw=[...stringifyNbaPropsMarketRowTable(history,plan)].join(''),gz=gzipSync(raw,{level:9});return{kind:'nba_player_props_private_envelope_v1',release:envelopeRelease,encoding:'gzip-base64',payloadKind:'market_history',payloadSchema:NBA_PROPS_MARKET_ROW_TABLE,checksum:createHash('sha256').update(raw).digest('hex'),uncompressedBytes:Buffer.byteLength(raw),compressedBytes:gz.length,payload:gz.toString('base64')};};
+ const oldPayload=legacy({...initial.history,release:'nba_player_props_private_store_2026_11_23_r9_lossless_market_rows'},'nba_player_props_private_store_2026_11_23_r9_lossless_market_rows');
+ const r10='nba_player_props_private_store_2026_12_18_r10_retained_quote_capacity';
+ const legacyLarge=legacy({...nextHistory.history,release:r10},r10);assert.deepEqual(await read({client:db(legacyLarge),slateDate:day}),{...nextHistory.history,release:r10},'Original R10 >250k row authority remains independently valid');
+ assert.equal(decode({...legacyLarge,release:'nba_player_props_private_store_2026_11_23_r9_lossless_market_rows'},'market_history'),null,'Genuine R1 table cannot increase R9 original 250k row authority');
  assert.deepEqual(await read({client:db({...oldPayload,release:'nba_player_props_private_store_2026_11_23_r9_lossless_market_rows'}),slateDate:day}),{...initial.history,release:'nba_player_props_private_store_2026_11_23_r9_lossless_market_rows'},'Genuine original R9 payload stays exact');
  const changed=confirmations.map(q=>({...q,observedAt:'2026-12-18T13:00:00Z',fetchedAt:'2026-12-18T13:00:00Z',americanPrice:-105}));
  const third=merge({previous:nextHistory.history,current:changed,slateDate:day,capturedAt:'2026-12-18T13:00:00Z'});

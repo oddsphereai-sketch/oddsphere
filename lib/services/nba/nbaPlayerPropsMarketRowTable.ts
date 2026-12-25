@@ -95,3 +95,131 @@ export function parseNbaPropsMarketRowTable(value: unknown, maxRows: number): un
   }
   return Object.fromEntries(properties.map(property => property[0] === "observations" ? [property[0], rows] : property));
 }
+
+
+/** R2 interns repeated string VALUES as well as the original key layouts.
+ * Only transport changes: original row fields, key order, null/absent values,
+ * nested JSON, chronological order and duplicate multiplicity stay exact. */
+export const NBA_PROPS_MARKET_VALUE_TABLE = "nba_props_market_value_table_v2" as const;
+const VALUE_COLUMNS = new Set([
+  "release", "provider", "providerEventId", "canonicalGameId", "canonicalPlayerId",
+  "providerPlayerId", "playerName", "playerTeam", "sportsbook", "market", "providerMarket",
+  "offerType", "side", "observedAt", "fetchedAt", "homeTeam", "awayTeam", "scheduledStart",
+  "receivedAt", "playerIdentityAvailableAt",
+]);
+const MAX_COLUMN_STRINGS = 4096;
+const MAX_TOTAL_STRINGS = 65_536;
+const MAX_STRING_BYTES = 4096;
+const MAX_DICTIONARY_BYTES = 8_000_000;
+type ValuePlan = Plan & { strings: [string, string[]][]; lookups: Map<string, Map<string, number>> };
+
+export function planNbaPropsMarketValueTable(history: unknown, maxRows: number): ValuePlan | null {
+  const base = planNbaPropsMarketRowTable(history, maxRows);
+  if (!base || !object(history) || !Array.isArray(history.observations)) return null;
+  const lookups = new Map<string, Map<string, number>>();
+  let entries = 0, bytes = 0;
+  for (const layout of base.layouts) for (const key of layout) {
+    if (VALUE_COLUMNS.has(key) && !lookups.has(key)) lookups.set(key, new Map());
+  }
+  for (let index = 0; index < history.observations.length; index++) {
+    const row = history.observations[index] as Record<string, unknown>;
+    for (const key of base.layouts[base.rowLayouts[index]!]!) {
+      const dictionary = lookups.get(key);
+      if (!dictionary) continue;
+      const value = row[key];
+      if (typeof value !== "string" || dictionary.has(value) || dictionary.size >= MAX_COLUMN_STRINGS
+        || entries >= MAX_TOTAL_STRINGS) continue;
+      const size = Buffer.byteLength(value);
+      if (size > MAX_STRING_BYTES || bytes + size > MAX_DICTIONARY_BYTES) continue;
+      dictionary.set(value, dictionary.size); entries++; bytes += size;
+    }
+  }
+  return {...base, lookups, strings: [...lookups].map(([key, values]) => [key, [...values.keys()]])};
+}
+
+export function* stringifyNbaPropsMarketValueTable(
+  history: {observations: readonly unknown[]}, plan: ValuePlan,
+): Generator<string> {
+  yield `{"format":${JSON.stringify(NBA_PROPS_MARKET_VALUE_TABLE)},"properties":`;
+  yield JSON.stringify(plan.properties);
+  yield ',"layouts":'; yield JSON.stringify(plan.layouts);
+  yield ',"strings":'; yield JSON.stringify(plan.strings); yield ',"rows":[';
+  for (let index = 0; index < history.observations.length; index++) {
+    if (index) yield ",";
+    const layout = plan.rowLayouts[index]!, keys = plan.layouts[layout]!;
+    const row = history.observations[index] as Record<string, unknown>;
+    const values = keys.map(key => {
+      const value = row[key], dictionary = plan.lookups.get(key);
+      if (!dictionary) return value;
+      const reference = typeof value === "string" ? dictionary.get(value) : undefined;
+      if (reference !== undefined) return [reference];
+      // Escape every original array in a dictionary column, including [7].
+      // Literal JSON objects, numbers, booleans and null stay literal.
+      return Array.isArray(value) ? [null, value] : value;
+    });
+    const encoded = JSON.stringify(values);
+    yield keys.length ? `[${layout},${encoded.slice(1)}` : `[${layout}]`;
+  }
+  yield "]}";
+}
+
+export function parseNbaPropsMarketValueTable(value: unknown, maxRows: number): unknown {
+  if (!object(value) || value.format !== NBA_PROPS_MARKET_VALUE_TABLE
+    || Object.keys(value).sort().join(",") !== "format,layouts,properties,rows,strings"
+    || !Array.isArray(value.layouts) || value.layouts.length > MAX_LAYOUTS
+    || !Array.isArray(value.rows) || value.rows.length > maxRows
+    || !Array.isArray(value.strings) || value.strings.length > VALUE_COLUMNS.size) {
+    throw new Error("Invalid NBA market value table.");
+  }
+  const dictionaries = new Map<string, string[]>();
+  let entries = 0, bytes = 0;
+  for (const item of value.strings) {
+    if (!Array.isArray(item) || item.length !== 2 || typeof item[0] !== "string"
+      || !VALUE_COLUMNS.has(item[0]) || dictionaries.has(item[0]) || !Array.isArray(item[1])
+      || item[1].length > MAX_COLUMN_STRINGS || !item[1].every(x => typeof x === "string")) {
+      throw new Error("Invalid NBA market string dictionary.");
+    }
+    const strings = item[1] as string[];
+    if (new Set(strings).size !== strings.length) throw new Error("Ambiguous NBA market string dictionary.");
+    for (const text of strings) {
+      const size = Buffer.byteLength(text);
+      if (size > MAX_STRING_BYTES) throw new Error("NBA market string exceeds bound.");
+      bytes += size;
+    }
+    entries += strings.length;
+    if (entries > MAX_TOTAL_STRINGS || bytes > MAX_DICTIONARY_BYTES) throw new Error("NBA market dictionaries exceed bound.");
+    dictionaries.set(item[0], strings);
+  }
+  const expectedColumns = new Set<string>();
+  for (const layout of value.layouts) {
+    if (!Array.isArray(layout) || layout.length > MAX_COLUMNS || !layout.every(key => typeof key === "string")) {
+      throw new Error("Invalid NBA market value layout.");
+    }
+    for (const key of layout) if (VALUE_COLUMNS.has(key)) expectedColumns.add(key);
+  }
+  if (expectedColumns.size !== dictionaries.size || [...expectedColumns].some(key => !dictionaries.has(key))) {
+    throw new Error("Incomplete NBA market string dictionaries.");
+  }
+  // The original R1 parser independently validates complete layouts, properties,
+  // tuple widths, keys and rows after R2 references are expanded in place.
+  for (const tuple of value.rows) {
+    if (!Array.isArray(tuple) || !Number.isInteger(tuple[0]) || tuple[0] < 0
+      || tuple[0] >= value.layouts.length || !Array.isArray(value.layouts[tuple[0]])) {
+      throw new Error("Invalid NBA market value row.");
+    }
+    const keys = value.layouts[tuple[0]] as unknown[];
+    if (keys.length > MAX_COLUMNS || tuple.length !== keys.length + 1) throw new Error("Invalid NBA market value width.");
+    for (let column = 0; column < keys.length; column++) {
+      const key = keys[column], dictionary = typeof key === "string" ? dictionaries.get(key) : undefined;
+      const cell = tuple[column + 1];
+      if (!dictionary || !Array.isArray(cell)) continue;
+      if (cell.length === 1 && Number.isSafeInteger(cell[0]) && cell[0] >= 0 && cell[0] < dictionary.length) {
+        tuple[column + 1] = dictionary[cell[0]];
+      } else if (cell.length === 2 && cell[0] === null && Array.isArray(cell[1])) {
+        tuple[column + 1] = cell[1];
+      } else throw new Error("Invalid NBA market string reference.");
+    }
+  }
+  return parseNbaPropsMarketRowTable({format: NBA_PROPS_MARKET_ROW_TABLE,
+    properties: value.properties, layouts: value.layouts, rows: value.rows}, maxRows);
+}
