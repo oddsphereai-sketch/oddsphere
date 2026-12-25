@@ -64,7 +64,7 @@ assert.equal(
 );
 assert.equal(
   NBA_PLAYER_PROPS_PRIVATE_WRITER_RELEASE,
-  "nba_player_props_private_writer_2026_12_18_r65_validated_counted_dispatch",
+  "nba_player_props_private_writer_2026_12_25_r66_lossless_value_capacity",
 );
 assert.equal(nbaPlayerPropsForecastIsPublishable({ independentProjection: 18.2, finalProjection: 18.8 }), true);
 assert.equal(nbaPlayerPropsForecastIsPublishable({ independentProjection: 0, finalProjection: 18.8 }), false);
@@ -600,7 +600,7 @@ assert.equal(NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_JSON_BYTES, 192_000_000);
 assert.equal(NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS, 750_000);
 assert.equal(
   NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE,
-  "nba_player_props_private_store_2026_12_18_r10_retained_quote_capacity",
+  "nba_player_props_private_store_2026_12_25_r11_lossless_value_capacity",
 );
 assert.deepEqual(decodeNbaPlayerPropsPrivatePayload({
   ...envelope,

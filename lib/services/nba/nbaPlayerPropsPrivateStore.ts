@@ -2,7 +2,7 @@ import {assertNbaWithdrawalAuthority,type NbaWithdrawalAuthority} from "../../pl
 import {assertNbaStoredLocksUnambiguous,assertNbaLockedPayloadsPreserved} from './nbaPlayerPropsLockIntegrity';
 import {digest} from "../../playerPropsAi/evidence";
 import { stringifyPropsAiCoverage, parsePropsAiCoverage } from "../../playerPropsAi/coverageCodec";
-import {NBA_PROPS_MARKET_ROW_TABLE,planNbaPropsMarketRowTable,stringifyNbaPropsMarketRowTable,parseNbaPropsMarketRowTable} from "./nbaPlayerPropsMarketRowTable";
+import {NBA_PROPS_MARKET_ROW_TABLE,planNbaPropsMarketRowTable,stringifyNbaPropsMarketRowTable,parseNbaPropsMarketRowTable,NBA_PROPS_MARKET_VALUE_TABLE,planNbaPropsMarketValueTable,stringifyNbaPropsMarketValueTable,parseNbaPropsMarketValueTable} from "./nbaPlayerPropsMarketRowTable";
 import { createHash } from "node:crypto";
 import { isUtf8 } from "node:buffer";
 import { gunzipSync, gzipSync, createGzip } from "node:zlib";
@@ -14,10 +14,11 @@ import type { NbaPlayerPropPriceObservation } from "./nbaPlayerPropsContract";
 import type { NbaPlayerPropsMemberSnapshot } from "./nbaPlayerPropsProductContract";
 
 export const NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE =
-  "nba_player_props_private_store_2026_12_18_r10_retained_quote_capacity" as const;
+  "nba_player_props_private_store_2026_12_25_r11_lossless_value_capacity" as const;
+const CAPACITY_PREDECESSOR = "nba_player_props_private_store_2026_12_18_r10_retained_quote_capacity";
 const ROW_TABLE_PREDECESSOR = "nba_player_props_private_store_2026_11_23_r9_lossless_market_rows";
 const NBA_PLAYER_PROPS_PRIVATE_STORE_LEGACY_RELEASES = new Set([
-  ROW_TABLE_PREDECESSOR,
+  ROW_TABLE_PREDECESSOR, CAPACITY_PREDECESSOR,
   "nba_player_props_private_store_2026_11_08_r8_interned_ai_coverage",
   "nba_player_props_private_store_2026_11_07_r7_native_reconfirmation",
   "nba_player_props_private_store_2026_10_28_r6_expanded_bounded_market_history_capacity",
@@ -52,7 +53,7 @@ type Envelope = Readonly<{
   uncompressedBytes: number;
   compressedBytes: number;
   payload: string;
-  payloadSchema?: typeof NBA_PROPS_MARKET_ROW_TABLE;
+  payloadSchema?: typeof NBA_PROPS_MARKET_ROW_TABLE | typeof NBA_PROPS_MARKET_VALUE_TABLE;
 }>;
 
 export type NbaPlayerPropsMarketHistory = Readonly<{
@@ -171,7 +172,7 @@ function validMarketHistory(value: unknown, slateDate: string): value is NbaPlay
     || typeof history.createdAt !== "string" || !Number.isFinite(Date.parse(history.createdAt))
     || typeof history.updatedAt !== "string" || !Number.isFinite(Date.parse(history.updatedAt))
     || !Array.isArray(history.observations)
-    || history.observations.length > (history.release === NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE
+    || history.observations.length > ((history.release === NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE || history.release === CAPACITY_PREDECESSOR)
       ? NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS : NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_QUOTES)) return false;
   const strings = ["release", "provider", "providerObservationId", "providerEventId", "sportsbook", "market", "providerMarket", "offerType", "side", "observedAt", "fetchedAt"];
   const nullable = ["canonicalGameId", "canonicalPlayerId", "providerPlayerId", "playerName", "playerTeam", "homeTeam", "awayTeam", "scheduledStart"];
@@ -188,7 +189,7 @@ function validMarketHistory(value: unknown, slateDate: string): value is NbaPlay
       && (row.playerIdentityEvidence === undefined || row.playerIdentityEvidence === null
         || typeof row.playerIdentityEvidence === "object" && !Array.isArray(row.playerIdentityEvidence));
     if (!valid) return false;
-    if (history.release === NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE) {
+    if (history.release === NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE || history.release === CAPACITY_PREDECESSOR) {
       contracts.add(logicalQuoteKey(value as NbaPlayerPropPriceObservation));
       if (contracts.size > NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_QUOTES) return false;
     }
@@ -309,10 +310,12 @@ export async function encodeNbaPlayerPropsMarketHistoryPayload(history: NbaPlaye
     throw new Error("NBA props market history row limit exceeded.");
   }
   const limits = payloadLimits("market_history");
-  const table = planNbaPropsMarketRowTable(history, NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS);
+  const values = planNbaPropsMarketValueTable(history, NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS);
+  const table = values ? null : planNbaPropsMarketRowTable(history, NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS);
   const checksum = createHash("sha256");
   let uncompressedBytes = 0;
   function* parts(): Generator<string> {
+    if (values) { yield* stringifyNbaPropsMarketValueTable(history, values); return; }
     if (table) { yield* stringifyNbaPropsMarketRowTable(history, table); return; }
     yield "{";
     let first = true;
@@ -366,7 +369,7 @@ export async function encodeNbaPlayerPropsMarketHistoryPayload(history: NbaPlaye
   return { kind: "nba_player_props_private_envelope_v1", release: NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE,
     encoding: "gzip-base64", payloadKind: "market_history", checksum: checksum.digest("hex"),
     uncompressedBytes, compressedBytes, payload: Buffer.concat(output, compressedBytes).toString("base64"),
-    ...(table ? {payloadSchema: NBA_PROPS_MARKET_ROW_TABLE} : {}) };
+    ...(values ? {payloadSchema: NBA_PROPS_MARKET_VALUE_TABLE} : table ? {payloadSchema: NBA_PROPS_MARKET_ROW_TABLE} : {}) };
 }
 
 export function encodeNbaPlayerPropsPrivatePayload(
@@ -414,11 +417,13 @@ function decode<T>(value: unknown, payloadKind: Envelope["payloadKind"]): T | nu
   if (!isEnvelope(value) || value.payloadKind !== payloadKind) return null;
   try {
     const current = value.release === NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE;
-    const rowTableRelease = current || value.release === ROW_TABLE_PREDECESSOR;
+    const rowTableRelease = current || value.release === CAPACITY_PREDECESSOR || value.release === ROW_TABLE_PREDECESSOR;
+    const valuesTable = current && value.payloadSchema === NBA_PROPS_MARKET_VALUE_TABLE;
     const table = rowTableRelease && value.payloadSchema === NBA_PROPS_MARKET_ROW_TABLE;
     if (value.payloadSchema === NBA_PROPS_MARKET_ROW_TABLE && (!rowTableRelease || payloadKind !== "market_history")) return null;
-    if (rowTableRelease && value.payloadSchema !== undefined && (!table || payloadKind !== "market_history")) return null;
-    if (table && value.compressedBytes > payloadLimits(payloadKind).gzip) return null;
+    if (value.payloadSchema === NBA_PROPS_MARKET_VALUE_TABLE && (!current || payloadKind !== "market_history")) return null;
+    if (rowTableRelease && value.payloadSchema !== undefined && (!(table || valuesTable) || payloadKind !== "market_history")) return null;
+    if ((table || valuesTable) && value.compressedBytes > payloadLimits(payloadKind).gzip) return null;
     const limit = payloadLimits(payloadKind).json;
     if (value.uncompressedBytes < 0 || value.uncompressedBytes > limit) return null;
     const compressed = Buffer.from(value.payload, "base64");
@@ -440,8 +445,9 @@ function decode<T>(value: unknown, payloadKind: Envelope["payloadKind"]): T | nu
     const hashInput = isUtf8(decoded) ? decoded : decoded.toString("utf8");
     if (createHash("sha256").update(hashInput).digest("hex") !== value.checksum) return null;
     const parsed = payloadKind === "candidate_snapshot" ? parsePropsAiCoverage(decoded.toString("utf8")) : JSON.parse(decoded.toString("utf8"));
-    if (rowTableRelease && !table && parsed?.format === NBA_PROPS_MARKET_ROW_TABLE) return null;
-    return (table ? parseNbaPropsMarketRowTable(parsed, current
+    if (rowTableRelease && !table && !valuesTable && [NBA_PROPS_MARKET_ROW_TABLE, NBA_PROPS_MARKET_VALUE_TABLE].includes(parsed?.format)) return null;
+    if (valuesTable) return parseNbaPropsMarketValueTable(parsed, NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS) as T;
+    return (table ? parseNbaPropsMarketRowTable(parsed, (current || value.release === CAPACITY_PREDECESSOR)
       ? NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_OBSERVATIONS : NBA_PLAYER_PROPS_PRIVATE_MARKET_MAX_QUOTES) : parsed) as T;
   } catch {
     return null;
