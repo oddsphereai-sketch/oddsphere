@@ -1,3 +1,29 @@
+## December25 NBA player-prop lossless value-capacity repair
+
+Private store advances to `nba_player_props_private_store_2026_12_25_r11_lossless_value_capacity`;
+sole NBA private writer advances to `nba_player_props_private_writer_2026_12_25_r66_lossless_value_capacity`.
+Repeated string values are dictionary-interned only in the existing private market-history transport.
+All original quote values, clocks, keys, order and duplicate multiplicity roundtrip exactly; no source
+row, player or market is removed. R10's original 750,000-row/250,000-contract authority and R9's
+original 250,000-row authority remain distinct. Current candidate, historical locked member and
+tracking payload semantics retain precedence unchanged.
+
+A retained 467,387-row Dec23 history was already 191,403,364 uncompressed transport bytes against
+the unchanged192MB ceiling. The repaired transport encodes it in62,518,858 bytes; a declared synthetic
+20,000-row extension reproduces the old JSON-limit failure and roundtrips in65,246,971 bytes.
+192MB JSON,8MB gzip,750,000 total retained rows,250,000 logical contracts and three original retained
+states remain hard limits. Dictionaries have independent bounded entries/bytes and overflow values
+remain literal rather than discarded. This is storage/coverage correctness, not predictive qualification.
+Shared generationR67/lawR5/gradeR7/selectionR10, model numbers, forecast decisions, quote chronology,
+provider requests/budgets, slots/phases, grade/stake policy, shared sport lease and schedules are unchanged.
+Paired actionable promotions/demotions and same-input board-count impact are0/0/0.
+
+Require two new consecutive fresh triple whole-product CLEAR rounds, focused/full mandatory model,
+type/affected lint/build, exact hosted mocked-AI real PostgreSQL, current-main/no-overlap/protected PR
+and actual Ready/www plus ordinary adoption/reader/locked-record checks. Earlier failed/expired
+reviews and missing original lock captures cannot be retroactively repaired or reconstructed.
+Evidence: [capacity audit](model-audits/2026-12-25-props-lossless-value-capacity.md).
+
 ## December24 NBA settlement-only historical tracking scope
 
 Tracking refresh publication advances to

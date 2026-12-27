@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {gzipSync} from "node:zlib";
-import {NBA_PROPS_MARKET_ROW_TABLE as tag,parseNbaPropsMarketRowTable as parse,planNbaPropsMarketRowTable as plan} from "../lib/services/nba/nbaPlayerPropsMarketRowTable";
+import {NBA_PROPS_MARKET_ROW_TABLE as tag,NBA_PROPS_MARKET_VALUE_TABLE as valueTag,parseNbaPropsMarketRowTable as parse,planNbaPropsMarketRowTable as plan} from "../lib/services/nba/nbaPlayerPropsMarketRowTable";
 import {encodeNbaPlayerPropsMarketHistoryPayload as encode,encodeNbaPlayerPropsPrivatePayload,decodeNbaPlayerPropsPrivatePayload as decode,readNbaPlayerPropsMarketHistory,mergeNbaPlayerPropsMarketHistory,writeNbaPlayerPropsMarketHistory,NBA_PLAYER_PROPS_PRIVATE_STORE_RELEASE,type NbaPlayerPropsMarketHistory} from "../lib/services/nba/nbaPlayerPropsPrivateStore";
 import {NBA_PLAYER_PROPS_OBSERVATION_RELEASE} from "../lib/services/nba/nbaPlayerPropsContract";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -35,7 +35,7 @@ assert.equal(plan({...history,observations:[row]},250_000),null);
 const unsupported={...row};Object.defineProperty(unsupported,"getter",{enumerable:true,get:()=>"original"});
 assert.equal(plan({...history,observations:[unsupported,...history.observations.slice(1)]},250_000),null,"unsupported shapes retain the old path rather than omit a field");
 async function main(){
- const before=JSON.stringify(history),encoded=await encode(history);assert.equal(encoded.payloadSchema,tag);assert.equal(JSON.stringify(decode(encoded,"market_history")),before);assert.equal(JSON.stringify(history),before,"caller/source objects never mutate");
+ const before=JSON.stringify(history),encoded=await encode(history);assert.equal(encoded.payloadSchema,valueTag);assert.equal(JSON.stringify(decode(encoded,"market_history")),before);assert.equal(JSON.stringify(history),before,"caller/source objects never mutate");
  for(const changed of [{payloadSchema:"forged"},{checksum:"0".repeat(64)},{uncompressedBytes:encoded.uncompressedBytes+1},{compressedBytes:encoded.compressedBytes+1}]){assert.equal(decode({...encoded,...changed},"market_history"),null);negatives++;}
  assert.equal(decode(encoded,"candidate_snapshot"),null);negatives++;
  assert.equal(decode({...encoded,payloadSchema:undefined},"market_history"),null,"a stripped new tag cannot masquerade as legacy history");negatives++;
