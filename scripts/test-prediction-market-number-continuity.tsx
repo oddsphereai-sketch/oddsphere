@@ -34,12 +34,14 @@ for(const [sport,kind,currentLine] of cases){
  assert.equal((html.match(/<svg /g)??[]).length,1,`${sport}/${kind}: single shared renderer`);
  const kalshi=html.match(/data-kalshi-line="[^"]*" d="([^"]+)"/)![1];
  const prices=[...html.matchAll(/data-sportsbook-line="fixture_book"[^>]*? d="([^"]+)"/g)].map(m=>m[1]);
- assert.ok(prices.length,`${sport}/${kind}: retained sportsbook history`);
- assert.equal(endpoints(kalshi)[0],endpoints(prices[0])[0]);assert.equal(endpoints(kalshi)[1],endpoints(prices.at(-1)!)[1]);
+ assert.match(html,/data-book-odds=/,`${sport}/${kind}: retained sportsbook observations, including single-quote handicaps`);
+ assert.match(html,/data-sportsbook-end/,`${sport}/${kind}: current quote remains visible at the common cutoff`);
+ assert.equal(endpoints(kalshi)[1],266);
+ assert(prices.every(path=>!(/NaN|Infinity/.test(path))),"all same-handicap curves have finite geometry");
  if(kind!=="moneyline")assert.match(html,/data-point-line-history/);
  const day=render(row,data,kind,"24h");
  assert.match(day,/data-kalshi-line=/,`${sport}/${kind}: selecting 24h keeps Kalshi visible`);
- assert.match(day,/data-sportsbook-line=/,`${sport}/${kind}: selecting 24h keeps the book visible`);
+ assert.match(day,/data-book-odds=/,`${sport}/${kind}: selecting 24h keeps the book visible without inventing a curve for a single quote`);
  assert.equal(render(row,data,kind),html,`${sport}/${kind}: returning to full window restores the entire original number path`);
 }
 
@@ -54,4 +56,4 @@ const conflict={...book,marketHistory:[...tape,[now-24*h,-110,-18]] as typeof ta
 assert(!recordedMarketQuoteHistory(conflict,now).some(q=>q[0]===now-24*h),"simultaneous different numbers are ambiguous, not a trusted line change");
 assert(!recordedMarketQuoteHistory({...book,marketHistory:[...tape,[now+h,-400,-30]]},now).some(q=>q[0]>now));
 assert.equal(JSON.stringify({row,book}),before,"every original quote, threshold, timestamp and locked field stays untouched");
-console.log("PASS full-number continuity: all nine shared sports, spread/total/ML paths, visible Kalshi and book, common endpoints, repeated line changes, original thresholds, ambiguity/future rejection and immutable exact/locked histories.");
+console.log("PASS full-number continuity: all nine shared sports, spread/total/ML paths, visible Kalshi and book, common time axis, original thresholds, ambiguity/future rejection and immutable exact/locked histories.");

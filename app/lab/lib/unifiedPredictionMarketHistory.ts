@@ -1,7 +1,7 @@
 import { predictionMarketBookLineHistory, predictionMarketComparison, type PredictionMarketBookTrail } from "./predictionMarketDisplay";
 import type { ReaderOutcome } from "@/lib/providers/owls/predictionMarketContracts";
 
-export const UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE = "prediction_market_display_2026_12_18_r7_persistent_comparison";
+export const UNIFIED_PREDICTION_MARKET_DISPLAY_RELEASE = "prediction_market_display_2026_12_27_r8_contract_curves";
 export type RecordedMarketQuote = [at: number, american: number, line: number | null];
 
 /** A rolling market path, NOT historical prices for today's new handicap.
@@ -37,6 +37,19 @@ export function recordedMarketQuoteSegments(quotes: RecordedMarketQuote[]) {
     else segments.push([quote]);
   }
   return segments;
+}
+
+/** Repeated returns to the SAME handicap belong to one labeled price series.
+ * Never connect prices for different wagers. Source observations, including
+ * rapid reversals, remain exact; the lower track shows when the line changed. */
+export function recordedMarketContractSeries(quotes: ReadonlyArray<RecordedMarketQuote>) {
+  const series = new Map<number | null, RecordedMarketQuote[]>();
+  for (const quote of quotes) {
+    const points = series.get(quote[2]) ?? [];
+    points.push(quote);
+    series.set(quote[2], points);
+  }
+  return [...series].map(([line, quotes]) => ({line, quotes}));
 }
 
 /** Keep the original common time window, now using the entire recorded book
