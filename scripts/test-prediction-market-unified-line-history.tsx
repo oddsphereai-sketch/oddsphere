@@ -36,14 +36,15 @@ const render=(b:PredictionMarketBookTrail,r:ReaderOutcome|null=row)=>renderToSta
 const html=render(book);
 assert.equal((html.match(/<svg /g)??[]).length,1,"one graph contains BOTH sources and numbered line history");
 assert.match(html,/data-kalshi-line/);assert.match(html,/data-book-odds=/,"original earlier prices remain plotted at their OWN quoted handicaps");
-assert.match(html,/data-sportsbook-line=/,"full recorded market history prevents a newly quoted handicap from resetting the graph");
+assert.doesNotMatch(html,/data-sportsbook-line=/,"one quote per handicap stays visible as points, without fabricating cross-handicap price curves");
+assert.match(html,/Sportsbook handicap curves/,"earlier handicaps remain explicitly labeled");
 const single={...book,marketHistory:undefined,opening:undefined};assert.doesNotMatch(render(single),/data-sportsbook-line=/,"a genuinely single quote with no earlier market history cannot acquire a fabricated curve");
 assert.match(html,/data-point-line-history/);assert.match(html,/data-handicap="-12.5"/);assert.match(html,/data-handicap="-16"/);
 assert.match(html,/Different labeled thresholds; not identical wagers/);
 assert.match(html,/Kalshi ALA −14.5/);assert.match(html,/betmgm ALA −15/);
 const paired=render({...book,points:[[now-3*hour,115/215,-115],[now,110/210,-110]]});
 assert.match(paired,/data-kalshi-line/);assert.match(paired,/data-sportsbook-line="betmgm"/);assert.equal((paired.match(/<svg /g)??[]).length,1);
-const paths=[...paired.matchAll(/data-(?:kalshi-line|sportsbook-line)="[^"]*" d="([^"]+)"/g)].map(m=>m[1].match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!.map(Number));assert.ok(paths.length>=2);assert.equal(paths[0][0],paths[1][0],"same starting pixel");assert.equal(paths[0].at(-2),paths.at(-1)!.at(-2),"same ending pixel across the last sportsbook contract segment");
+const paths=[...paired.matchAll(/data-(?:kalshi-line|sportsbook-line)="[^"]*" d="([^"]+)"/g)].map(m=>m[1].match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!.map(Number));assert.ok(paths.length>=2);assert(paths[1][0]>paths[0][0],"selected handicap begins at its own first quote, never fabricated at Kalshi's earlier start");assert.equal(paths[0].at(-2),paths.at(-1)!.at(-2),"selected contract uses the shared cutoff");
 assert.doesNotMatch(render({...book,points:[...book.points,[now+1,.8,-400]],marketHistory:[...book.marketHistory!,[now+1,-400,-30]]}),/data-book-odds="-400"|data-handicap="-30"/);
 assert.doesNotMatch(render(book,null),/data-kalshi-line/);
 const total=renderToStaticMarkup(<UnifiedPredictionMarketChart row={row} book={{...book,line:54.5,marketHistory:[[now-hour,-110,55.5],[now,-110,54.5]]}} context={undefined} bookLabel="Over 54.5" kind="total" now={now}/>);
