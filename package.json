@@ -160,7 +160,7 @@
     "test:nba-player-props-movement": "tsx scripts/test-nba-player-props-movement-integrity.ts",
     "test:nba-player-props-product-preview": "tsx scripts/test-nba-player-props-product-preview.ts",
     "test:nba-player-props-lifecycle": "tsx scripts/test-nba-player-props-lifecycle.ts",
-    "test:nba-player-props-production-readiness": "tsx scripts/test-nba-player-props-production-readiness.ts",
+    "test:nba-player-props-production-readiness": "tsx scripts/test-nba-player-props-production-readiness.ts && tsx scripts/test-nba-props-market-value-table.ts",
     "test:player-props-navigation": "tsx scripts/test-player-props-navigation.ts",
     "audit:nba-player-props-provider": "tsx --env-file=.env.local scripts/operator/audit-nba-player-props-provider-coverage.ts",
     "audit:nba-player-props-side-mix": "tsx --env-file=.env.local scripts/operator/nba/audit-nba-player-props-current-side-mix.ts",
