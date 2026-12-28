@@ -18,6 +18,8 @@ import { evidenceAliases } from "../lib/playerPropsAi/input";
 import { PRODUCT_RELEASE, type GamePacket } from "../lib/playerPropsAi/evidenceContract";
 import { PROPS_AI_WIRE_RELEASE } from "../lib/playerPropsAi/scenarioCoordinates";
 import { digest } from "../lib/playerPropsAi/evidence";
+import {finalizeAcceptedPropsReview} from "../lib/playerPropsAi/finalization";
+import type {AcceptedGameReview} from "../lib/playerPropsAi/reviewer";
 
 async function main(){
 const modulePath=process.argv[2];
@@ -398,6 +400,31 @@ try{
     await assert.rejects(ackStore(false).receipt(f.a.id,f.token,60,"ack-not-committed",raw),/synthetic_receipt_ack_lost/);const held=(await db.query("SELECT * FROM player_props_ai_attempts WHERE id=$1",[f.a.id])).rows[0];assert.equal(held.state,"unknown");assert.equal(held.actual_micro,null);assert.deepEqual(held.usage.failureEvidence,raw.failureEvidence);assert.equal(held.usage.actorAdmissionEvidence.disposition,"unavailable");
     const total=(await db.query("SELECT consumed_micro FROM player_props_ai_budgets WHERE month_key=$1",[month])).rows[0];assert.equal(Number(total.consumed_micro),120+4*3805,"Only two uniquely evidenced charges settle; four original unknown holds stay reserved");
     console.log("V73 actual PostgreSQL proof passed: concurrent cross-job duplicate, unknown-first ownership, immutable/idempotent known receipt, lost ACK before/after commit, exact raw evidence and unknown holds; unchanged protected functions and service-only ACL.");
+  }
+  // This block tests the existing SQL's opaque-result/first-closed-row contract.
+  // Source/numerical admission is tested by the real reviewer controls above.
+  {
+    const now="2034-11-07T21:40:00Z",month="2034-11",games=["before","after"].map(id=>({sport:"nba" as const,id:`finish-${id}`,start:"2034-11-07T23:00:00Z",lock:"2034-11-07T22:00:00Z"}));
+    await db.query("UPDATE test_clock SET at=$1",[now]);await db.query("UPDATE cron_job_leases SET lease_expires_at='2035-01-01T00:00:00Z'");
+    const oldHolds=JSON.stringify((await db.query("SELECT to_jsonb(a) v FROM player_props_ai_attempts a WHERE state='unknown' ORDER BY id")).rows);
+    const env=[{input_tokens:1000,max_output_tokens:7000}],p=makePropsWalletPlan({month,now,games,bounds:Object.fromEntries(games.map(g=>[`nba|${g.id}`,env])),sources});assert.equal((await wallet.plan(p)).funded,true);
+    for(const [i,g] of games.entries()){
+      const key=reviewSlots(g)[1].key,c=await wallet.claim(key,"synthetic-finish-input",env.map(x=>({...x,strong_input_tokens:null})),false,"synthetic-owner");assert(c.claimed);
+      const a=await wallet.send(key,c.token!,1,1);await wallet.receipt(a.id,c.token!,60,`opaque-finish-reference-${i}`,{synthetic:true});
+      const review=Object.freeze({purpose:"synthetic SQL opaque-result preservation",values:[1,2,3]}) as unknown as AcceptedGameReview;
+      let calls=0,firstStored:string|null=null;
+      const result=await finalizeAcceptedPropsReview({key,token:c.token!,review,clock:()=>now,deadline:Date.now()+300000,lock:g.lock,store:{finish:async(...args)=>{
+        calls++;assert.equal(args[2],review);
+        if(calls===1&&i===0)throw Error("Props AI player_props_ai_finish: ");
+        const saved=await wallet.finish(...args);if(calls===1){firstStored=JSON.stringify(saved);throw Error("Props AI player_props_ai_finish: ");}return saved;
+      }}});
+      assert.equal(calls,2);assert.equal(result.state,"completed");assert.equal((await job(key)).state,"completed");
+      if(firstStored)assert.equal(JSON.stringify(result),firstStored,"The first entire SQL result/issuedAt wins unchanged after ACK loss");
+      assert.equal((await db.query("SELECT count(*) n FROM player_props_ai_attempts WHERE job_key=$1",[key])).rows[0].n,"1");
+    }
+    assert.equal(Number((await db.query("SELECT consumed_micro FROM player_props_ai_budgets WHERE month_key=$1",[month])).rows[0].consumed_micro),120);
+    assert.equal(JSON.stringify((await db.query("SELECT to_jsonb(a) v FROM player_props_ai_attempts a WHERE state='unknown' ORDER BY id")).rows),oldHolds,"Finish acknowledgement recovery never releases or rewrites an original unknown hold");
+    console.log("Real PostgreSQL accepted-finish proof passed: identical-token before-commit retry and after-commit ACK loss, literal full first result/issuedAt, one original attempt/charge and unchanged unknown holds; no model HTTP.");
   }
   console.log("Native delayed-send proof passed: after-lock/deadline and reaper-before-ack start zero HTTP, exact zero unsent receipts, unchanged unrelated unknown holds, no closed-slot replay.");
   console.log("Native slate capacity proof passed: up to sixteen funded games claim atomically; the seventeenth is deferred; no generation or added spending.");

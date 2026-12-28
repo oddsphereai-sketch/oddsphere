@@ -6,10 +6,12 @@
  * observations and future shadow models must satisfy before any product work.
  */
 
+import type { NflPropsCapturedIdentity } from "./nflPlayerPropsIdentityMetadata";
+
 export const NFL_PLAYER_PROPS_RESEARCH_SCHEMA_RELEASE =
   "nfl_player_props_research_schema_2026_08_20_r4" as const;
 export const NFL_PLAYER_PROPS_PROVIDER_SNAPSHOT_RELEASE =
-  "nfl_player_props_provider_observation_2026_11_26_r17_canonical_fixture_binding" as const;
+  "nfl_player_props_provider_observation_2026_12_27_r18_fresh_identity_metadata" as const;
 export const NFL_PLAYER_PROPS_SHADOW_MODEL_RELEASE =
   "nfl_player_props_shadow_unfit_2026_08_20_r1" as const;
 export const NFL_PLAYER_PROPS_CALIBRATION_RELEASE =
@@ -92,6 +94,8 @@ export type NflPlayerPropPriceObservation = {
   providerPlayerId: string | null;
   playerName: string | null;
   playerTeam: string | null;
+  /** Separately captured native metadata; never an Owl's provider-ID mapping. */
+  capturedPlayerIdentity?: NflPropsCapturedIdentity;
   sportsbook: string;
   market: NflPlayerPropMarket;
   providerMarket: string;

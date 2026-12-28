@@ -1,3 +1,42 @@
+## December28 settled generation and original finalization
+
+Schedule `player_props_ai_schedule_2026_12_28_r15_settled_generation_finalization`,
+NBA writer `nba_player_props_private_writer_2026_12_28_r67_settled_generation_finalization`,
+NFL writer `nfl_player_props_writer_2026_12_28_r140_settled_generation_finalization`.
+The original16MB raw/2MB gzip input archive is bounded/prepared before claim and reused;
+oversize inputs stay pending with no paid generation. Only completely admitted, receipt-settled full games release model-generation permits before
+SQL ACK. Unknown/failed/partial cases, complete two-phase/whole-game admission, pool16 and
+original source/wire/clock/lease/lock/budget guards remain. One same-token, identical accepted
+result finish retry is allowed only for transport/unavailable errors before the original
+deadline/lock; no model/count/provider/receipt retry or closed-job reset. The existing SQL
+first closed result/issuedAt remains literal authority, including ACK-loss readback.
+The candidate includes fresh bounded metadata R18/R1 below; source-only R139 was UNSHIPPED.
+Prior clear source-only reviews are preserved but do not qualify the integrated R140 candidate.
+Clean streak resets0: TWO new consecutive fresh triple whole-product CLEAR rounds and all
+mandatory local/hosted mocked-realPG/fresh-main/protected/actual ordinary live gates required.
+GenerationR67/lawR5/gradeR7/selectionR10/native MLB44/storeR11 and numerical/stake policy stay.
+Existing-actionable promotions/demotions0/0; no automatic forecast or decline. Historical failed
+slots and lock payloads remain exact. Network failure attribution and predictive accuracy remain
+limited; see [finalization correction](model-audits/2026-12-28-props-settled-finalization.md).
+
+## December27 fresh bounded NFL identity metadata (source-only R139 unshipped; retained in R140)
+
+Provider observation `nfl_player_props_provider_observation_2026_12_27_r18_fresh_identity_metadata`,
+NFL writer `nfl_player_props_writer_2026_12_27_r139_fresh_identity_metadata`, metadata receipt
+`nfl_props_identity_metadata_2026_12_27_r1_fresh_bounded_lookup`. The existing R1 cutoff/namespace
+contract and shared generationR67/lawR5/gradeR7/selectionR10 stay unchanged. A verified native-ID
+lookup seed uses spare capacity in already required metadata batches; all original IDs and the
+exact provider request count/cap remain. Fresh returned ID/name/team, original cutoff/fixture and
+conflict guards own identity. No team, participation status, prior or numerical head is seeded.
+Private sourceIdentityEvidence retains the fresh receipt outside AI numeric source fields.
+All original review/locked/failure archives stay exact. No grade/stake policy, source/price guard,
+phase/slot/deadline, shared lease or budget change. Existing-actionable promotions/demotions0/0;
+source coverage may recover an actually offered actor, not automatically promote a forecast.
+Require TWO new fresh triple whole-product CLEAR rounds and every local/hosted mocked-realPG,
+fresh-main protected and actual ordinary production gate. Accuracy and full collector coverage
+remain unproved; missing/full-batch/conflicting metadata stays an honest hold.
+See [identity correction and limitations](model-audits/2026-12-27-nfl-fresh-identity-metadata.md).
+
 ## December25 NBA player-prop lossless value-capacity repair
 
 Private store advances to `nba_player_props_private_store_2026_12_25_r11_lossless_value_capacity`;

@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {finalizeAcceptedPropsReview} from "./finalization";
 import {OriginalPartActorAdmission,type ActorAdmissionProposal} from "./actorAdmission";
 import {reviewCorrectionFeedback} from './reviewCorrectionFeedback';
 import {correctionActorIds,withPendingActorScope,correctionScopeFittingReceipt} from './correctionActorScope';
@@ -42,6 +43,8 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
   const parts = await (args.prepare?.() ?? prepareReviewParts(args.packet, { key: args.key, fetchImpl: args.fetchImpl, count:(_packet,_model,request)=>slot(()=>countAiInput(request,args)) }));
   invariant(digest(parts.flatMap(p=>p.packet.players.map(p=>p.id)).sort())===digest(args.packet.players.map(p=>p.id).sort()),"partition_player_coverage_mismatch");
   const releaseGame=await (args.gameAdmission?.(parts.length)??Promise.resolve(()=>{}));
+  let admissionReleased=false;
+  const releaseAdmission=()=>{if(!admissionReleased){admissionReleased=true;releaseGame();}};
   try{
   const preferStronger=args.preferStronger&&args.job.stage==="final";
   // Optional stronger-model counting must not consume the primary review's
@@ -58,6 +61,12 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
   const primaryRequests=parts.map(part=>countedPropsPrimaryRequest(part,PROPS_AI_PRIMARY_MODEL)??jointReviewRequest(part.packet,PROPS_AI_PRIMARY_MODEL,PROPS_AI_MAX_OUTPUT_PER_REQUEST));
   const sourcePacketJson=JSON.stringify(args.packet);
   const inputHash = digest(args.packet);
+  // Retain the exact bounded original before money is claimed. A source whose
+  // mandatory immutable evidence cannot fit stays pending, never a paid failure.
+  const sourcePacketBytes=Buffer.byteLength(sourcePacketJson);
+  if(sourcePacketBytes>16_000_000)return {status:"skipped",reason:"immutable_input_evidence_bound_exceeded"};
+  const immutableInput=gzipSync(sourcePacketJson);
+  if(immutableInput.byteLength>2_000_000)return {status:"skipped",reason:"immutable_input_evidence_bound_exceeded"};
   // Large exact source serialization/hash work is part of preparation too.
   // A deferred job stays pending and may use its same ordinary slot later.
   if(Math.min(deadline-Date.now(),instant(args.packet.lock)-instant(clock()))<propsAiTwoPhaseCompletionWindowMs(parts.length)) return {status:"skipped",reason:"insufficient_completion_window"};
@@ -242,11 +251,15 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
         const parsed=[...accepted].sort(([a],[b])=>a-b).flatMap(([,r])=>r.players);
         invariant(digest(parsed.map(p=>p.playerId).sort())===digest(args.packet.players.map(p=>p.id).sort()),"accepted_review_coverage_mismatch");
         invariant(instant(clock())<instant(args.packet.lock),"review_completed_after_lock");
-        const input=Buffer.from(sourcePacketJson),compressed=gzipSync(input),partProvenance=[...provenance.values(),...[...actorProvenance.values()].flat()].sort((a,b)=>a.part-b.part||a.phase-b.phase);
-        invariant(input.byteLength<=16_000_000&&compressed.byteLength<=2_000_000,"oversize_immutable_input_evidence");
+        const compressed=immutableInput,partProvenance=[...provenance.values(),...[...actorProvenance.values()].flat()].sort((a,b)=>a.part-b.part||a.phase-b.phase);
+        invariant(sourcePacketBytes<=16_000_000&&compressed.byteLength<=2_000_000,"oversize_immutable_input_evidence");
         const models=[...new Set(partProvenance.map(p=>p.model))];
-        const review:AcceptedGameReview={release:PROPS_AI_RELEASE,gameId:args.packet.gameId,sourceGameId:args.packet.sourceGameId??args.packet.gameId,start:args.packet.start,lock:args.packet.lock,cutoff:args.packet.cutoff,criticalContextHashes:criticalContextHashes(args.packet),marketScopes:Object.fromEntries(args.packet.players.map(p=>[p.id,[...p.markets]])),model:models.length===1?models[0]:"mixed_recorded_per_part",partProvenance,stage:args.packet.stage,players:parsed,inputEvidence:{encoding:"gzip-base64",digest:inputHash,bytes:input.byteLength,data:compressed.toString("base64")}};
-        const completed=await args.store.finish(job.job_key,token,review,null);
+        const review:AcceptedGameReview={release:PROPS_AI_RELEASE,gameId:args.packet.gameId,sourceGameId:args.packet.sourceGameId??args.packet.gameId,start:args.packet.start,lock:args.packet.lock,cutoff:args.packet.cutoff,criticalContextHashes:criticalContextHashes(args.packet),marketScopes:Object.fromEntries(args.packet.players.map(p=>[p.id,[...p.markets]])),model:models.length===1?models[0]:"mixed_recorded_per_part",partProvenance,stage:args.packet.stage,players:parsed,inputEvidence:{encoding:"gzip-base64",digest:inputHash,bytes:sourcePacketBytes,data:compressed.toString("base64")}};
+        // All phases and immutable receipts are settled and the entire source
+        // passed admission. No further model request can use this game's permit.
+        // A slow SQL acknowledgement must not occupy unrelated generation slots.
+        releaseAdmission();
+        const completed=await finalizeAcceptedPropsReview({store:args.store,key:job.job_key,token,review,clock,deadline,lock:args.packet.lock});
         return {status:completed.state,review:completed.state==="completed"?completed.result as AcceptedGameReview:null};
       }
       failure=failures[0].reason;
@@ -258,6 +271,10 @@ export async function runPropsReview(args: { packet: GamePacket; job: PropsAiJob
     }
   }catch(error){failure=(error as Error).message;}
   const failed=await args.store.finish(job.job_key,token,null,failure.replace(/sk-[\w-]+/g,"redacted").slice(0,200));
+  if(failed.state==="completed"){
+    invariant(failed.result!==null&&typeof failed.result==='object',"completed_original_review_unavailable");
+    return {status:failed.state,review:failed.result as AcceptedGameReview};
+  }
   return {status:failed.state,reason:failed.error_code};
-  }finally{releaseGame();}
+  }finally{releaseAdmission();}
 }
