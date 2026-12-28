@@ -22,6 +22,8 @@
     "ops": "tsx --env-file=.env.local ops-local/server.ts",
     "test:distributions": "tsx scripts/test-distributions.ts",
     "test:props-math": "tsx scripts/test-props-math.ts",
+    "test:nfl-props-identity-metadata": "tsx scripts/test-nfl-props-fresh-identity-metadata.ts",
+    "test:props-settled-finalization": "tsx scripts/test-player-props-ai-settled-finalization.ts",
     "predict": "tsx --env-file=.env.local scripts/predict-tonight.ts",
     "mlb:model-research-report": "tsx --env-file=.env.local scripts/mlb-model-research-report.ts",
     "learning-lab:v2": "tsx --env-file=.env.local scripts/learning-lab-v2.ts",

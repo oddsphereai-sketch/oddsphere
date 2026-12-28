@@ -15,6 +15,7 @@ import {
   normalizeBalldontlieNflPlayerProps,
   normalizeOwlsNflPlayerProps,
 } from "./nflPlayerPropsProviders";
+import { nflPropsMetadataLookupIds, nflPropsCapturedMetadata } from "./nflPlayerPropsIdentityMetadata";
 
 const BDL_BASE_URL = "https://api.balldontlie.io/nfl/v1";
 const MAX_GAMES = 18;
@@ -137,20 +138,27 @@ export async function collectNflPlayerPropsObservations(args: {
   }
 
   const bdlPlayerIds = collectBoundedPlayerIdentities([...bdlCurrent.rows, ...bdlOpenings.rows]);
+  const requestedIdentityIds = nflPropsMetadataLookupIds(bdlPlayerIds, Boolean(owlsKey));
   const identities = new Map<string, { name: string; team: string | null }>();
-  for (let index = 0; index < bdlPlayerIds.length; index += PLAYER_IDENTITY_BATCH_SIZE) {
+  const metadataRows: {id: string; name: string; team: string | null}[] = [];
+  for (let index = 0; index < requestedIdentityIds.length; index += PLAYER_IDENTITY_BATCH_SIZE) {
     const playerEnvelope = await bdlFetch({
       path: "/players",
-      query: { "player_ids[]": bdlPlayerIds.slice(index, index + PLAYER_IDENTITY_BATCH_SIZE), per_page: 100 },
+      query: { "player_ids[]": requestedIdentityIds.slice(index, index + PLAYER_IDENTITY_BATCH_SIZE), per_page: 100 },
       apiKey: bdlKey,
       fetchImpl,
     });
     bdlRequests += 1;
     for (const value of data(playerEnvelope)) {
       const identity = normalizePlayerIdentity(value);
-      if (identity) identities.set(identity.id, { name: identity.name, team: identity.team });
+      if (identity) {
+        identities.set(identity.id, { name: identity.name, team: identity.team });
+        metadataRows.push(identity);
+      }
     }
   }
+  const metadataIdentities = nflPropsCapturedMetadata({requestedIds: requestedIdentityIds,
+    rows: metadataRows, availableAt: new Date().toISOString()});
   bdlCurrent = { ...bdlCurrent, rows: enrichPlayerIdentities(bdlCurrent.rows, identities) };
   bdlOpenings = { ...bdlOpenings, rows: enrichPlayerIdentities(bdlOpenings.rows, identities) };
   // BALLDONTLIE can return a next_cursor even when an explicit <=100-ID batch
@@ -190,6 +198,12 @@ export async function collectNflPlayerPropsObservations(args: {
   if (owlsFreshRows.length < owlsAll.rows.length) healthFindings.push("OWLS_STALE_OR_FUTURE_PROP_ROWS_REJECTED");
   const owlsRowsInWindow = owlsFreshRows.filter((row) => inSlateWindow(row.scheduledStart, games));
   const owlsReconciliation = reconcileProviderRowsToSlate(owlsRowsInWindow, games, owlsReceivedAt);
+  owlsReconciliation.rows = owlsReconciliation.rows.map(row => {
+    if (row.providerPlayerId || !row.playerName || row.isOpening || row.isLive) return row;
+    const key = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+    const matches = metadataIdentities.filter(identity => key(identity.playerName) === key(row.playerName!));
+    return matches.length === 1 ? {...row, capturedPlayerIdentity: {...matches[0]}} : row;
+  });
   if (owlsReconciliation.unmatchedRows > 0) healthFindings.push("OWLS_PROP_EVENT_IDENTITY_UNMATCHED");
   const owlsNormalization = {
     ...owlsAll,

@@ -5,6 +5,7 @@ import type {LivePropsGame} from './liveSources';
 import {propsTeam} from './teamIdentity';
 import {invariant} from './evidence';
 import {PROPS_AI_NFL_EVENT_SOURCE_RELEASE} from "./sourceEvents";
+import {capturedNflPropsIdentity} from "../services/football/nflPlayerPropsIdentityMetadata";
 export const PROPS_AI_NFL_SOURCE_RELEASE=PROPS_AI_NFL_EVENT_SOURCE_RELEASE;
 /** Separate from the unchanged event-source qualification contract. */
 export const PROPS_AI_NFL_IDENTITY_RELEASE='player_props_ai_nfl_identity_2026_11_10_r1_cutoff_exact_id' as const;
@@ -45,7 +46,7 @@ type SourceIdentityArgs={row:NflPlayerPropPriceObservation;rows:readonly NflPlay
  observationsAvailableAt:string;
  /** Original native snapshot availability. Absence disables stored fallback. */
  storedAvailableAt?:string};
-type ResolvedIdentity={id:string;providerId:string;name:string;team:string;opponent:string;rosterPosition:string|null};
+type ResolvedIdentity={id:string;providerId:string;name:string;team:string;opponent:string;rosterPosition:string|null;metadataRequired?:true};
 /** One synchronous packet construction owns this scope. Inputs are its captured
  * immutable source arrays; never retain this resolver across packets/requests or
  * source/cutoff changes. All original row guards and conflicting facts remain.
@@ -56,7 +57,7 @@ export function createNflPacketActorResolver(args:Omit<SourceIdentityArgs,'row'>
  const {game}=args,cutoff=time(args.cutoff),start=time(game.start),sourceAt=time(args.observationsAvailableAt);
  const exact=(q:NflPlayerPropPriceObservation)=>q.canonicalGameId===game.id&&time(q.scheduledStart)===start;
  const available=(q:NflPlayerPropPriceObservation)=>!q.isLive&&Number.isFinite(time(q.receivedAt))&&time(q.receivedAt)<=sourceAt&&Number.isFinite(time(q.observedAt))&&time(q.observedAt)<=time(q.receivedAt)&&Number.isFinite(time(q.fetchedAt))&&time(q.fetchedAt)<=time(q.receivedAt);
- type Prepared={facts:IdentityFact[];byId:Map<string,IdentityFact[]>;byName:Map<string,IdentityFact[]>;rosterById:Map<string,IdentityFact[]>;positions:Map<string,string[]>};
+ type Prepared={facts:IdentityFact[];byId:Map<string,IdentityFact[]>;byName:Map<string,IdentityFact[]>;rosterById:Map<string,IdentityFact[]>;positions:Map<string,string[]>;metadataFacts:Set<IdentityFact>};
  let prepared:Prepared|null|undefined;
  const prepare=():Prepared|null=>{
   if(prepared!==undefined)return prepared;
@@ -73,12 +74,16 @@ export function createNflPacketActorResolver(args:Omit<SourceIdentityArgs,'row'>
   }
   const storedAt=time(args.storedAvailableAt);
   const stored:IdentityFact[]=Number.isFinite(storedAt)&&storedAt<=cutoff?args.rows.filter(p=>p.gameId===game.id&&time(p.scheduledStart)===start&&present(p.providerPlayerId)&&Number.isFinite(time(p.observedAt))&&time(p.observedAt)<=storedAt&&Number.isFinite(time(p.forecastContext?.featureAsOf))&&time(p.forecastContext.featureAsOf)<=storedAt).map(p=>({id:p.providerPlayerId!,name:p.playerName,team:p.team})):[];
-  const facts=[...native,...roster,...stored],byId=new Map<string,IdentityFact[]>(),positions=new Map<string,string[]>();
+  const metadata:IdentityFact[]=args.observations.filter(q=>!q.isOpening&&exact(q)&&available(q)).flatMap(q=>{
+   const identity=capturedNflPropsIdentity(q,sourceAt);
+   return identity?[{id:identity.playerId,name:identity.playerName,team:identity.team}]:[];
+  });
+  const facts=[...native,...roster,...stored,...metadata],byId=new Map<string,IdentityFact[]>(),positions=new Map<string,string[]>();
   // Preserve every fact and its original order, including conflicting duplicates.
   for(const fact of facts){const own=byId.get(fact.id)??[];own.push(fact);byId.set(fact.id,own);}
   const rosterById=new Map<string,IdentityFact[]>();
   for(const fact of roster){const own=rosterById.get(fact.id)??[];own.push(fact);rosterById.set(fact.id,own);}
-  return prepared={facts,byId,byName:new Map(),rosterById,positions};
+  return prepared={facts,byId,byName:new Map(),rosterById,positions,metadataFacts:new Set(metadata)};
  };
  return(row:NflPlayerPropPriceObservation):ResolvedIdentity|null=>{
   if(!Number.isFinite(cutoff)||!Number.isFinite(start)||cutoff>=start||!Number.isFinite(sourceAt)||sourceAt>cutoff)return null;
@@ -106,7 +111,13 @@ export function createNflPacketActorResolver(args:Omit<SourceIdentityArgs,'row'>
   const playerName=present(row.playerName)?row.playerName:[...names].sort()[0];
   let positions=scope.positions.get(id);
   if(!positions){positions=[...new Set((scope.rosterById.get(id)??[]).flatMap(p=>present(p.position)?[p.position]:[]))].sort();scope.positions.set(id,positions);}
-  return{id:`nfl-bdl-player:${id}`,providerId:id,name:playerName,team,opponent:team===propsTeam(game.home)?propsTeam(game.away):propsTeam(game.home),rosterPosition:positions.length?positions.join(' | '):null};
+  let metadataRequired=false;
+  if(scope.metadataFacts.size){
+   const baselineIds=new Set([...(row.provider==='balldontlie'&&present(row.providerPlayerId)?[row.providerPlayerId]:[]),...byName.filter(f=>!scope.metadataFacts.has(f)).map(f=>f.id)]);
+   const baselineTeams=[row.playerTeam,...selected.filter(f=>!scope.metadataFacts.has(f)).map(f=>f.team)].filter(present);
+   metadataRequired=!baselineIds.has(id)||baselineTeams.length===0;
+  }
+  return{id:`nfl-bdl-player:${id}`,providerId:id,name:playerName,team,opponent:team===propsTeam(game.home)?propsTeam(game.away):propsTeam(game.home),rosterPosition:positions.length?positions.join(' | '):null,...(metadataRequired?{metadataRequired:true as const}:{})};
  };
 }
 /** Compatibility entry point: each independent call owns a fresh captured scope. */

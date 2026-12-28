@@ -125,6 +125,10 @@ jobs:
         run: node --import tsx scripts/test-mlb-props-engine.ts && node --import tsx scripts/test-player-props-ai-mlb-event-settlement.ts && node --import tsx scripts/test-player-props-ai-mlb-handoff.ts && node --import tsx scripts/test-player-props-ai-mlb-unknown-ack.ts && node --import tsx scripts/test-mlb-props-indexed-cutoff.ts && node --import tsx scripts/test-mlb-props-locked-source-authority.ts && node --import tsx scripts/test-mlb-props-locked-client-authority.tsx && node --import tsx scripts/test-mlb-props-retention-authority.ts && node --import tsx scripts/test-mlb-props-locked-board-presence.ts && node --import tsx scripts/test-mlb-props-same-clock-source-authority.ts && node --import tsx scripts/test-player-props-ai-mlb-handoff-runtime.ts && node --import tsx scripts/test-player-props-ai-mlb-writer-handoff.ts && node --import tsx scripts/test-player-props-private-tracking.ts
       - name: Prove lossless bounded NBA market row storage
         run: node --import tsx scripts/test-nba-props-market-row-table.ts && node --import tsx scripts/test-nba-props-market-value-table.ts && node --import tsx scripts/test-nba-props-low-copy-payload.ts
+      - name: Prove bounded fresh NFL metadata without extra provider requests
+        run: node --import tsx scripts/test-nfl-props-fresh-identity-metadata.ts
+      - name: Prove settled generation capacity and idempotent original finalization
+        run: node --import tsx scripts/test-player-props-ai-settled-finalization.ts
       - name: Prove current NBA identity lookup and ambiguity-safe provider aliases
         run: |
           node --import tsx scripts/test-nba-player-props-owls-live-collector.ts

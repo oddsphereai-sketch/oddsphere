@@ -4,6 +4,7 @@ import {canonicalNbaPropsTeam} from '../services/nba/nbaPlayerPropsTeamIdentity'
 import {qualifyNflExecutionContracts,qualifyUnsupportedNflAnytime} from './nflExecutionContracts';
 import {qualifyNflSourceEvent,sourceEventSummary,qualifyConflictingSourceObservations} from "./sourceEvents";
 import {createNflPacketActorResolver,sameNflPropActorName,PROPS_AI_NFL_SOURCE_RELEASE,PROPS_AI_NFL_IDENTITY_RELEASE,PROPS_AI_NFL_ALIAS_RELEASE} from "./nflPlayerIdentity";
+import {capturedNflPropsIdentity} from "../services/football/nflPlayerPropsIdentityMetadata";
 /** Complete captured collector inputs. Pure: no provider, database or inference calls. */
 import type {NbaPlayerPropsCurrentState} from "../services/nba/nbaPlayerPropsCurrentState";
 import type {NbaPlayerPropsMemberSnapshot} from "../services/nba/nbaPlayerPropsProductContract";
@@ -132,13 +133,21 @@ export function liveNflPacket(args:{game:LivePropsGame;window:CapturedReviewWind
   const at=args.window.cutoff,source:EnrichedSource={...emptyCapturedSource(at),nfl:[{week:args.snapshot.week,snapshot:args.snapshot}],nflHistory:args.history};
   const cached=fromCachedExport(source,args.window).packets[0];
   const packet:GamePacket=cached??{release:PRODUCT_RELEASE,sport:"nfl",gameId:args.game.id,start:args.game.start,lock:args.window.lock,cutoff:at,stage:args.window.stage,players:[],quotes:[],sourceLimitations:[]};
-  const players=new Map<string,Player>(),quotes:Quote[]=[];let unresolved=0;
+  const players=new Map<string,Player>(),quotes:Quote[]=[],metadataReceipts:Json[]=[];
+  const metadataReceiptKeys=new Set<string>();let unresolved=0;
   const native=args.observations.observations.filter(q=>q.canonicalGameId===args.game.id&&(CATALOG.nfl.required as readonly string[]).includes(q.market));
   const currentNative=native.filter(q=>!q.isOpening&&!q.isLive&&q.receivedAt&&instant(q.receivedAt)<=instant(at)&&instant(q.observedAt)<=instant(q.receivedAt));
   const resolveActor=createNflPacketActorResolver({rows:args.snapshot.board.decisions,observations:currentNative,context:args.context,game:args.game,cutoff:at,observationsAvailableAt:args.observations.generatedAt,storedAvailableAt:args.snapshot.generatedAt});
   for(const q of currentNative){
     const identity=resolveActor(q);
     if(!identity){unresolved++;continue;}
+    if(identity.metadataRequired){
+      const metadata=capturedNflPropsIdentity(q,instant(args.observations.generatedAt));
+      invariant(metadata,"Fresh native identity receipt unavailable");
+      const receipt=json({provider:q.provider,sourceActorName:q.playerName,canonicalGameId:q.canonicalGameId,
+        scheduledStart:q.scheduledStart,originalProviderPlayerId:q.providerPlayerId,identity:metadata});
+      const key=digest(receipt);if(!metadataReceiptKeys.has(key)){metadataReceiptKeys.add(key);metadataReceipts.push(receipt);}
+    }
     let player=players.get(identity.id);
     if(!player){
       const matches=packet.players.filter(p=>sameNflPropActorName(p.name,identity.name,identity.providerId)&&propsTeam(p.team)===identity.team);
@@ -204,7 +213,10 @@ export function liveNflPacket(args:{game:LivePropsGame;window:CapturedReviewWind
   }
   const retained=(args.retainedQuotes??[]).map(q=>q.market!=="interceptions"||q.sourceEvent?q:{...q,sourceEvent:qualifyNflSourceEvent({market:q.market,provider:q.provider,providerMarket:null,rosterPosition:null})!});
   const current={...packet,sourceInputRelease:PROPS_AI_NFL_SOURCE_RELEASE,sourceIdentityRelease:PROPS_AI_NFL_IDENTITY_RELEASE,sourceAliasRelease:PROPS_AI_NFL_ALIAS_RELEASE,sourceIdentityAvailableAt:args.observations.generatedAt,sourceLimitations:[...nflFixtureProvenanceLimitations({rows:currentNative,game:args.game,cutoff:at,sourceAvailableAt:args.observations.generatedAt,games:args.observations.games}),"Verified same-game current actor IDs. Stored model priors sharing a release remain correlated, including display aliases.",`Current rows without admissible provider receipt chronology: ${native.filter(q=>!q.isOpening&&!q.isLive).length-currentNative.length}; they cannot establish a current price.`,"Opening history supplements verified current actors and markets; orphan historical actors are not current offers.",...(currentNative.some(row=>row.collectedFixture)?["Current BDL fixture start/teams use the exact same-provider game ID from this collection's already fetched schedule. This is collection-time fixture context, not an original native quote schedule or quote/update clock; opening/history fields were not backfilled."]:[])],players:[...players.values()].map(p=>({...p,markets:p.markets.sort()})),quotes:[...quotes,...retained]};
-  const enriched=enrichCachedPacket(current,source);
+  const identityBound=metadataReceipts.length?{...current,sourceIdentityEvidence:json({
+    purpose:'Private identity receipt only; not a roster, availability assessment, extra statistical head or AI numeric input',
+    receipts:metadataReceipts})}:current;
+  const enriched=enrichCachedPacket(identityBound,source);
   const contexts:ReaderGameContext[]=args.context.games.map(g=>({id:`live:${g.canonicalGameId}`,gameId:g.canonicalGameId,start:g.scheduledStart,awayTeam:g.awayTeam,homeTeam:g.homeTeam,availableAt:args.context.capturedAt,source:"existing exact-game NFL collector",injuries:json(g.injuries),depth:json({away:g.awayDepth,home:g.homeDepth}),weather:json(g.weather??null)}));
   const contextual=attachGameReaderContext(enriched,contexts);
   const sourced=args.marketHistory?attachNflReaderMarkets(contextual,args.marketHistory):contextual;

@@ -103,7 +103,10 @@ export function buildNflIdentityFailureEvidence(args:NflIdentityFailureArgs):Nfl
     });
     counts.failedRows=outcomes.filter(outcome=>outcome.code!=='resolved').length;
     const rawIdentity=(row:NflPlayerPropPriceObservation)=>({provider:row.provider,providerPlayerId:row.providerPlayerId,playerName:row.playerName,playerTeam:row.playerTeam,
-      canonicalGameId:row.canonicalGameId,providerEventId:row.providerEventId,scheduledStart:row.scheduledStart,market:row.market,providerMarket:row.providerMarket});
+      canonicalGameId:row.canonicalGameId,providerEventId:row.providerEventId,scheduledStart:row.scheduledStart,market:row.market,providerMarket:row.providerMarket,
+      ...(row.capturedPlayerIdentity?{capturedPlayerIdentity:{release:row.capturedPlayerIdentity.release,provider:row.capturedPlayerIdentity.provider,
+        playerId:row.capturedPlayerIdentity.playerId,playerName:row.capturedPlayerIdentity.playerName,team:row.capturedPlayerIdentity.team,
+        availableByCutoff:finiteBefore(row.capturedPlayerIdentity.availableAt,observed)}}:{})});
     const state={failureCode:args.failureCode,game:copy(args.game),sourceClasses:{observationsByCutoff:finiteBefore(args.observations.generatedAt,observed),
       storedByCutoff:finiteBefore(args.snapshot.generatedAt,observed),contextByCutoff:finiteBefore(args.context.capturedAt,observed),collectionComplete:args.observations.collectionComplete,contextCount:contexts.length},
       offered:distinct(relevant.map(({row,eligibility})=>({identity:rawIdentity(row),eligibility}))),
