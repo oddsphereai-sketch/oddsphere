@@ -14767,3 +14767,23 @@ precedence; missing D1/D1 or identity-conflicting fixtures still report failure.
 CBB R72 publisher, coverage, numerical rules, cadence, provider budgets and shared
 `prediction_pipeline:cbb` lease stay unchanged. Actionable promotion/demotion0/0.
 See [follow-up proof](model-audits/2026-12-29-capture-compatibility-follow-up.md).
+
+## December29 exact props source-work reuse
+
+Packet validation computation
+`props_packet_validation_2026_12_29_r1_indexed_quote_identity` indexes only the
+original quote IDs before retaining the identical ordered stable-equality test.
+Execution-only duplicates, conflicted same-ID rows and source clocks still fail.
+Reader claim computation
+`props_reader_claim_computation_2026_12_29_r1_request_scoped_quotes` lazily selects
+current qualified quotes once inside one synchronous compilation. Selection never
+survives that call, and the no-comparison path does not gain a new guard.
+
+Complete request and schema bytes, all numerical/model/writer releases, source
+rows/order/multiplicity, paid count/claim rules, budgets, cadence and locks stay
+unchanged. These are pure computation identifiers, never a new forecast release.
+Retained actual-source replay must prove exact complete wire equality and source
+immutability, with zero AI/provider/write calls. Require full local model checks,
+focused cross-sport/immutable-lock/malformed-source proofs, hosted mocked-AI realPG,
+fresh-base protected publication and normal live writer/reader proof.
+See [CPU evidence and limitations](model-audits/2026-12-29-props-source-cpu-reuse.md).

@@ -38,6 +38,8 @@ export function slots(game: Pick<GamePacket, "sport" | "gameId" | "start" | "loc
   }));
 }
 
+export const PROPS_PACKET_VALIDATION_COMPUTATION_RELEASE = "props_packet_validation_2026_12_29_r1_indexed_quote_identity" as const;
+
 export function validatePacket(packet: GamePacket) {
   assertSourceEventQualifications(packet);
   invariant(packet.release === PRODUCT_RELEASE && packet.sport in CATALOG, "Unknown packet release/sport");
@@ -60,7 +62,15 @@ export function validatePacket(packet: GamePacket) {
       stable(e.value);
     }
   }
-  for (const q of [...packet.quotes,...(packet.executionQuotes??[]).filter(q=>!packet.quotes.some(old=>old.id===q.id&&stable(old)===stable(q)))]) {
+  // Keep the original source order, duplicate multiplicity and exact stable
+  // equality test. Execution rows are compared only with the original trace;
+  // two identical execution-only IDs must still fail the duplicate guard.
+  const originalsById = new Map<string, GamePacket["quotes"][number][]>();
+  for (const q of packet.quotes) {
+    const rows = originalsById.get(q.id);
+    if (rows) rows.push(q); else originalsById.set(q.id, [q]);
+  }
+  for (const q of [...packet.quotes,...(packet.executionQuotes??[]).filter(q=>!(originalsById.get(q.id)??[]).some(old=>old.id===q.id&&stable(old)===stable(q)))]) {
     invariant(q.id && !quoteIds.has(q.id), "Duplicate/empty quote identity"); quoteIds.add(q.id);
     invariant(ids.has(q.playerId) && packet.players.find(p => p.id === q.playerId)!.markets.includes(q.market), "Quote outside declared player/market scope");
     invariant(!q.live && q.book && q.provider, "Live/unattributed quote");
