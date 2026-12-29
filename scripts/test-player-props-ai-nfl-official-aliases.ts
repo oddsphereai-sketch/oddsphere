@@ -4,7 +4,8 @@ import {resolveNflPropSourcePlayer,sameNflPropActorName,PROPS_AI_NFL_ALIAS_RELEA
 import {liveNflPacket} from '../lib/playerPropsAi/liveSources';
 import {digest,validatePacket} from '../lib/playerPropsAi/evidence';
 import {criticalContextHashes} from '../lib/playerPropsAi/criticalContext';
-import {readerCanonicalContextHash,readerAvailabilityContextHash} from '../lib/playerPropsAi/readerContext';
+import {readerCanonicalContextHash} from '../lib/playerPropsAi/readerContext';
+import {readerAvailabilityContextHash} from '../lib/playerPropsAi/readerClaimFreshness';
 import {PROPS_AI_RELEASE,propsReviewHasMemberExecutionContracts} from '../lib/playerPropsAi/releases';
 globalThis.fetch=async()=>{throw Error('Official alias proof denies real network');};
 type Args=Parameters<typeof resolveNflPropSourcePlayer>[0];
