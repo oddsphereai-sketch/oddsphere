@@ -13,6 +13,7 @@ import {NBA_READER_PACE_UNIT,NBA_READER_UNIT_CONTRACT} from './readerUnitContrac
 export {NBA_READER_PACE_UNIT,NBA_READER_UNIT_CONTRACT} from './readerUnitContract';
 
 export const PROPS_AI_READER_CLAIM_RELEASE=PROPS_AI_READER_CLAIMS_RELEASE;
+export const PROPS_READER_CLAIM_COMPUTATION_RELEASE='props_reader_claim_computation_2026_12_29_r1_request_scoped_quotes' as const;
 export type ReaderClaim={id:string;area:ReaderArea;kind:string;text:string;shortText:string;factIds:string[];factHashes:string[];sourceIds:string[];availableAt:string|null;details?:Json};
 export type ReaderClaimCatalog={release:typeof PROPS_AI_READER_CLAIM_RELEASE;areas:Record<ReaderArea,{status:SourceCoverage;claims:ReaderClaim[];requiredClaimIds:string[]}>;claims:ReaderClaim[]};
 const obj=(value:unknown):Record<string,unknown>=>value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
@@ -59,8 +60,8 @@ export function currentBatterLineup(packet:GamePacket,player:Player,facts:Reader
 }
 
 type Pair={book:string;provider:string;over:Quote;under:Quote;fairOver:number;direction:'over'|'under'|'tie';clock:number;nativeClock:number};
-function currentPairs(packet:GamePacket,playerId:string,market:string,line:number){
- const quotes=executionQuotes(packet,packet.cutoff).filter(q=>q.playerId===playerId&&q.market===market&&q.line===line&&quoteContract(q)==='two_way'&&q.side!=='yes');
+function currentPairs(currentQuotes:()=>Quote[],playerId:string,market:string,line:number){
+ const quotes=currentQuotes().filter(q=>q.playerId===playerId&&q.market===market&&q.line===line&&quoteContract(q)==='two_way'&&q.side!=='yes');
  const groups=new Map<string,Quote[]>();
  for(const q of quotes){const key=JSON.stringify([q.provider,quoteBook(q.book)]);groups.set(key,[...(groups.get(key)??[]),q]);}
  const pairs:Pair[]=[];
@@ -82,7 +83,7 @@ function currentPairs(packet:GamePacket,playerId:string,market:string,line:numbe
  return{pairs:json(pairs.map(p=>({book:p.book,provider:p.provider,quoteIds:[p.over.id,p.under.id],american:[p.over.american,p.under.american],observedAt:[p.over.observedAt,p.under.observedAt],receivedAt:[p.over.receivedAt,p.under.receivedAt],fairOver:p.fairOver,direction:p.direction}))),independent,conflicts};
 }
 
-function exactEventComparisons(packet:GamePacket,player:Player){
+function exactEventComparisons(packet:GamePacket,player:Player,currentQuotes:()=>Quote[]){
  return independentPriorEvents(player).filter(p=>p.market!==null&&p.line!==null).map(prior=>{
   const source=player.evidence.find(e=>e.id===prior.sourceId),value=obj(source?.value);
   const verified=packet.sport!=='nba'||value.independentEventStatus==='stored_native_reference_side';
@@ -91,7 +92,7 @@ function exactEventComparisons(packet:GamePacket,player:Player){
   const knownPush=probabilities&&(integer?push!==null&&push>=0&&push<=1&&Math.abs(prior.overProbability!+prior.underProbability!+push-1)<1e-8:Math.abs(prior.overProbability!+prior.underProbability!-1)<1e-8);
   const ordinary=prior.market!=='anytime_td'&&value.offerContract!=='milestone';
   const qualified=verified&&ordinary&&knownPush&&probabilities;
-  const paired=currentPairs(packet,player.id,prior.market!,prior.line!);
+  const paired=currentPairs(currentQuotes,player.id,prior.market!,prior.line!);
   const preferred=qualified?direction(prior.overProbability!,prior.underProbability!):'unavailable';
   const directions=unique(paired.independent.map(p=>p.direction));
   const relation=!qualified||!paired.independent.length?'unavailable':preferred==='tie'?'tie':directions.length>1?'mixed_books':directions[0]==='tie'?'tie':directions[0]===preferred?'same_direction':'opposite_direction';
@@ -105,6 +106,11 @@ function exactEventComparisons(packet:GamePacket,player:Player){
 /** Pure source compilation with ORIGINAL packet actor/fact indices. */
 export function compileReaderClaims(packet:GamePacket):Record<string,ReaderClaimCatalog>{
  const evidence=readerEvidence(packet);
+ // One synchronous compilation owns this source selection. Remain lazy so a
+ // packet with no event comparisons gets exactly the original guard behavior.
+ // Nothing survives this call: later mutations/cutoffs always select afresh.
+ let selectedQuotes:Quote[]|undefined;
+ const currentQuotes=()=>selectedQuotes??(selectedQuotes=executionQuotes(packet,packet.cutoff));
  return Object.fromEntries(packet.players.map(player=>{
   const area=(key:ReaderArea):ReaderClaimCatalog['areas'][ReaderArea]=>({status:evidence[player.id][key].status,claims:[],requiredClaimIds:[]});
   const catalog:ReaderClaimCatalog={release:PROPS_AI_READER_CLAIM_RELEASE,areas:{recent_form:area('recent_form'),opportunity_role:area('opportunity_role'),matchup:area('matchup'),head_to_head:area('head_to_head'),availability:area('availability'),game_environment:area('game_environment'),market:area('market'),independent_model:area('independent_model')},claims:[]};
@@ -155,7 +161,7 @@ export function compileReaderClaims(packet:GamePacket):Record<string,ReaderClaim
     if(gameValues.length||benchFacts.length){add(area,'pace_comparison_unavailable','Pace context is supplied, but a unique explicitly qualified same-unit game/reference comparison is unavailable.','A qualified same-unit pace comparison is unavailable.',unique([...gameFacts,...benchFacts]),{gameValues,referenceSources:refs,status:gameValues.length>1||distinct.length>1?'conflicting':'unqualified_or_missing_units'});continue;}
    }
    if(area==='market'){
-    const comparisons=exactEventComparisons(packet,player),same=comparisons.filter(e=>e.relation==='same_direction'),opposite=comparisons.filter(e=>e.relation==='opposite_direction'),mixed=comparisons.filter(e=>e.relation==='mixed_books'),other=comparisons.length-same.length-opposite.length-mixed.length;
+    const comparisons=exactEventComparisons(packet,player,currentQuotes),same=comparisons.filter(e=>e.relation==='same_direction'),opposite=comparisons.filter(e=>e.relation==='opposite_direction'),mixed=comparisons.filter(e=>e.relation==='mixed_books'),other=comparisons.length-same.length-opposite.length-mixed.length;
     const text=comparisons.length?`At exact matching events, ${same.length} independent-prior directions agree with current paired prices, ${opposite.length} oppose them, ${mixed.length} have mixed books, and ${other} cannot establish agreement or disagreement.`:'Retained named-book prices are source context; no qualified exact-event prior/market directional comparison is supplied.';
     const short=comparisons.length?`Exact-event comparisons: ${same.length} aligned, ${opposite.length} opposed, ${mixed.length} mixed, ${other} unavailable or tied.`:'No qualified exact-event prior/market directional comparison is supplied.';
     const priorFacts=evidence[player.id].independent_model.facts;
