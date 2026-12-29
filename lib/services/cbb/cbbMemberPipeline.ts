@@ -1,5 +1,6 @@
 import {cbbReaderTeamStats} from './cbbReaderTeamStats';
 import {cbbMeasuredEntrantAdmission} from '../../cbb/measuredEntrantAdmission';
+import {cbbUnconfirmedTipGameIds} from './cbbUnconfirmedTipSchedule';
 import {cbbProviderStoredSchoolMatches} from "@/lib/cbb/providerInstitutionIdentity";
 import {fetchCbbTheOddsApiCurrent,type CbbTheOddsApiReceipt} from "./cbbTheOddsApiCurrent";
 import {mergeCbbCurrentSourceQuotes} from "@/lib/cbb/currentSourceQuotes";
@@ -48,7 +49,7 @@ import {canRebuildCbbUnlockedOrientation} from "./cbbUnlockedOrientation";
 import {CBB_REFRESH_PROGRESS_RELEASE,CBB_EVALUATION_BUDGET_MS,orderCbbRefreshWork} from "./cbbRefreshProgress";
 import type {CbbFixtureQuarantine} from "./seedCbbGamesService";
 
-export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_23_r71_fixture_identity_isolation" as const;
+export const CBB_MEMBER_PIPELINE_RELEASE="cbb_member_pipeline_2026_12_29_r72_unconfirmed_tip_schedule" as const;
 /** Book/contract choice only. No prior projection, probability or grade runs. */
 export function selectCbbContextualPipelineTargets(quotes:CbbQuote[]):CbbQuote[]{
   const boardBook=chooseCbbSupportedTargetBook(quotes);
@@ -250,14 +251,18 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   // one completed game must not stop fresh predictions for the rest of the slate.
   const forecastGames=sourceGames.filter(game=>!prior.get(game.id)?.snapshot.lockedAt&&
     Date.parse(asOf)<Date.parse(game.date)-60*60_000);
-  const contextDays=[...new Set(forecastGames.map(game=>computeSlateDate("cbb",game.date)))];
+  const contextDays=[...new Set([...forecastGames,...candidateGames.filter(game=>game.status==='pre'&&!fixtureQuarantines.has(game.id))].map(game=>computeSlateDate("cbb",game.date)))];
   const [eventRows,canonicalHistory]=await Promise.all([
     Promise.all(contextDays.map(async date=>[date,await fetchCbbDayEvents(date,args.fetcher)] as const)),
     (args.canonicalHistoryReader??readCbbCanonicalReaderHistory)({db,gameIds:forecastGames.map(game=>game.id),asOf}),
   ]);
   trace("official_and_canonical_evidence_complete");
   const dayEvents=new Map(eventRows);
-  if(forecastGames.some(expandedFixture))asOf=nowClock();
+  if(contextDays.length&&candidateGames.some(expandedFixture))asOf=nowClock();
+  const pendingTipIds=cbbUnconfirmedTipGameIds(candidateGames,dayEvents,new Set([
+    ...fixtureQuarantines.keys(),...prior.keys(),
+  ]),asOf);
+  const pendingTips=new Set(pendingTipIds);
   if(!canonicalHistory.complete)providerWarnings.push(`CBB canonical reader history incomplete: price=${canonicalHistory.price.reason}; split=${canonicalHistory.split.reason}`);
   // Partition once. No selected-card request, additional collector or writer.
   // An incomplete family is retained only in telemetry, never presented as a
@@ -358,6 +363,7 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
       ownerApprovedExclusions.push(game.id);return false;
     }
     if(previous?.snapshot.lockedAt)return true;
+    if(pendingTips.has(game.id))return false;
     if(expandedFixture(game)&&!previous&&Date.parse(asOf)>=Date.parse(game.date)-60*60_000){
       unpublishedIncomplete.push(game.id);problems.push(`${game.id}:no_new_forecast_after_cutoff`);return false;
     }
@@ -464,11 +470,14 @@ export async function refreshCbbMemberBoard(args:{anchorDate:string;season:numbe
   if(deferredEvaluations.length)response.cbbRefreshProgress={release:CBB_REFRESH_PROGRESS_RELEASE,evaluated:contextualInputCounts.evaluated,deferred:deferredEvaluations.length,
     retained:deferredEvaluations.filter(id=>prior.has(id)).length};
   const publishedIds=new Set(memberGames.map(game=>game.external_id));
+  const unconfirmedTipGameIds=pendingTipIds.filter(id=>!publishedIds.has(id));
+  const unconfirmedTips=new Set(unconfirmedTipGameIds);
   response.cbbScheduleCoverage={
     eligibleGameIds:[...byId.values()].filter(game=>dates.includes(computeSlateDate("cbb",game.date))&&
       checkedEligibility(game)&&(!fixtureQuarantines.has(game.id)||publishedIds.has(game.id))&&
-      (!expandedFixture(game)||publishedIds.has(game.id)||changedMatchupIds.includes(game.id))).map(game=>game.id),
+      (!expandedFixture(game)||publishedIds.has(game.id)||changedMatchupIds.includes(game.id)||unconfirmedTips.has(game.id))).map(game=>game.id),
     modelEligibleGameIds:publishableGames.map(game=>game.id),
+    unconfirmedTipGameIds,
   };
   const saved=await (args.saveSnapshot??upsertLabResponseSnapshot)({snapshotKey:dailyEdgeSnapshotKey({sport:"cbb",requestedDate:args.anchorDate,allowStale:false,copyPreview:false}),
     kind:"daily_edge",sport:"cbb",slateDate:args.anchorDate,payload:response,source:"cbb_prediction_pipeline",

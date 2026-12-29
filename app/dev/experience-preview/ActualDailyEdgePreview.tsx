@@ -3210,7 +3210,7 @@ function CbbScheduledIdentity({ game }: { game: CbbScheduledGame }) {
 function CbbScheduledReader({ game }: { game: CbbScheduledGame }) {
   return <section aria-label="Selected matchup schedule" className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
     <CbbScheduledIdentity game={game} />
-    <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] text-gray-500"><LocalTime value={game.gameStartAt} style="date-time" /><span>{basketballScheduleStatusLabel(game.status)}</span></div>
+    <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] text-gray-500">{game.timeConfirmed===false?<time dateTime={game.slateDate}>TBD</time>:<LocalTime value={game.gameStartAt} style="date-time" />}<span>{basketballScheduleStatusLabel(game.status)}</span></div>
   </section>;
 }
 
@@ -3221,7 +3221,7 @@ function CbbScheduledCard({ game }: {
 }) {
   return <article data-game-id={game.id} className="rounded-lg border border-white/[0.06] bg-black/15 p-3">
     <CbbScheduledIdentity game={game} />
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[9px] text-gray-500"><LocalTime value={game.gameStartAt} style="date-time" /><span>{basketballScheduleStatusLabel(game.status)}</span></div>
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[9px] text-gray-500">{game.timeConfirmed===false?<time dateTime={game.slateDate}>TBD</time>:<LocalTime value={game.gameStartAt} style="date-time" />}<span>{basketballScheduleStatusLabel(game.status)}</span></div>
   </article>;
 }
 

@@ -59,11 +59,12 @@ import {
   refreshTrackingResponseSnapshot,
 } from "@/lib/services/labResponseSnapshotWriter";
 import { assertMlbChampionRuntime } from "@/lib/automodel/mlbChampionRuntime";
+import {trackingRefreshFailureMessage,TRACKING_REFRESH_HEALTH_RELEASE} from '@/lib/services/trackingRefreshHealth';
 
 export const maxDuration = 300;
 
 const TRACKING_REFRESH_PUBLICATION_RELEASE =
-  "tracking_refresh_publication_2026_12_24_r6_nba_pregame_scope";
+  "tracking_refresh_publication_2026_12_29_r7_failure_diagnostics";
 
 // The active EPL pipeline stores under sport="soccer" and is competition-
 // scoped in snapshot_json. Include soccer in the scheduled cycle so EPL
@@ -131,6 +132,7 @@ export async function GET(request: Request) {
         catch (error) { trackingIntegrityError = error instanceof Error ? error.message : String(error); }
       }
       const integrityFailure = trackingIntegrityError !== null || (trackingIntegrity?.errors ?? 0) > 0;
+      const refreshFailure = trackingRefreshFailureMessage(summary);
 
       return {
         records_updated:
@@ -140,9 +142,9 @@ export async function GET(request: Request) {
           summary.totals.grades_upserted,
         api_calls_made: summary.datesProcessed,
         partial: summary.totals.errors > 0 || integrityFailure,
-        error_message: trackingIntegrityError ? "tracking_integrity_audit_failed" :
+        error_message: trackingIntegrityError ? ["tracking_integrity_audit_failed",refreshFailure].filter(Boolean).join('; ') :
           integrityFailure ? `tracking_integrity_errors:${trackingIntegrity!.errors}:` +
-            trackingIntegrity!.findings.filter(f => f.severity === "error").slice(0, 8).map(f => `${f.sport}/${f.kind}/${f.game}/${f.market}`).join(",") : null,
+            trackingIntegrity!.findings.filter(f => f.severity === "error").slice(0, 8).map(f => `${f.sport}/${f.kind}/${f.game}/${f.market}`).join(",") + (refreshFailure?`; ${refreshFailure}`:'') : refreshFailure,
         details: {
           sport,
           apply,
@@ -155,6 +157,7 @@ export async function GET(request: Request) {
           durationMs: summary.durationMs,
           settlementContractVersion: summary.settlementContractVersion,
           trackingPublicationRelease: TRACKING_REFRESH_PUBLICATION_RELEASE,
+          trackingHealthRelease: TRACKING_REFRESH_HEALTH_RELEASE,
           stalePendingRepair: summary.stalePendingRepair,
           responseSnapshot,
           trackingIntegrity,

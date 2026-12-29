@@ -10,7 +10,7 @@ async function main(){
   gameStartAt:"2026-11-04T22:00:00Z",markets:{moneyline:{modelProb:.62,priceAmerican:120,
    verdict:{label:"Lean"}}}} as unknown as DailyEdgeGameDto;
  const original={sport:"cbb",date:"2026-11-04",games:[locked],
-  cbbScheduleCoverage:{eligibleGameIds:[1,2],modelEligibleGameIds:[1]}} as DailyEdgeResponse;
+  cbbScheduleCoverage:{eligibleGameIds:[1,2],modelEligibleGameIds:[1],unconfirmedTipGameIds:[1,2]}} as DailyEdgeResponse;
  const before=JSON.stringify(original);
  const schedule={release:CBB_ROLLING_SLATE_RELEASE,anchorDate:original.date,throughDate:"2026-11-06",games:[1,2,3].map(id=>({
   id:`schedule-${id}`,externalId:id,slateDate:original.date,gameStartAt:`2026-11-04T${21+id}:00:00Z`,
@@ -20,6 +20,7 @@ async function main(){
  const result=await attachCbbMemberSchedule(original,async anchor=>{reads++;assert.equal(anchor,original.date);return schedule;});
  assert.equal(reads,1);
  assert.deepEqual(result.cbbRollingSchedule?.games.map(g=>g.externalId),[2],"only writer-eligible, not-yet-analyzed fixtures may become pending cards");
+ assert.equal(result.cbbRollingSchedule?.games[0].timeConfirmed,false);
  assert.equal(result.games,original.games);assert.equal(result.games[0],locked);
  assert.equal(JSON.stringify(original),before,"schedule attachment cannot reinterpret stored locked fields");
  assert.ok(!("markets" in result.cbbRollingSchedule!.games[0]),"a schedule row has no invented price/probability/grade");

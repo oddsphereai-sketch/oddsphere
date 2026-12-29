@@ -1,3 +1,4 @@
+import {NBA_NATIVE_TOTAL_RELEASE} from '../lib/automodel/nba/nbaNativeTotal';
 import { attachMockNbaAtomicRecordRpc } from "./fixtures/nba/mockAtomicRecordRpc";
 import { NBA_JOINT_EVIDENCE_RELEASE, NBA_JOINT_EVIDENCE_MODEL_RELEASE } from "../lib/automodel/nba/nbaJointEvidence";
 import { NBA_TOTAL_RELIABILITY_RELEASE } from "../lib/automodel/nba/nbaTotalReliability";
@@ -22,7 +23,7 @@ const compiled = ts.transpileModule(readFileSync("lib/services/nba/buildNbaPredi
 
 async function scenario(options: {
   now?: string; source?: string; tip?: string | null; existing?: boolean; locked?: boolean;
-  missingMarket?: boolean; deferLock?: boolean; finishPipelineAfterTip?: boolean; crossDuringPlanning?: boolean;
+  missingMarket?: boolean; deferLock?: boolean; finishPipelineAfterTip?: boolean; crossDuringPlanning?: boolean; unpriced?: boolean; unpricedCompanion?:boolean;
 }) {
   let clock = Date.parse(options.now ?? "2026-12-05T18:00:00Z");
   class TestDate extends Date {
@@ -31,7 +32,7 @@ async function scenario(options: {
   }
   const intel = {
     pick_side: "home", grade: "lean", consensus_line: -3.5,
-    current_price: { sportsbook: "fanduel", odds_american: -110 },
+    current_price: { sportsbook: "fanduel", odds_american: -110 as number|null },
     effective_confidence: 56, model_prob_on_pick: .56, market_no_vig_prob_pick: .5,
     opp_ev_percentage_pick: 3, rationale: [], fair_reference_books: [], fair_reference_mode: "paired",
   };
@@ -45,6 +46,13 @@ async function scenario(options: {
     },
     grounding_audit: {},
   };
+  if(options.unpriced){
+    for(const key of ['ml','spread','total'] as const)game.intelligence[key].current_price={sportsbook:'',odds_american:null};
+    Object.assign(game.grounding_audit,{total_calibration:{release:NBA_NATIVE_TOTAL_RELEASE,status:'unavailable'}});
+  }
+  const companion=structuredClone(game);companion.game_external_id=124;
+  for(const key of ['ml','spread','total'] as const)companion.intelligence[key].current_price={sportsbook:'',odds_american:null};
+  Object.assign(companion.grounding_audit,{total_calibration:{release:NBA_NATIVE_TOTAL_RELEASE,status:'unavailable'}});
   const originals: Row[] = options.existing ? ["moneyline", "spread", "total"].map((market, index) => ({
     id: index + 1, game_id: 10, market, model_version: "legacy",
     locked_at: options.locked ? "2026-12-05T17:00:00Z" : null,
@@ -89,9 +97,9 @@ async function scenario(options: {
     "../../automodel/nba/nbaConditionalMargin": { NBA_CONDITIONAL_MARGIN_RELEASE: "conditional-test" },
     "./buildNbaDailyEdgeAdapted": { buildNbaDailyEdgePipeline: async () => {
       if (options.finishPipelineAfterTip) clock = Date.parse(tip) + 1;
-      return { nbaDto: { as_of: options.source ?? "2026-12-05T17:59:00Z", games: [game] }, dbIdByExternalId: new Map([[123, 10]]) };
+      return { nbaDto: { as_of: options.source ?? "2026-12-05T17:59:00Z", games: options.unpricedCompanion?[game,companion]:[game] }, dbIdByExternalId: new Map([[123, 10],[124,11]]) };
     } },
-    "./adaptNbaToDailyEdgeResponse": { adaptNbaToDailyEdgeResponse: () => ({ games: [member] }) },
+    "./adaptNbaToDailyEdgeResponse": { adaptNbaToDailyEdgeResponse: () => ({ games: options.unpricedCompanion?[member,{...member,external_id:124}]:[member] }) },
     "./nbaLockedMemberSnapshot": { buildNbaLockedMemberCapture: () => {
       captures++; if (options.crossDuringPlanning && captures === 3) clock = Date.parse(tip) + 1;
       return { original_capture: captures };
@@ -110,6 +118,13 @@ async function scenario(options: {
 }
 
 async function main() {
+  const mixed=await scenario({unpricedCompanion:true});assert.equal(mixed.result.errors.length,0);assert.equal(mixed.result.insertedCount,3,'A no-price future game cannot block a complete priced sibling');
+  for(const existing of [false,true]){
+    const future=await scenario({existing,unpriced:true});assert.equal(future.result.errors.length,0);assert.equal(future.mutations,0);assert.equal(JSON.stringify(future.originals),future.before);
+    const late=await scenario({existing,unpriced:true,now:tip});assert.equal(late.result.errors.length,3,'No-price admission cannot hide a missed pregame lock');
+    if(existing){const locked=await scenario({existing:true,locked:true,unpriced:true});assert.equal(locked.result.skippedLocked,3);assert.equal(locked.mutations,0);assert.equal(JSON.stringify(locked.originals),locked.before);}
+  }
+
   for (const existing of [false, true]) {
     for (const now of [tip, "2026-12-05T20:00:00.001Z", "2026-12-06T05:33:30Z"]) {
       for (const deferLock of [false, true]) {

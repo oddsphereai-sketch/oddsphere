@@ -509,6 +509,14 @@ export async function createNbaPredictionRecords(
         result.errors.push({ game_id, market, reason: `NBA pregame-only writer: ${authoringFailure}` });
         continue;
       }
+      // A future member forecast can exist before any sportsbook offers this
+      // game. Its native priced calibration is intentionally unavailable.
+      // Preserve prior records and retry on the existing scheduled writer;
+      // do not fail other games or bypass the pregame/locked-row checks.
+      if ((["ml","spread","total"] as const).every(key=>g.intelligence[key].current_price.odds_american===null)) {
+        result.skippedHeld++;
+        continue;
+      }
       const modelRelease=typeof g.grounding_audit?.model_release === "string" ? g.grounding_audit.model_release : NBA_PREDICTION_RECORD_MODEL_VERSION;
       const joint=g.grounding_audit?.joint_evidence as {status?:string}|undefined;
       if(joint&&modelRelease!==NBA_JOINT_EVIDENCE_MODEL_RELEASE)throw Error("NBA joint receipt cannot publish under a parent model identifier");
