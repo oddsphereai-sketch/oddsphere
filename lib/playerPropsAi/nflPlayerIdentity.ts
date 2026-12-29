@@ -10,10 +10,14 @@ export const PROPS_AI_NFL_SOURCE_RELEASE=PROPS_AI_NFL_EVENT_SOURCE_RELEASE;
 /** Separate from the unchanged event-source qualification contract. */
 export const PROPS_AI_NFL_IDENTITY_RELEASE='player_props_ai_nfl_identity_2026_11_10_r1_cutoff_exact_id' as const;
 /** Versioned curated name data; the cutoff/namespace/conflict contract stays R1. */
-export const PROPS_AI_NFL_ALIAS_RELEASE='player_props_ai_nfl_alias_catalog_2026_11_19_r3_ogletree_official_names' as const;
+export const PROPS_AI_NFL_ALIAS_RELEASE='player_props_ai_nfl_alias_catalog_2026_12_29_r4_skattebo_official_names' as const;
 const norm=(s:string)=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/[^a-z]/g,'');
 // Name equivalence is explicit and must bind the independently captured native ID.
 const aliases=[
+ // Official ASU recap uses both Cam and Cameron for the same player.
+ // https://thesundevils.com/news/2023/11/18/football-unable-to-overcome-slow-start-in-loss-to-no-6-oregon
+ // Exact ID independently retained in the same-cycle native source; no team is seeded.
+ {"id": "13874196", "names": ["Cam Skattebo", "Cameron Skattebo"]},
  // The same official roster link labels him Drew; the linked profile is Andrew.
  // https://www.colts.com/team/players-roster/ (Drew Ogletree #85)
  // https://www.colts.com/team/players-roster/andrew-ogletree/ (Andrew Ogletree #85)

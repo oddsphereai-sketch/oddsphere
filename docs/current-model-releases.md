@@ -1,3 +1,27 @@
+## December29 exact captured NFL Skattebo identity alias
+
+NFL writer `nfl_player_props_writer_2026_12_29_r141_skattebo_identity` and curated alias
+catalogue `player_props_ai_nfl_alias_catalog_2026_12_29_r4_skattebo_official_names`.
+The existing R1 cutoff, namespace, captured-native-ID and team-conflict contract remains.
+Cam/Cameron Skattebo equivalence is explicit and requires the independently captured
+native ID; no fuzzy first-name/surname matching, team, role, prior or numerical value
+is supplied by this catalogue. Official ASU material uses both names for the same player.
+
+The six original Monday identity-failure archives retain eight unresolved offered rows
+across four markets. Prospective offline identity replay must recover those exact rows
+while preserving every already resolved actor, source byte and closed job. Historical
+NYG–DET EARLY/FINAL remain expired with zero AI claims; this never replays them.
+GenerationR67/lawR5/gradeR7/selectionR10/scheduleR15/NBAwriterR67/storeR11/providerR18
+and all numerical, source-clock, provider-request, paid-budget and shared-lease rules stay.
+Existing-actionable promotions/demotions0/0; this recovers source binding, not an
+automatic forecast, decline or grade. All original locked payloads retain precedence.
+
+Require TWO NEW consecutive rounds of THREE FRESH whole-product CLEAR reviewers on
+one unchanged candidate, full local model/type/lint/build and hosted all-AI-mocked realPG,
+fresh-main/no-overlap/exact-tree/strict expected-head protected merge, actual Ready/www
+and normal scheduled behavior. No extra paid tests, new source request or forced review.
+See [alias evidence and limits](model-audits/2026-12-29-nfl-skattebo-identity.md).
+
 ## December28 settled generation and original finalization
 
 Schedule `player_props_ai_schedule_2026_12_28_r15_settled_generation_finalization`,
