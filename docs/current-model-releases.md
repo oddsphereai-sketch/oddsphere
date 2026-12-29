@@ -14749,3 +14749,21 @@ stake, writer lease, cron schedule or tracking policy changes. See
   One verified CBB schedule-only fixture is restored. No new writer, timer, paid provider
   request or credit-budget increase. Evidence and validation:
   `docs/model-audits/2026-12-29-daily-edge-warning-recovery.md`.
+
+## December29 operational database and CBB lock-scope follow-up
+
+NBA atomic capture schema compatibility R2 is migration V74, explicitly admitting
+the current R4 record writer alongside R3. It changes only the installed SQL
+writer allow-list; permissions, three-market atomicity, source clocks, identity,
+tip cutoff and locked-row precedence remain exact. No stored row is migrated.
+The database proof must import the actual runtime writer identifier, rather than
+testing only a hard-coded former release. NBA R52 numerical forecasts stay unchanged.
+
+CBB lock sweep advances to
+`cbb_pregame_lock_sweep_2026_12_29_r3_supported_fixture_scope`. Only never-published
+fixtures with exactly identified D1/non-D1 opponents are outside the existing
+D1-only publisher's lock census. Existing publications and locks always retain
+precedence; missing D1/D1 or identity-conflicting fixtures still report failure.
+CBB R72 publisher, coverage, numerical rules, cadence, provider budgets and shared
+`prediction_pipeline:cbb` lease stay unchanged. Actionable promotion/demotion0/0.
+See [follow-up proof](model-audits/2026-12-29-capture-compatibility-follow-up.md).

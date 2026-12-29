@@ -2,9 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CbbGame, CbbTeam } from "@/lib/cbb/types";
 import { readCbbMemberGames, writeCbbMemberGame } from "./cbbMemberGameStore";
 import { writeLockedCbbTracking } from "./cbbTrackingWriter";
+import { cbbDivisionOneFixture } from "@/lib/cbb/divisionOneMembership";
+import { CBB_FULL_D1_COVERAGE_START } from "@/lib/cbb/crossDivisionPrior";
 import { addDaysToSlate, computeSlateDate } from "@/lib/dates/slateDate";
 
-export const CBB_PREGAME_LOCK_SWEEP_RELEASE = "cbb_pregame_lock_sweep_2026_11_16_r2_published_fixture_census" as const;
+export const CBB_PREGAME_LOCK_SWEEP_RELEASE = "cbb_pregame_lock_sweep_2026_12_29_r3_supported_fixture_scope" as const;
 const MAX_DUE_GAMES = 300;
 type Team = { external_id: number; display_name: string; abbreviation: string };
 type Fixture = { external_id: number; game_date: string; home_team: Team | Team[]; away_team: Team | Team[] };
@@ -44,7 +46,7 @@ export async function sweepCbbPregameLocks(args: { db: SupabaseClient; now: stri
   if ((data?.length ?? 0) > MAX_DUE_GAMES) throw Error("CBB lock-sweep fixture cap reached");
   const fixtures = (data ?? []) as unknown as Fixture[];
   const prior = await readCbbMemberGames(fixtures.map(row => Number(row.external_id)), args.db);
-  const report = { release: CBB_PREGAME_LOCK_SWEEP_RELEASE, due: fixtures.length, locked: 0, trackingInserted: 0,
+  const report = { release: CBB_PREGAME_LOCK_SWEEP_RELEASE, due: fixtures.length, unsupportedUnpublished: 0, locked: 0, trackingInserted: 0,
     problems: [] as string[] };
   let census:Census|null=null;
   if(fixtures.some(f=>prior.has(Number(f.external_id))&&!prior.get(Number(f.external_id))!.snapshot.lockedAt)){
@@ -61,7 +63,24 @@ export async function sweepCbbPregameLocks(args: { db: SupabaseClient; now: stri
   }
   for (const fixture of fixtures) {
     const id = Number(fixture.external_id), stored = prior.get(id);
-    if (!stored) { report.problems.push(`${id}:prelock_snapshot_missing`); continue; }
+    if (!stored) {
+      // The canonical schedule also stores non-D1 opponents. The public
+      // publisher explicitly excludes those unsupported cross-domain games.
+      // Apply that same scope only to never-published fixtures: an existing
+      // published decision, including a legacy cross-domain lock, owns itself.
+      const home=one(fixture.home_team),away=one(fixture.away_team);
+      const start=new Date(fixture.game_date);
+      const season=start.getUTCMonth()>=8?start.getUTCFullYear():start.getUTCFullYear()-1;
+      try {
+        if(home&&away&&computeSlateDate("cbb",fixture.game_date)>=CBB_FULL_D1_COVERAGE_START&&
+          cbbDivisionOneFixture({season,home_team:providerTeam(home),visitor_team:providerTeam(away)}).crossDivision){
+          report.unsupportedUnpublished++;continue;
+        }
+      } catch {
+        // Unknown season or a changed D1 identity cannot excuse a missing lock.
+      }
+      report.problems.push(`${id}:prelock_snapshot_missing`);continue;
+    }
     if(!stored.snapshot.lockedAt&&isCbbFixtureWithdrawnByPublishedCensus({census,id,startsAt:fixture.game_date,capturedAt:stored.snapshot.capturedAt,now:args.now})){
       report.problems.push(`${id}:withdrawn_by_newer_published_fixture_census`);continue;
     }

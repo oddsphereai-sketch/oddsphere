@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'lib/services/cbb/**'
+      - 'scripts/test-cbb-pregame-lock-sweep.ts'
       - 'lib/providers/owls/owlsBookDisplayHistory.ts'
       - 'lib/services/dailyEdge/predictionMarketDisplayFeed.ts'
       - 'lib/services/dailyEdge/predictionMarketBookRead.ts'

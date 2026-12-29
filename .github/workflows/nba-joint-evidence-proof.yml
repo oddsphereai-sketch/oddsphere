@@ -4,6 +4,8 @@ on:
     paths:
       - 'lib/automodel/nba/**'
       - 'lib/services/nba/**'
+      - 'lib/db/schema-migration-v*-nba-*.sql'
+      - 'scripts/test-nba-atomic-record-game-postgres.mjs'
       - 'app/api/cron/pregame-sweep/route.ts'
       - 'app/lab/lib/perPickHeadline.ts'
       - 'app/lab/lib/dailyEdgeReaderState.ts'
