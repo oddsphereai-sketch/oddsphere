@@ -83,7 +83,24 @@ async function main(){
   assert.equal(withdrawnAfterLock.locked,0);assert.equal(JSON.stringify([...stored]),lockedBytes,"A newer census never suppresses, replaces or rewrites an existing lock");
   assert.deepEqual(cbbMemberGameForReader(stored.get("cbb::member-game::2")!,games[1]).markets,frozen.memberGame.markets,"Reader keeps exact frozen markets after withdrawal from the current census");
   dbFailure=true;await assert.rejects(sweepCbbPregameLocks({db,now:due}),/db unavailable/);dbFailure=false;
-  overflow=true;await assert.rejects(sweepCbbPregameLocks({db,now:due}),/cap reached/);
+  overflow=true;await assert.rejects(sweepCbbPregameLocks({db,now:due}),/cap reached/);overflow=false;
+  const ohio={external_id:217,display_name:"Ohio Bobcats",abbreviation:"OHIO"};
+  const central={external_id:211,display_name:"Central Michigan Chippewas",abbreviation:"CMU"};
+  const unsupported={external_id:1316,display_name:"Bryant & Stratton (Ohio) Bobcats",abbreviation:"B&SO"};
+  fixtures.push({...fixtures[0],id:3,external_id:3,home_team:ohio,away_team:unsupported},
+    {...fixtures[0],id:4,external_id:4,home_team:ohio,away_team:central},
+    {...fixtures[0],id:5,external_id:5,home_team:{...ohio,display_name:"Wrong school"},away_team:unsupported});
+  const scoped=await sweepCbbPregameLocks({db,now:due});
+  assert.equal(scoped.unsupportedUnpublished,1);
+  assert(!scoped.problems.some(p=>p.startsWith("3:")),"A never-published unsupported opponent is outside the public lock scope");
+  assert(scoped.problems.includes("4:prelock_snapshot_missing"),"A missing supported D1 game must still fail visibly");
+  assert(scoped.problems.includes("5:prelock_snapshot_missing"),"A changed D1 identity cannot excuse a missing lock");
+  const legacy=structuredClone(original);legacy.snapshot.gameId=3;legacy.memberGame.external_id=3;legacy.snapshot.lockedAt=due;legacy.memberGame.lockedAt=due;stored.set("cbb::member-game::3",legacy);
+  const legacyBytes=JSON.stringify(legacy);
+  const withLegacy=await sweepCbbPregameLocks({db,now:due});
+  assert.equal(withLegacy.unsupportedUnpublished,0,"A stored cross-domain decision never enters the unsupported exclusion");
+  assert(!withLegacy.problems.includes("3:prelock_snapshot_missing"));
+  assert.equal(JSON.stringify(stored.get("cbb::member-game::3")),legacyBytes,"Existing cross-domain locked payload remains exact");
   console.log("PASS CBB lock-first sweep: exact frozen decisions, tracking parity, per-game isolation, immutable repeat, strict cutoff/kickoff clocks, indexed two-key published census, withdrawn IDs, unknown-source fallback, DB failure and bounded cap; zero real IO");
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
