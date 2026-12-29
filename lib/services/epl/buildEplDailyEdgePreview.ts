@@ -13,6 +13,7 @@ import {
   type EplForwardEvidenceCapture,
 } from "./eplForwardEvidenceCapture";
 import { deriveEplCoherentMarketOutcome } from "./eplCoherentMarketOutcome";
+import { eplResultLeader } from "./eplResultLeader";
 import type { EplShadowPrediction } from "./eplShadowModel";
 import type { UclRelativeMarketReadReceipt } from "../ucl/uclRelativeMarketRead";
 
@@ -686,10 +687,7 @@ function gameDto(match: EplShadowSlateMatch, sharp: EplSharpFixtureMarket, captu
     : match.prediction;
   const forecastArbitration = authorities.selectMatchResultSide?.(forecastPrediction) ?? (() => {
     const probabilities = forecastPrediction.probabilities;
-    const side = (["home", "draw", "away"] as const).reduce(
-      (best, candidate) => probabilities[candidate] > probabilities[best] ? candidate : best,
-      "home",
-    );
+    const side = eplResultLeader(probabilities);
     return { release: match.prediction.release, side, rawSide: side, applied: false };
   })();
   const forecastSide = forecastArbitration.side;

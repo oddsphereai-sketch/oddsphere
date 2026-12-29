@@ -11,12 +11,13 @@ import type { EplForwardBookVector } from "./eplForwardEvidenceCapture";
 import type { EplStoredPriceObservation } from "./buildEplDailyEdgePreview";
 import { deriveUclRelativeMarketRead, type UclRelativeMarketReadReceipt } from "../ucl/uclRelativeMarketRead";
 import { projectUclGoalMarkets, type UclGoalConstraint } from "../ucl/uclGoalMarketProjection";
+import { eplResultLeader } from "./eplResultLeader";
 
 export const EPL_COHERENT_MARKET_OUTCOME_RELEASE =
-  "epl_coherent_market_outcome_2026_11_04_r4_relative_path_joint_pmf" as const;
+  "epl_coherent_market_outcome_2026_12_29_r5_stable_draw_order" as const;
 
 export const EPL_DRAW_CALIBRATION_RELEASE =
-  "epl_draw_calibration_2026_11_04_r2_joint_pmf_order_constraint" as const;
+  "epl_draw_calibration_2026_12_29_r3_stable_joint_pmf_order" as const;
 
 type MatchResultSide = "home" | "draw" | "away";
 
@@ -155,8 +156,7 @@ function summarizeJoint(joint: ScoreDistribution, markets: ReturnType<typeof der
   let expectedHome = 0;
   let expectedAway = 0;
   let likelyScore = { home: 0, away: 0, probability: 0 };
-  const result = (["home", "draw", "away"] as const).reduce((best, side) =>
-    markets.match_result[side] > markets.match_result[best] ? side : best, "home");
+  const result = eplResultLeader(markets.match_result);
   const total = markets.total.over >= markets.total.under ? "over" : "under";
   const btts = markets.btts.yes >= markets.btts.no ? "yes" : "no";
   let representativeScore: EplCoherentMarketOutcome["representativeScore"] = null;

@@ -11,7 +11,7 @@ import {
   type EplTrainingMatch,
 } from "./eplShadowModel";
 
-export const EPL_PROFESSIONAL_SCORE_RELEASE = "epl_professional_score_2026_10_13_r1_total_margin_matchup" as const;
+export const EPL_PROFESSIONAL_SCORE_RELEASE = "epl_professional_score_2026_12_29_r2_chronological_recent_form" as const;
 
 export const EPL_PROFESSIONAL_SCORE_CONFIG = {
   halfLifeDays: 365,
@@ -141,7 +141,10 @@ export function fitEplProfessionalScoreModel(
 }
 
 function processProfile(fit: EplProfessionalScoreFit, teamId: number) {
-  const rows = fit.history.filter((match) => match.home_team_id === teamId || match.away_team_id === teamId).slice(-8);
+  const rows = fit.history
+    .filter((match) => match.home_team_id === teamId || match.away_team_id === teamId)
+    .sort((left, right) => Date.parse(left.date) - Date.parse(right.date) || left.id - right.id)
+    .slice(-8);
   const observations = rows.map((match) => {
     const home = match.home_team_id === teamId;
     return { own: home ? match.homeStats : match.awayStats, opponent: home ? match.awayStats : match.homeStats };
