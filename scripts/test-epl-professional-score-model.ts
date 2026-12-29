@@ -70,7 +70,26 @@ assert.ok(prediction.lambdaHome > prediction.lambdaAway, "matchup process and at
 assert.ok(Math.abs((prediction.probabilities.home + prediction.probabilities.draw + prediction.probabilities.away) - 1) < 1e-9);
 assert.ok(Math.abs((prediction.probabilities.over25 + prediction.probabilities.under25) - 1) < 1e-9);
 assert.ok(Math.abs((prediction.probabilities.bttsYes + prediction.probabilities.bttsNo) - 1) < 1e-9);
-assert.equal(prediction.release, "epl_goals_coherent_2026_11_04_r24_relative_path_joint_pmf");
+assert.equal(prediction.release, "epl_goals_coherent_2026_12_29_r25_chronological_form_draw_ties");
+
+// The provider need not deliver matches chronologically. Recent process
+// evidence must select the same eight matches under either ordering.
+const varyingStats = stats.map((row) => ({
+  ...row,
+  shots: row.shots === null ? null : row.shots * (row.match_id >= 1_012 ? 1.8 : 0.6),
+  shots_on_target: row.shots_on_target === null ? null : row.shots_on_target * (row.match_id >= 1_012 ? 1.7 : 0.7),
+}));
+const sourceBefore = JSON.stringify({ matches, varyingStats });
+const sortedPrediction = predictEplProfessionalMatch(fitEplProfessionalScoreModel(matches, varyingStats, asOf), 1, 4);
+const reversedPrediction = predictEplProfessionalMatch(fitEplProfessionalScoreModel([...matches].reverse(), varyingStats, asOf), 1, 4);
+const shuffled = [...matches.filter((_, index) => index % 2), ...matches.filter((_, index) => !(index % 2))];
+const shuffledPrediction = predictEplProfessionalMatch(fitEplProfessionalScoreModel(shuffled, varyingStats, asOf), 1, 4);
+for (const candidate of [reversedPrediction, shuffledPrediction]) {
+  assert.ok(Math.abs(candidate.lambdaHome - sortedPrediction.lambdaHome) < 1e-10);
+  assert.ok(Math.abs(candidate.lambdaAway - sortedPrediction.lambdaAway) < 1e-10);
+  assert.ok(Math.abs(candidate.probabilities.bttsYes - sortedPrediction.probabilities.bttsYes) < 1e-10);
+}
+assert.equal(JSON.stringify({ matches, varyingStats }), sourceBefore, "form selection must not sort or mutate provider-owned rows");
 
 const future = {
   ...matches[0]!,
