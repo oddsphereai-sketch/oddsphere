@@ -1,3 +1,25 @@
+## December29 EPL chronological form and numerical Draw ties
+
+EPL R25/professional R2/outcome R5/draw R3/grade V30 correct two demonstrated
+implementation defects: unsorted last-eight process evidence and roundoff-only
+Draw/club ties lost after the joint order projection. No fitted coefficient,
+draw eligibility, market reader, grade threshold, stake, provider budget,
+writer, schedule or shared `prediction_pipeline:soccer` lease changes. Grade
+version has one runtime authority; legacy locked fields retain exact precedence.
+UCL R24/R27/R15 and its explicit selector remain unchanged.
+
+Exact current40-market paired source/selected-book price replay reproduces the
+incumbent within4.17e-16 and keeps8actionables with0actionable promotions and
+0demotions. LEE@HUL Draw and ARS@FUL BTTSNo arise from corrected computation,
+not required slate balance. Historical2025 Match Result181→191/380, Total212
+unchanged, BTTS211→209 and Brier .247178→.247465 regression remain explicit;
+older-season tradeoffs are documented. Do not call this an all-market accuracy
+solution, calibrate to a No/Draw quota or release the failed variance arm.
+Require full model/focused/immutable-lock/type/lint/normal-build checks,
+fresh-main/no-overlap/exact-tree/protected PR and actual Ready/normal-writer/
+coverage/reader/old-lock proof. No historical correction or manual refresh.
+See [evidence and rollback](model-audits/2026-12-29-soccer-form-draw-correctness.md).
+
 ## December29 exact captured NFL Skattebo identity alias
 
 NFL writer `nfl_player_props_writer_2026_12_29_r141_skattebo_identity` and curated alias

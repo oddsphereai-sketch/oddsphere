@@ -6,6 +6,7 @@ import { deriveSoccerMarketProbabilities } from "../lib/services/soccer/soccerMa
 import { deriveEplPreviewGrade } from "../lib/services/epl/eplPreviewGrade";
 import { deriveEplR23IncumbentOutcome, EPL_R23_INCUMBENT_OUTCOME_RELEASE } from "./operator/epl-r23-incumbent-outcome";
 import { readFileSync } from "node:fs";
+import { eplResultLeader } from "../lib/services/epl/eplResultLeader";
 
 const baselineAt = "2026-11-04T12:00:00Z";
 const currentAt = "2026-11-04T15:00:00Z";
@@ -39,6 +40,16 @@ assert.equal(draw.audit.drawCalibration?.status, "applied");
 assert.ok(draw.markets.match_result.draw >= draw.markets.match_result.home - 1e-9);
 assert.ok(draw.markets.match_result.draw >= draw.markets.match_result.away - 1e-9);
 assert.equal(draw.source, "independent_draw_calibrated_pmf", "draw handling must live inside the same PMF, not override its side afterward");
+assert.equal(eplResultLeader(draw.markets.match_result), "draw", "an eligible joint order projection must survive final class selection");
+const roundoffDraw = deriveEplCoherentMarketOutcome({ ...input, independentLambdaHome: 0.7250000000000003,
+  independentLambdaAway: 0.9250000000000005, totalVectors: [] });
+assert.equal(roundoffDraw.audit.drawCalibration?.status, "applied");
+assert.equal(eplResultLeader(roundoffDraw.markets.match_result), "draw");
+assert.equal(eplResultLeader({ home: 0.4, draw: 0.4 - 1e-10, away: 0.2 + 1e-10 }), "home",
+  "a genuine probability advantage must not be treated as a draw tie");
+assert.equal(eplResultLeader({ home: 0.2 + 1e-10, draw: 0.4 - 1e-10, away: 0.4 }), "away");
+assert.equal(eplResultLeader({ home: 0.4, draw: 0.4, away: 0.2 }), "draw");
+assert.equal(eplResultLeader({ home: 0.2, draw: 0.4, away: 0.4 }), "draw", "home/away reflection preserves the draw tie");
 
 const before = vector("match_result", [0.58, 0.24, 0.18]);
 const current = vector("match_result", [0.30, 0.25, 0.45]);
