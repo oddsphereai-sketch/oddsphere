@@ -39,3 +39,13 @@ type, lint, build and hosted mocked-AI realPG checks. Publish only on fresh main
 through protected PR; verify actual Ready code, source/writer coverage, normal
 completion and the original lock fingerprint. Failed or inconclusive performance
 results remain offline; do not raise budgets, weaken guards or remove plays.
+
+## Computation identifiers and documentation scope
+
+`props_packet_validation_2026_12_29_r1_indexed_quote_identity` and
+`props_reader_claim_computation_2026_12_29_r1_request_scoped_quotes` identify
+these pure computation paths. No model, calibration, writer or input-wire
+release changes. Complete request bytes and numerical behavior are identical.
+The shared model registry therefore requires no model-release update for this
+performance-only refactor; these computation identifiers are recorded here,
+without overlapping another chat's active registry work. Its files are untouched.
