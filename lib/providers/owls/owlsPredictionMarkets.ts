@@ -9,6 +9,7 @@ import { canonicalCbbTeamName } from "../../cbb/dataset";
 import {kalshiRescheduleWindow,canMatchNextDayContract} from "./predictionMarketEventDate";
 
 export const PREDICTION_MARKET_RELEASE = "owls_kalshi_display_2026_10_28_r1";
+export const PREDICTION_MARKET_RECEIPT_RELEASE = "kalshi_source_receipt_2026_12_29_r2_explicit_uncached_empty";
 export const PREDICTION_MARKET_TARGETS = {
   nba: { sport: "nba", series: "kxnbagame" },
   nhl: { sport: "nhl", series: "kxnhlgame" },
@@ -71,6 +72,7 @@ export type PredictionMarketFeed = {
   sport: PredictionMarketSport;
   fetchedAt: string;
   rows: PredictionMarketRow[];
+  receiptRelease?: typeof PREDICTION_MARKET_RECEIPT_RELEASE;
 };
 export type PredictionMarketGameIdentity = {
   sport: PredictionMarketSport;
@@ -136,7 +138,13 @@ export function parseOwlsPredictionMarkets(body: unknown, sport: PredictionMarke
   const explicit = typeof meta.cacheTimestamp === "string" ? Date.parse(meta.cacheTimestamp) : NaN;
   const stamped = typeof meta.timestamp === "string" ? Date.parse(meta.timestamp) : NaN;
   const age = number(meta.ageSeconds);
-  const observed = Number.isFinite(explicit) ? explicit : Number.isFinite(stamped) && age !== null && age >= 0 ? stamped - age * 1000 : NaN;
+  // The provider explicitly stamps an uncached successful empty response with
+  // timestamp, but omits ageSeconds. This is an absence receipt, never a quote
+  // timestamp fallback for nonempty or cached market data.
+  const uncachedEmpty = meta.source === "kalshi-v2" && meta.cached === false &&
+    meta.status === "no-data" && Object.keys(data).length === 0 && meta.cacheTimestamp === undefined &&
+    (meta.ageSeconds === undefined || meta.ageSeconds === null);
+  const observed = Number.isFinite(explicit) ? explicit : Number.isFinite(stamped) && age !== null && age >= 0 ? stamped - age * 1000 : uncachedEmpty ? stamped : NaN;
   if (!Number.isFinite(observed) || observed > now + 60_000 || now - observed > 10 * 60_000) return null;
   const asOf = new Date(observed).toISOString();
   const series = PREDICTION_MARKET_TARGETS[sport].series.toUpperCase();
@@ -171,7 +179,7 @@ export function parseOwlsPredictionMarkets(body: unknown, sport: PredictionMarke
   for (const row of rows) { const group = grouped.get(row.eventTicker) ?? []; group.push(row); grouped.set(row.eventTicker,group); }
   // Do not overwrite half of a previously coherent event with a partial refresh.
   const complete = [...grouped.values()].filter(group => group.length === expectedCount && group.reduce((sum,row)=>sum+row.probability,0) >= .85 && group.reduce((sum,row)=>sum+row.probability,0) <= 1.15).flat();
-  return { release: PREDICTION_MARKET_RELEASE, sport, fetchedAt: new Date(now).toISOString(), rows:complete };
+  return { release: PREDICTION_MARKET_RELEASE, receiptRelease:PREDICTION_MARKET_RECEIPT_RELEASE, sport, fetchedAt: new Date(now).toISOString(), rows:complete };
 }
 
 export function isPredictionMarketFeed(value: unknown, sport: PredictionMarketSport): value is PredictionMarketFeed {

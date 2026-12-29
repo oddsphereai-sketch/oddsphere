@@ -1245,6 +1245,7 @@ export type CbbRollingScheduleDto = {
   games: Array<Omit<NbaRollingScheduleGameDto, "awayTeamLogo" | "homeTeamLogo"> & {
     awayTeamLogo: string | null;
     homeTeamLogo: string | null;
+    timeConfirmed?: boolean;
   }>;
 };
 
@@ -1304,7 +1305,7 @@ export type DailyEdgeResponse = {
   cbbRollingSchedule?: CbbRollingScheduleDto;
   /** Exact last-published member tuples restored from durable writer captures. */
   uclBoardContinuity?: { release: string; capturedAt: string };
-  cbbScheduleCoverage?: { eligibleGameIds: number[]; modelEligibleGameIds: number[] };
+  cbbScheduleCoverage?: { eligibleGameIds: number[]; modelEligibleGameIds: number[]; unconfirmedTipGameIds?: number[] };
   cbbRefreshProgress?: {release:string;evaluated:number;deferred:number;retained:number};
   games: DailyEdgeGameDto[];
 };

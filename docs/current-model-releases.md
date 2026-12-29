@@ -14716,3 +14716,36 @@ Legacy locked payloads without the receipt retain exact reader precedence and
 cannot be scheduled for replacement. No forecast formula, calibration, grade,
 stake, writer lease, cron schedule or tracking policy changes. See
 `docs/model-audits/2026-12-12-cfb-navy-primary-price-ownership.md`.
+
+
+## December 29 Daily Edge operational warning recovery
+
+- NBA record writer `nba_prediction_record_writer_2026_12_29_r4_unpriced_future_admission`
+  leaves the R52 model, forecasts, confidence, prices, grades and market selection unchanged.
+  After literal locked-row precedence and the pregame-clock checks, an entirely unpriced
+  future game waits for the existing writer's next pass. It cannot reach assertions requiring
+  an applied priced Total receipt or abort complete priced games in the same slate.
+  R3/R2/R1 stored writer evidence remains supported; no historical record is migrated.
+- Tracking publication `tracking_refresh_publication_2026_12_29_r7_failure_diagnostics`
+  saves bounded underlying refresh errors rather than a reasonless partial status.
+  Settlement, sport leases, schedules, snapshot ownership and integrity checks are unchanged.
+- CBB publisher `cbb_member_pipeline_2026_12_29_r72_unconfirmed_tip_schedule` retains all
+  numerical releases. A new, unpublished D1/D1 fixture with unique exact oriented official
+  identity, the identical placeholder date and explicit `timeValid:false` appears in the
+  existing schedule layer with `TBD`. No score, price, probability, grade, tracking row or
+  lock is fabricated. Published/quarantined/prior stored IDs do not enter this path.
+  The fixture remains visible after its placeholder clock; normal forecast publication
+  resumes through the same leased writer when the required inputs are confirmed.
+- Exchange display receipt validator `kalshi_source_receipt_2026_12_29_r2_explicit_uncached_empty`
+  accepts the provider's fresh successful `kalshi-v2`, `cached:false`, `status:no-data`,
+  empty-object response without inventing a quote. Nonempty/cached data still requires
+  the existing quote clock; stale/future/error receipts remain rejected. Retained quote
+  histories and locked displays keep their exact original observations. The historical
+  display snapshot keys and schema release remain stable, and sportsbook capture continues.
+- Exact fixture/source verification also authorizes the existing metadata repair helper
+  to correct only team 431664 / provider 832 from its legacy truncated display name;
+  no school IDs, historical payloads or cross-division prediction scope change.
+- Promotions: zero; demotions: zero; current priced/model/actionable boards unchanged.
+  One verified CBB schedule-only fixture is restored. No new writer, timer, paid provider
+  request or credit-budget increase. Evidence and validation:
+  `docs/model-audits/2026-12-29-daily-edge-warning-recovery.md`.

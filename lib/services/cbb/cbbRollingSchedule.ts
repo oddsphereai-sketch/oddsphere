@@ -15,6 +15,7 @@ export type CbbRollingScheduleGame = {
   homeTeamDisplayName: string;
   homeTeamLogo: string | null;
   venue: string | null;
+  timeConfirmed?: boolean;
 };
 
 export type CbbRollingSchedule = {
@@ -26,10 +27,11 @@ export type CbbRollingSchedule = {
 
 /** Membership comes from exact provider conference IDs captured by the sole
  * writer. Keep D1/non-D1 opponents; exclude only games with neither side D1. */
-export function applyCbbScheduleCoverage(schedule:CbbRollingSchedule,coverage:{eligibleGameIds:number[];modelEligibleGameIds:number[]}|undefined):CbbRollingSchedule {
+export function applyCbbScheduleCoverage(schedule:CbbRollingSchedule,coverage:{eligibleGameIds:number[];modelEligibleGameIds:number[];unconfirmedTipGameIds?:number[]}|undefined):CbbRollingSchedule {
   if(!coverage)return schedule;
   const eligible=new Set(coverage.eligibleGameIds);
-  return {...schedule,games:schedule.games.filter(game=>eligible.has(game.externalId))};
+  const unconfirmed=new Set(coverage.unconfirmedTipGameIds??[]);
+  return {...schedule,games:schedule.games.filter(game=>eligible.has(game.externalId)).map(game=>unconfirmed.has(game.externalId)?{...game,timeConfirmed:false}:game)};
 }
 
 /** A model-covered event must render as an analyzed card, never twice. */
