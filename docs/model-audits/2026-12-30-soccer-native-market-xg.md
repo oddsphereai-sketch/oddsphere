@@ -171,3 +171,16 @@ contract beyond the disclosed paired replay, inputs vanish, snapshot/publisher
 latency grows materially, releases mix incorrectly, or any old lock changes.
 Restore the prior EPL R25/V30/R5 and UCL R24/R27 configuration as a newly
 identified rollback release; preserve all previously frozen payloads exactly.
+
+### Frozen price ROI and calibration gap supplement
+
+One unit risked per quoted wager; no fees. ROI is counterfactual units divided
+by wager count. Calibration gap is mean selected-side forecast probability
+minus its observed win fraction, in percentage points; it is not binned ECE.
+
+| Market | All-pick ROI before→after | Actionable ROI before→after | Selected-side gap pp before→after |
+|---|---:|---:|---:|
+| match_result | -24.13%→-24.13% | -55.30%→-32.95% | 14.42→13.08 |
+| btts | -3.34%→-5.64% | 0.67%→17.44% | 1.63→0.76 |
+| total | -30.72%→-30.72% | -15.20%→10.50% | 17.68→16.01 |
+| double_chance | -4.40%→-5.02% | n/a | 4.92→4.26 |
