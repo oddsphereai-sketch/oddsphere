@@ -165,14 +165,13 @@ for (const wrong of ["id", "teams"] as const) {
   assert.ok(invalid.telemetry.paidRequestHolds.includes("event_odds_identity_mismatch"));
 }
 
-// EPL keeps its original normalization/fallback branch; this scoped repair
-// does not migrate another competition's source or matching semantics.
+// Both club competitions preserve original market clocks; matching aliases stay scoped.
 const eplBody = response([btts(-180, 140, at("15:55"))]);
 eplBody.data![0]!.league = "England - Premier League";
 const epl = new CurrentSoccerMarketProvider({ competition: "epl", owlsApiKey: "mock-only", now: () => new Date(at("16:01")),
   fetchImpl: (async () => new Response(JSON.stringify(eplBody))) as typeof fetch });
 const eplRows = await epl.loadFixture(fixture);
-assert.ok(eplRows.odds.every(row => row.fetched_at === at("16:00")), "EPL retains its existing book-level clock path");
-console.log("PASS UCL receipt-time clock, intact current/stored/native quote families, future rejection, identity quarantine and EPL isolation (mock responses only; zero network calls).");
+assert.ok(eplRows.odds.every(row => row.fetched_at === at("15:55")), "EPL preserves its original market clock");
+console.log("PASS UCL receipt-time clock, intact current/stored/native quote families, future rejection, identity quarantine and EPL market-clock parity (mock responses only; zero network calls).");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

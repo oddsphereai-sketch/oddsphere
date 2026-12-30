@@ -81,7 +81,7 @@ export type EplPreviewBuildOptions = {
     deriveMatchResultDecision: typeof deriveEplMatchResultDecision;
     derivePreviewGrade: typeof deriveEplPreviewGrade;
     useCoherentMatchResultForecast?: boolean;
-    /** UCL only: retain exact native total contracts as forecast evidence. */
+    /** Retain exact native total contracts as forecast evidence. */
     nativeGoalMarketContracts?: boolean;
     selectMatchResultSide?: (prediction: EplShadowSlateMatch["prediction"]) => {
       release: string;
@@ -96,10 +96,20 @@ export type EplMarketProvider = {
   loadFixture(fixture: { home: string; away: string; kickoff: string; providerId?: number }): Promise<EplSharpFixtureMarket>;
 };
 
+const EPL_PREVIEW_AUTHORITIES: NonNullable<EplPreviewBuildOptions["authorities"]> = {
+  gradeRelease: EPL_PREVIEW_GRADE_RELEASE,
+  deriveCoherentOutcome: deriveEplCoherentMarketOutcome,
+  deriveMatchResultDecision: deriveEplMatchResultDecision,
+  derivePreviewGrade: deriveEplPreviewGrade,
+  useCoherentMatchResultForecast: true,
+  nativeGoalMarketContracts: true,
+};
+
 export function buildEplPreviewCacheKey(slate: EplShadowSlate, options: EplPreviewBuildOptions = {}): string {
   const gradeRelease = options.authorities?.gradeRelease ?? EPL_PREVIEW_GRADE_RELEASE;
   const fixtureIdentity = slate.matches.map((match) => `${match.id}@${match.kickoff}`).join(",");
-  return `${options.cacheNamespace ?? "epl"}:${slate.round}:${slate.modelRelease}:${gradeRelease}:${options.cacheIdentity ?? fixtureIdentity}`;
+  const nativeTotals = (options.authorities ?? EPL_PREVIEW_AUTHORITIES).nativeGoalMarketContracts === true;
+  return `${options.cacheNamespace ?? "epl"}:${slate.round}:${slate.modelRelease}:${gradeRelease}:${nativeTotals ? "native_totals" : "canonical_totals"}:${options.cacheIdentity ?? fixtureIdentity}`;
 }
 
 function boundedTrail(trail: NonNullable<MarketEdgeDto["oddsTrail"]>): NonNullable<MarketEdgeDto["oddsTrail"]> {
@@ -629,13 +639,7 @@ function marketBase(input: {
   };
 }
 
-function gameDto(match: EplShadowSlateMatch, sharp: EplSharpFixtureMarket, capturedAt: string, authorities: NonNullable<EplPreviewBuildOptions["authorities"]> = {
-  gradeRelease: EPL_PREVIEW_GRADE_RELEASE,
-  deriveCoherentOutcome: deriveEplCoherentMarketOutcome,
-  deriveMatchResultDecision: deriveEplMatchResultDecision,
-  derivePreviewGrade: deriveEplPreviewGrade,
-  useCoherentMatchResultForecast: true,
-}, competitionLabel = "EPL", storedPriceHistory: EplStoredPriceObservation[] = []): DailyEdgeGameDto {
+function gameDto(match: EplShadowSlateMatch, sharp: EplSharpFixtureMarket, capturedAt: string, authorities: NonNullable<EplPreviewBuildOptions["authorities"]> = EPL_PREVIEW_AUTHORITIES, competitionLabel = "EPL", storedPriceHistory: EplStoredPriceObservation[] = []): DailyEdgeGameDto {
   const clubP = match.prediction.probabilities;
   const mr = coherentRead(sharp.odds, "match_result", ["home", "draw", "away"])
     ?? bdlMoneylineRead(match.currentMoneylineOdds);
@@ -1066,6 +1070,7 @@ function gameDto(match: EplShadowSlateMatch, sharp: EplSharpFixtureMarket, captu
 }
 
 export async function buildEplDailyEdgePreview(slate: EplShadowSlate, options: EplPreviewBuildOptions = {}): Promise<DailyEdgeResponse> {
+  const authorities = options.authorities ?? EPL_PREVIEW_AUTHORITIES;
   const cacheKey = buildEplPreviewCacheKey(slate, options);
   const cached = options.forceCurrentProviderRefresh ? undefined : previewCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
@@ -1136,12 +1141,12 @@ export async function buildEplDailyEdgePreview(slate: EplShadowSlate, options: E
       match,
       markets[index],
       capturedAt,
-      options.authorities,
+      authorities,
       options.competitionLabel ?? "EPL",
       options.storedPriceHistory ?? [],
     )),
   };
-  const allBookPrices = allBookPriceObservations(slate, markets, capturedAt, options.authorities?.nativeGoalMarketContracts === true);
+  const allBookPrices = allBookPriceObservations(slate, markets, capturedAt, authorities.nativeGoalMarketContracts === true);
   options.captureAllBookPrices?.(allBookPrices);
   let forwardEvidence: EplForwardEvidenceCapture[] = [];
   if (!options.skipForwardEvidence) {

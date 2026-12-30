@@ -241,6 +241,33 @@ async function main(): Promise<void> {
   assert.equal(provider.telemetry().theOddsApiPaidRequests, 0);
 }
 
+// EPL uses the same original-clock/receipt ownership contract as UCL.
+{
+ const makePayload=(stamp:string|null,partial=false)=>{const payload=owlsPayload();
+  const event=Array.isArray(payload.data)?payload.data[0]:payload.data?.pinnacle?.[0];assert.ok(event?.bookmakers?.[0]);
+  const book=event.bookmakers[0];book.last_update="2026-10-28T01:59:58.000Z";
+  book.markets=[{key:"btts",...(stamp===null?{}:{last_update:stamp}),outcomes:[{name:"Yes",price:-180},...(!partial?[{name:"No",price:140}]:[])]}];return payload;};
+ const run=async(body:RawOwlsOddsResponse,clock=now,history:Parameters<typeof __TEST__.freshStoredRows>[0]["history"]=[])=>{
+  const provider=new CurrentSoccerMarketProvider({competition:"epl",owlsApiKey:"test",now:clock,storedPriceHistory:history,
+   fetchImpl:(async()=>new Response(JSON.stringify(body),{status:200}))as typeof fetch});return provider.loadFixture(fixture);};
+ const observed="2026-10-28T01:59:51.000Z";
+ const exact=await run(makePayload(observed));assert.equal(exact.odds.length,2);assert.ok(exact.odds.every(r=>r.fetched_at===observed));
+ assert.equal(exact.fixtureEventIdentities?.length,1,"EPL native receipt attests the exact provider/event");
+ for(const stamp of["invalid","2026-10-28T01:00:00.000Z","2026-10-28T02:00:01.000Z"]){assert.equal((await run(makePayload(stamp))).odds.length,0);}
+ assert.ok((await run(makePayload(null))).odds.every(r=>r.fetched_at==="2026-10-28T01:59:58.000Z"));
+ const history=[{providerId:77,market:"btts" as const,side:"yes",line:null,sportsbook:"pinnacle",recordedAt:observed,american:-170,isOpener:false},
+  {providerId:77,market:"btts" as const,side:"no",line:null,sportsbook:"pinnacle",recordedAt:observed,american:130,isOpener:false}];
+ const partial=await run(makePayload(observed,true),now,history);assert.ok(partial.odds.every(r=>r.provider==="stored_quote"));assert.deepEqual(partial.odds.map(r=>r.odds_american),[-170,130]);
+ const split=history.map((r,i)=>({...r,recordedAt:i?"2026-10-28T01:59:52.000Z":observed}));assert.equal((await run(makePayload(observed,true),now,split)).odds.length,0,"never join complementary sides from different clocks");
+ let receiptClock=Date.parse("2026-10-28T01:59:59.000Z");
+ const duringRequest=new CurrentSoccerMarketProvider({competition:"epl",owlsApiKey:"test",now:()=>new Date(receiptClock),
+  fetchImpl:(async()=>{receiptClock=Date.parse("2026-10-28T02:00:04.000Z");return new Response(JSON.stringify(makePayload("2026-10-28T02:00:02.000Z")),{status:200});})as typeof fetch});
+ assert.equal((await duringRequest.loadFixture(fixture)).odds.length,2,"a quote arriving during the request uses completed receipt time");
+ const foreign=theOddsEvent();foreign.id="foreign-event";const harness=fetchHarness({event:foreign});
+ const provider=new CurrentSoccerMarketProvider({competition:"epl",owlsApiKey:"test",theOddsApiKey:"test",now,fetchImpl:harness.fetchImpl});
+ const rejected=await provider.loadFixture(fixture);assert.ok(!rejected.odds.some(r=>r.provider==="the_odds_api"));assert.ok(provider.telemetry().paidRequestHolds.includes("event_odds_identity_mismatch"));
+}
+
 const eplBuilderSource = readFileSync("lib/services/epl/buildEplDailyEdgePreview.ts", "utf8");
 const uclBuilderSource = readFileSync("lib/services/ucl/buildUclDailyEdgePreview.ts", "utf8");
 const eplRouteSource = readFileSync("app/api/cron/epl-daily-refresh/route.ts", "utf8");

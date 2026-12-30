@@ -1,6 +1,6 @@
 import type { Grade } from "@/lib/types/domain/Grade";
 
-export const EPL_PREVIEW_GRADE_RELEASE = "epl_grade_policy_2026_12_29_v30_chronological_form_draw_ties" as const;
+export const EPL_PREVIEW_GRADE_RELEASE = "epl_grade_policy_2026_12_30_v31_native_total_market_paths" as const;
 
 export type EplPreviewMarket = "match_result" | "double_chance" | "total" | "btts";
 export type EplPreviewGrade = {

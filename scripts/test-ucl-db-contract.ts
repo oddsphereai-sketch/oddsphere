@@ -245,6 +245,26 @@ const preserveR22 = await writeUclPredictionRecords({ slate, response, apply: tr
 assert.equal(preserveR22.lockedPreserved, 4, "every R22/R25 lock blocks a newer R23 proposal");
 assert(!legacyOperations.some(operation => operation.table === "prediction_records" && operation.kind !== "select"), "no old locked field may be updated or replaced");
 assert.equal(JSON.stringify(legacyFour), legacyBytes);
+const r24Four: PredictionRecordRow[] = legacyFour.map(row => ({ ...row,
+  model_version: "ucl_goals_coherent_2026_11_10_r24_retained_ability_paid_ucl_updates",
+  calibration_version: "ucl_grade_policy_2026_11_10_r27_retained_ability_paid_ucl_updates",
+  snapshot_json: { ...row.snapshot_json,
+    model_release: "ucl_goals_coherent_2026_11_10_r24_retained_ability_paid_ucl_updates",
+    calibration_release: "ucl_grade_policy_2026_11_10_r27_retained_ability_paid_ucl_updates" },
+}));
+const r24Bytes = JSON.stringify(r24Four), r24Operations: Operation[] = [];
+const r24Verified = await verifyUclAllMarketLocks(lockInput, lockVerificationClient(r24Four));
+assert.deepEqual(r24Verified.completeProviderIds, [34]);
+assert.deepEqual(r24Verified.lockedResponse.games[0]!.soccerProjection, frozenProjection);
+for (const [name, captured] of [["match_result", r24Verified.lockedResponse.games[0]!.markets.moneyline],
+  ["double_chance", r24Verified.lockedResponse.games[0]!.soccerDoubleChanceMarket],
+  ["total", r24Verified.lockedResponse.games[0]!.markets.total], ["btts", r24Verified.lockedResponse.games[0]!.markets.first_inning]] as const)
+  assert.deepEqual(captured, r24Four.find(row => row.market === name)!.snapshot_json!.member_market_at_capture,
+    "the previous R24 public prediction, price, grade and evidence precede the new xG semantics");
+assert.equal((await writeUclPredictionRecords({ slate, response, apply: true,
+  now: new Date("2026-09-08T16:45:00Z"), client: writerClient(r24Operations, r24Four as PredictionRecordRow[]) })).lockedPreserved, 4);
+assert(!r24Operations.some(operation => operation.table === "prediction_records" && operation.kind !== "select"));
+assert.equal(JSON.stringify(r24Four), r24Bytes);
 for (const [name, captured] of [["match_result", legacyVerified.lockedResponse.games[0]!.markets.moneyline],
   ["double_chance", legacyVerified.lockedResponse.games[0]!.soccerDoubleChanceMarket],
   ["total", legacyVerified.lockedResponse.games[0]!.markets.total], ["btts", legacyVerified.lockedResponse.games[0]!.markets.first_inning]] as const)

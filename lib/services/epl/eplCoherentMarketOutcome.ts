@@ -14,7 +14,7 @@ import { projectUclGoalMarkets, type UclGoalConstraint } from "../ucl/uclGoalMar
 import { eplResultLeader } from "./eplResultLeader";
 
 export const EPL_COHERENT_MARKET_OUTCOME_RELEASE =
-  "epl_coherent_market_outcome_2026_12_29_r5_stable_draw_order" as const;
+  "epl_coherent_market_outcome_2026_12_30_r6_native_total_market_paths" as const;
 
 export const EPL_DRAW_CALIBRATION_RELEASE =
   "epl_draw_calibration_2026_12_29_r3_stable_joint_pmf_order" as const;

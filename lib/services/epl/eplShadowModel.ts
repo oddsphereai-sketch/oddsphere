@@ -8,7 +8,7 @@ import { deriveSoccerMarketProbabilities } from "@/lib/services/soccer/soccerMar
 import type { BdlEplMatch, BdlEplTeamMatchStats } from "@/lib/providers/real_api/BallDontLieEplProvider";
 import { EPL_PREVIEW_GRADE_RELEASE } from "./eplPreviewGrade";
 
-export const EPL_SHADOW_MODEL_RELEASE = "epl_goals_coherent_2026_12_29_r25_chronological_form_draw_ties" as const;
+export const EPL_SHADOW_MODEL_RELEASE = "epl_goals_coherent_2026_12_30_r26_native_total_market_paths" as const;
 export const EPL_BASELINE_MODEL_RELEASE = "epl_goals_coherent_2026_10_01_r19_draw_arbitration" as const;
 export const EPL_SHADOW_CALIBRATION_RELEASE = EPL_PREVIEW_GRADE_RELEASE;
 export const EPL_DRAW_ARBITRATION_RELEASE = "epl_draw_arbitration_2026_10_01_r1" as const;

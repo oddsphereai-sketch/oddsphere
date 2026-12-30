@@ -13,7 +13,7 @@ import { eplClubNamesMatch, uclClubNamesMatch } from "./soccerClubIdentity";
 import type { EplSharpFixtureMarket, EplSharpOddsRecord, SoccerFixtureEventIdentity } from "./SharpApiEplMarketProvider";
 
 export const CURRENT_SOCCER_MARKET_PROVIDER_RELEASE =
-  "soccer_current_market_provider_2026_11_03_r5_ucl_intact_receipt_families" as const;
+  "soccer_current_market_provider_2026_12_30_r6_club_receipt_identity_clock" as const;
 
 export const THE_ODDS_API_SOCCER_CREDIT_RESERVE = 1_000 as const;
 export const THE_ODDS_API_SOCCER_MAX_PAID_REQUESTS_PER_CYCLE = 20 as const;
@@ -214,14 +214,13 @@ function normalizeOwlsFixture(
     for (const bookmaker of event.bookmakers ?? []) {
       const sportsbook = token(bookmaker.key ?? bookmaker.title);
       const bookObservedAt = iso(bookmaker.last_update);
-      if (!sportsbook || competition !== "ucl" &&
-        (!bookObservedAt || nowMs - Date.parse(bookObservedAt) > PROVIDER_TIMESTAMP_MAX_AGE_MS)) continue;
+      if (!sportsbook) continue;
       for (const rawMarket of bookmaker.markets ?? []) {
         // A book refresh cannot advance an explicitly older market quote.
-        // Keep EPL's existing path; UCL qualifies its original market clock.
-        const observedAt = competition === "ucl" && rawMarket.last_update != null
+        // Qualify the original quote clock for both club competitions.
+        const observedAt = rawMarket.last_update != null
           ? iso(rawMarket.last_update) : bookObservedAt;
-        if (!observedAt || competition === "ucl" &&
+        if (!observedAt ||
           (Date.parse(observedAt) > nowMs || nowMs - Date.parse(observedAt) > PROVIDER_TIMESTAMP_MAX_AGE_MS)) continue;
         const key = token(rawMarket.key);
         const market: OfficialSoccerMarket | null = key === "h2h" ? "match_result"
@@ -559,12 +558,10 @@ export class CurrentSoccerMarketProvider {
   }
 
   private async loadFixtureUncached(fixture: { home: string; away: string; kickoff: string; providerId?: number }): Promise<EplSharpFixtureMarket> {
-    const startedAt = this.nowMs();
     const response = await this.owlsOdds().catch(() => ({ success: false, data: [] }));
-    const ucl = this.options.competition === "ucl";
-    let nowMs = ucl ? this.nowMs() : startedAt;
+    let nowMs = this.nowMs();
     const owls = normalizeOwlsFixture(response, this.options.competition, fixture, nowMs);
-    let rows = ucl ? intactUclQuoteFamilies(owls.rows, fixture.kickoff, nowMs) : [...owls.rows];
+    let rows = intactUclQuoteFamilies(owls.rows, fixture.kickoff, nowMs);
     for (const market of ["match_result", "double_chance", "total", "btts"] as const) {
       if (completeMarket(rows, market)) continue;
       rows.push(...freshStoredRows({
@@ -573,10 +570,10 @@ export class CurrentSoccerMarketProvider {
         market,
         kickoff: fixture.kickoff,
         nowMs,
-        ...(ucl ? {intactFamilies: true} : {}),
+        intactFamilies: true,
       }));
     }
-    if (ucl) rows = intactUclQuoteFamilies(rows, fixture.kickoff, nowMs);
+    rows = intactUclQuoteFamilies(rows, fixture.kickoff, nowMs);
     const missing = (["match_result", "double_chance", "total", "btts"] as const)
       .filter((market) => !completeMarket(rows, market));
     let theOddsEvent: TheOddsEvent | null = null;
@@ -588,7 +585,7 @@ export class CurrentSoccerMarketProvider {
         const matches = candidates.filter((event) => fixtureMatches(event, fixture, this.config.teamsMatch));
         if (matches.length === 1 && matches[0]?.id) {
           theOddsEvent = await this.paidEventOdds(matches[0].id, missing);
-          if (ucl && theOddsEvent && (text(theOddsEvent.id) !== matches[0].id ||
+          if (theOddsEvent && (text(theOddsEvent.id) !== matches[0].id ||
             !fixtureMatches(theOddsEvent, fixture, this.config.teamsMatch))) {
             this.holds.add("event_odds_identity_mismatch"); theOddsEvent = null;
           }
@@ -600,12 +597,12 @@ export class CurrentSoccerMarketProvider {
         }
       }
     }
-    if (ucl) { nowMs = this.nowMs(); rows = intactUclQuoteFamilies(rows, fixture.kickoff, nowMs); }
+    nowMs = this.nowMs(); rows = intactUclQuoteFamilies(rows, fixture.kickoff, nowMs);
     const eventId = owls.eventId ?? text(theOddsEvent?.id);
     return { eventId, odds: rows, splits: [], splitsState: "unavailable",
-      ...(this.options.competition === "ucl" ? {fixtureEventIdentities: soccerFixtureEventIdentities(rows.filter(row =>
+      fixtureEventIdentities: soccerFixtureEventIdentities(rows.filter(row =>
         row.provider === "owls" || row.provider === "the_odds_api" && theOddsEvent !== null &&
-        fixtureMatches(theOddsEvent, fixture, this.config.teamsMatch)))} : {}),
+        fixtureMatches(theOddsEvent, fixture, this.config.teamsMatch))),
     };
   }
 }

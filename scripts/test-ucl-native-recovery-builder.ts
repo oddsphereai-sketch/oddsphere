@@ -57,9 +57,9 @@ export async function testUclNativeRecoveryBuilder(){
     'native journal preserves actual contract, price and original quote clock');
   }
   let eplJournal:EplStoredPriceObservation[]=[];
-  await buildEplDailyEdgePreview(slate,{cacheNamespace:'test-epl-native-history-default',cacheIdentity:'epl-default2.5',captureAllBookPrices:rows=>{eplJournal=rows;},
+  await buildEplDailyEdgePreview(slate,{cacheNamespace:'test-epl-native-history-default',cacheIdentity:'epl-explicit-canonical-control',authorities:{gradeRelease:UCL_CALIBRATION_RELEASE,deriveCoherentOutcome:deriveUclCoherentMarketOutcome,deriveMatchResultDecision:deriveUclMatchResultDecision,derivePreviewGrade:deriveUclPreviewGrade,nativeGoalMarketContracts:false},captureAllBookPrices:rows=>{eplJournal=rows;},
    marketProvider:{loadFixture:async f=>fixtures.get(f.providerId!)!}});
-  assert.ok(eplJournal.filter(row=>row.market==='total').every(row=>row.line===2.5),'EPL journal keeps its existing exact2.5 contract');
+  assert.ok(eplJournal.filter(row=>row.market==='total').every(row=>row.line===2.5),'an explicit legacy authority keeps its exact2.5 journal');
   const gradeCounts=Object.fromEntries(['moneyline','total','first_inning'].map(key=>[key,board.games.reduce((counts,game)=>{
    const grade=game.markets[key as keyof typeof game.markets].verdict?.key??'unknown';counts[grade]=(counts[grade]??0)+1;return counts;
   },{} as Record<string,number>)]));
