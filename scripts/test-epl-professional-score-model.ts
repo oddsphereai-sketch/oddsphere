@@ -70,7 +70,7 @@ assert.ok(prediction.lambdaHome > prediction.lambdaAway, "matchup process and at
 assert.ok(Math.abs((prediction.probabilities.home + prediction.probabilities.draw + prediction.probabilities.away) - 1) < 1e-9);
 assert.ok(Math.abs((prediction.probabilities.over25 + prediction.probabilities.under25) - 1) < 1e-9);
 assert.ok(Math.abs((prediction.probabilities.bttsYes + prediction.probabilities.bttsNo) - 1) < 1e-9);
-assert.equal(prediction.release, "epl_goals_coherent_2026_12_29_r25_chronological_form_draw_ties");
+assert.equal(prediction.release, "epl_goals_coherent_2026_12_30_r26_native_total_market_paths");
 
 // The provider need not deliver matches chronologically. Recent process
 // evidence must select the same eight matches under either ordering.

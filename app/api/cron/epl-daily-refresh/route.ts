@@ -1,7 +1,7 @@
 import { cronHandler } from "@/lib/cron/runCron";
 import { buildEplDailyEdgePreview, hydrateEplPriceHistory, hydrateEplStoredPriceHistory } from "@/lib/services/epl/buildEplDailyEdgePreview";
 import { buildEplShadowSlate } from "@/lib/services/epl/buildEplShadowSlate";
-import { persistEplLineHistory, readEplStoredPriceHistory } from "@/lib/services/epl/eplLineHistoryStore";
+import { persistEplNativePriceHistory as persistEplLineHistory, readEplNativePriceHistory as readEplStoredPriceHistory, eplCanonicalDisplayHistory } from "@/lib/services/epl/eplNativeLineHistory";
 import { seedEplSlate, writeEplPredictionRecords } from "@/lib/services/epl/eplProductionPipeline";
 import { eplProviderIdsDueForLock, reconstructVerifiedEplLockedGames } from "@/lib/services/epl/eplLockedMemberSnapshot";
 import { readCurrentEplMemberSnapshot, writeCurrentEplMemberSnapshot } from "@/lib/services/epl/eplMemberSnapshotStore";
@@ -24,7 +24,7 @@ export async function GET(request: Request): Promise<Response> {
     // observations that were captured between publications.
     hydrateEplPriceHistory(await readCurrentEplMemberSnapshot());
     const storedPriceHistory = await readEplStoredPriceHistory(slate.matches.map((match) => match.id));
-    hydrateEplStoredPriceHistory(storedPriceHistory);
+    hydrateEplStoredPriceHistory(eplCanonicalDisplayHistory(storedPriceHistory));
     let allBookPrices: Parameters<typeof persistEplLineHistory>[0]["allBookPrices"] = [];
     let forwardEvidence: EplForwardEvidenceCapture[] = [];
     let providerTelemetry: CurrentSoccerProviderTelemetry | null = null;

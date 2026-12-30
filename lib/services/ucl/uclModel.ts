@@ -1,3 +1,4 @@
+import { fitClubGoalLikelihood } from "@/lib/services/soccer/clubGoalLikelihood";
 import type { BdlUclMatch, BdlUclTeamMatchStats } from "@/lib/providers/real_api/BallDontLieUclProvider";
 import { bivariatePoissonScoreDistribution, medianTotalFromDistribution, mostLikelyTotalFromDistribution } from "@/lib/services/soccer/dixonColes";
 import { deriveSoccerMarketProbabilities } from "@/lib/services/soccer/soccerMarketProbabilities";
@@ -13,10 +14,10 @@ import { uclScoreDistribution } from "./uclScoreDistribution";
 import type { UclCurrentStrengthPrior } from "./uclCurrentStrengthPrior";
 import type { UclEloPair } from "./uclEloStrengthFoundation";
 import { uclRetainedAbilityPrecision, type UclRetainedAbilityPrior } from "./uclRetainedAbilityPrior";
-import { UCL_MODEL_CONFIG } from "./uclModelConfig";
+import { UCL_MODEL_CONFIG, UCL_LEGACY_MODEL_CONFIG, type UclModelConfig } from "./uclModelConfig";
 export { UCL_MODEL_CONFIG } from "./uclModelConfig";
 
-export const UCL_MODEL_RELEASE = "ucl_goals_coherent_2026_11_10_r24_retained_ability_paid_ucl_updates" as const;
+export const UCL_MODEL_RELEASE = "ucl_goals_coherent_2026_12_30_r25_paid_xg_likelihood" as const;
 export const UCL_LEGACY_R22_MODEL_RELEASE = "ucl_goals_coherent_2026_11_04_r22_current_strength_scoring_prior" as const;
 export const UCL_LEGACY_R22_CALIBRATION_RELEASE = "ucl_grade_policy_2026_11_04_r25_current_strength_scoring_prior" as const;
 export const UCL_LEGACY_R21_MODEL_RELEASE = "ucl_goals_coherent_2026_11_04_r21_multibook_full_pregame_paths" as const;
@@ -94,9 +95,9 @@ function blankAccumulator(): TeamAccumulator {
   return { home: { for: 0, against: 0, weight: 0 }, away: { for: 0, against: 0, weight: 0 } };
 }
 
-function effectiveGoals(goals: number, xg: number | null): number {
+function effectiveGoals(goals: number, xg: number | null, xgWeight: number = UCL_LEGACY_MODEL_CONFIG.xgWeight): number {
   return typeof xg === "number" && Number.isFinite(xg) && xg >= 0
-    ? UCL_MODEL_CONFIG.xgWeight * xg + (1 - UCL_MODEL_CONFIG.xgWeight) * goals
+    ? xgWeight * xg + (1 - xgWeight) * goals
     : goals;
 }
 
@@ -166,79 +167,9 @@ export function fitUclModel(matches: EplTrainingMatch[], asOfIso: string): UclFi
   };
 }
 
-/** Regularized Poisson attack/defense fit. Each club shares its strength across
- * venues and is evaluated against the actual opponent. Gamma mode-one priors
- * identify the attack/defense scales and retain the existing four-match prior
- * exposure. This is a statistical prior, not market evidence or a score bonus. */
-export function fitUclOpponentModel(matches: EplTrainingMatch[], asOfIso: string, prior?: UclCurrentStrengthPrior, retainedPrecisionScale = 1): UclFit {
-  if (!Number.isFinite(retainedPrecisionScale) || retainedPrecisionScale <= 0 || retainedPrecisionScale > 1) throw Error("Invalid retained UCL prior precision");
-  if (prior && (!(Date.parse(prior.source.capturedAt) < Date.parse(asOfIso)) || !Number.isFinite(prior.coefficientPer400) || prior.coefficientPer400 <= 0)) throw Error("UCL strength prior unavailable before fixture");
-  const asOf = Date.parse(asOfIso);
-  const byId = new Map<number,EplTrainingMatch>();
-  for (const m of matches) {
-    if (!Number.isFinite(Date.parse(m.date)) || Date.parse(m.date) >= asOf || m.status_state !== "final"
-      || m.home_score === null || m.away_score === null) continue;
-    const prior = byId.get(m.id);
-    const identity = (r:EplTrainingMatch) => JSON.stringify([r.date,r.home_team_id,r.away_team_id,r.home_score,r.away_score,r.home_xg,r.away_xg]);
-    if (prior && identity(prior) !== identity(m)) throw new Error(`Conflicting UCL scoring fixture ${m.id}`);
-    if (![m.home_score,m.away_score].every(g=>Number.isFinite(g)&&g>=0)) throw new Error(`Invalid UCL regulation goals ${m.id}`);
-    byId.set(m.id,m);
-  }
-  const priorRows = [...byId.values()];
-  const rows = priorRows.map(m => ({ home: m.home_team_id, away: m.away_team_id,
-    homeGoals: effectiveGoals(m.home_score!, m.home_xg), awayGoals: effectiveGoals(m.away_score!, m.away_xg),
-    weight: Math.pow(.5, (asOf - Date.parse(m.date)) / 86_400_000 / UCL_MODEL_CONFIG.halfLifeDays) }));
-  const ids = [...new Set([...rows.flatMap(m => [m.home, m.away]), ...(prior?.ratings.keys() ?? [])])];
-  // Original dated ability is prior knowledge for the fitted static ability,
-  // not a historical pre-match rating substituted into a replay. Mode-one
-  // residual Gamma priors keep precision independent of an arbitrary Elo zero.
-  const ratings = [...(prior?.ratings.values() ?? [])];
-  const reference = ratings.length ? ratings.reduce((s,v)=>s+v,0)/ratings.length : 0;
-  const offset = (id:number) => prior?.ratings.has(id) ? Math.exp(prior.coefficientPer400*(prior.ratings.get(id)!-reference)/400) : 1;
-  const pairOffset = (own:number,opponent:number) => offset(own)/offset(opponent);
-  const attack = new Map(ids.map(id => [id, 1])), defense = new Map(ids.map(id => [id, 1]));
-  const weight = rows.reduce((s,m) => s + m.weight, 0);
-  let homeRate = weight ? rows.reduce((s,m) => s + m.weight * m.homeGoals, 0) / weight : 1.5;
-  let awayRate = weight ? rows.reduce((s,m) => s + m.weight * m.awayGoals, 0) / weight : 1.2;
-  // A positive rate is required even in a synthetic all-zero cohort.
-  homeRate = Math.max(1e-8, homeRate); awayRate = Math.max(1e-8, awayRate);
-  const exposure = UCL_MODEL_CONFIG.shrinkageMatches * (homeRate + awayRate) / 2;
-  let iterations = 0, converged = !rows.length;
-  for (; iterations < (prior ? 2048 : 256) && !converged; iterations++) {
-    const before = [...attack.values(), ...defense.values(), homeRate, awayRate];
-    for (const id of ids) {
-      let scored = exposure * (prior?.ratings.has(id) ? retainedPrecisionScale : 1), predicted = scored;
-      for (const m of rows) {
-        if (m.home === id) { scored += m.weight * m.homeGoals; predicted += m.weight * homeRate * pairOffset(m.home,m.away) * defense.get(m.away)!; }
-        if (m.away === id) { scored += m.weight * m.awayGoals; predicted += m.weight * awayRate * pairOffset(m.away,m.home) * defense.get(m.home)!; }
-      }
-      attack.set(id, scored / predicted);
-    }
-    for (const id of ids) {
-      let conceded = exposure * (prior?.ratings.has(id) ? retainedPrecisionScale : 1), predicted = conceded;
-      for (const m of rows) {
-        if (m.home === id) { conceded += m.weight * m.awayGoals; predicted += m.weight * awayRate * pairOffset(m.away,m.home) * attack.get(m.away)!; }
-        if (m.away === id) { conceded += m.weight * m.homeGoals; predicted += m.weight * homeRate * pairOffset(m.home,m.away) * attack.get(m.home)!; }
-      }
-      defense.set(id, conceded / predicted);
-    }
-    if (weight) {
-      homeRate = Math.max(1e-8, rows.reduce((s,m) => s + m.weight * m.homeGoals, 0)
-        / rows.reduce((s,m) => s + m.weight * pairOffset(m.home,m.away) * attack.get(m.home)! * defense.get(m.away)!, 0));
-      awayRate = Math.max(1e-8, rows.reduce((s,m) => s + m.weight * m.awayGoals, 0)
-        / rows.reduce((s,m) => s + m.weight * pairOffset(m.away,m.home) * attack.get(m.away)! * defense.get(m.home)!, 0));
-    }
-    const after = [...attack.values(), ...defense.values(), homeRate, awayRate];
-    converged = after.every((v,i) => Math.abs(Math.log(v / before[i]!)) < 1e-8);
-  }
-  if (!converged) throw new Error("UCL opponent-adjusted scoring fit did not converge");
-  const strengths = new Map<number,UclStrength>();
-  for (const id of ids) strengths.set(id, { teamId: id, homeAttack: attack.get(id)!*offset(id), awayAttack: attack.get(id)!*offset(id),
-    homeDefense: defense.get(id)!/offset(id), awayDefense: defense.get(id)!/offset(id),
-    effectiveMatches: rows.reduce((s,m) => s + (m.home === id || m.away === id ? m.weight : 0), 0), source: rows.some(m=>m.home===id||m.away===id) ? "club_history" : "promoted_proxy" });
-  return { leagueHomeRate: homeRate, leagueAwayRate: awayRate, strengths,
-    proxy: { homeAttack: 1, awayAttack: 1, homeDefense: 1, awayDefense: 1 },
-    opponentFit: { iterations, converged, uniqueMatches: rows.length } };
+/** Competition-owned wrapper. Retired callers pass their frozen config. */
+export function fitUclOpponentModel(matches: EplTrainingMatch[], asOfIso: string, prior?: UclCurrentStrengthPrior, retainedPrecisionScale = 1, config: UclModelConfig = UCL_MODEL_CONFIG): UclFit {
+  return fitClubGoalLikelihood(matches, asOfIso, config, prior, retainedPrecisionScale);
 }
 
 function strengthFor(fit: UclFit, teamId: number): UclStrength {
@@ -366,7 +297,8 @@ function fitAndPredictUclInternal(
   const retained = input.retainedPrior ? uclRetainedAbilityPrecision(input.retainedPrior, input.match.date, input.availableAt ?? "") : null;
   const strengthPrior = input.retainedPrior?.numericPrior ?? input.strengthPrior;
   const fit = release === UCL_BASELINE_MODEL_RELEASE ? fitUclModel(input.training, input.match.date)
-    : fitUclOpponentModel(input.training, input.match.date, strengthPrior, retained?.precisionScale ?? 1);
+    : fitUclOpponentModel(input.training, input.match.date, strengthPrior, retained?.precisionScale ?? 1,
+      release === UCL_MODEL_RELEASE ? UCL_MODEL_CONFIG : UCL_LEGACY_MODEL_CONFIG);
   const baseline = predictUclBaseline(fit, input.match.home_team_id, input.match.away_team_id, !!strengthPrior);
   const rest = buildUclTravelRestContext(input.match, input.history);
   const neutralMultiplier = input.context.neutralVenue ? Math.sqrt(fit.leagueAwayRate / fit.leagueHomeRate) : 1;

@@ -1,7 +1,7 @@
 import { cronHandler } from "@/lib/cron/runCron";
 import { buildEplDailyEdgePreview, hydrateEplPriceHistory, hydrateEplStoredPriceHistory } from "@/lib/services/epl/buildEplDailyEdgePreview";
 import { buildEplShadowSlate } from "@/lib/services/epl/buildEplShadowSlate";
-import { persistEplLineHistory, readEplStoredPriceHistory } from "@/lib/services/epl/eplLineHistoryStore";
+import { persistEplNativePriceHistory as persistEplLineHistory, readEplNativePriceHistory as readEplStoredPriceHistory, eplCanonicalDisplayHistory } from "@/lib/services/epl/eplNativeLineHistory";
 import { EPL_EXTERNAL_ID_OFFSET, EPL_TRACKING_LOCK_POLICY_RELEASE, findEplGamesEnteringLock, writeEplPredictionRecords } from "@/lib/services/epl/eplProductionPipeline";
 import { reconstructVerifiedEplLockedGames } from "@/lib/services/epl/eplLockedMemberSnapshot";
 import { eplSnapshotGamesNeedingLock } from "@/lib/services/epl/eplLockedSnapshot";
@@ -24,7 +24,7 @@ export async function GET(request: Request): Promise<Response> {
     const apply = process.env.EPL_DB_WRITES_ENABLED === "true";
     const slate = await buildEplShadowSlate();
     const storedPriceHistory = await readEplStoredPriceHistory(slate.matches.map((match) => match.id));
-    hydrateEplStoredPriceHistory(storedPriceHistory);
+    hydrateEplStoredPriceHistory(eplCanonicalDisplayHistory(storedPriceHistory));
     hydrateEplPriceHistory(currentSnapshot);
     let allBookPrices: Parameters<typeof persistEplLineHistory>[0]["allBookPrices"] = [];
     let forwardEvidence: EplForwardEvidenceCapture[] = [];

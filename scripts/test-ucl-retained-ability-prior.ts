@@ -9,6 +9,8 @@ import type { EplTrainingMatch } from "../lib/services/epl/eplShadowModel";
 import type { BdlUclMatch } from "../lib/providers/real_api/BallDontLieUclProvider";
 import type { UclCompetitionContext } from "../lib/services/ucl/uclCompetitionContext";
 import { deriveSoccerMarketProbabilities } from "../lib/services/soccer/soccerMarketProbabilities";
+import { UCL_MODEL_CONFIG, UCL_LEGACY_MODEL_CONFIG } from "../lib/services/ucl/uclModelConfig";
+import { uclScoreDistribution } from "../lib/services/ucl/uclScoreDistribution";
 
 const source = JSON.parse(readFileSync("docs/model-audits/2026-11-04-ucl-official-strength-source.json", "utf8"));
 const noDatabase = spawnSync(process.execPath, ["--import", "tsx", "-e", "require('./lib/services/ucl/uclModel.ts')"], {
@@ -72,6 +74,38 @@ try {
   assert(Math.abs(prediction.probabilities.over25 - markets.total.over) < 1e-12);
   assert(Math.abs(prediction.probabilities.bttsYes - markets.btts.yes) < 1e-12);
   assert.equal(fitAndPredictUcl({ training: [], match, history: [], context, strengthPrior: legacy }).release, UCL_LEGACY_R22_MODEL_RELEASE);
+  assert.equal(UCL_MODEL_CONFIG.xgWeight, .65);
+  assert.equal(UCL_LEGACY_MODEL_CONFIG.xgWeight, .35);
+  const xgRows = rows.slice(0, 12).map(row => ({ ...row,
+    home_score: 1, away_score: 1, home_xg: 2.8, away_xg: .2,
+  }));
+  const currentInput = { training: xgRows, match, history: xgRows as BdlUclMatch[],
+    context: { neutralVenue: false } as UclCompetitionContext,
+    retainedPrior: retained, availableAt: "2026-11-24T18:00:00Z" };
+  const sourceBefore = JSON.stringify(currentInput);
+  const current = fitAndPredictUcl(currentInput);
+  const currentFit = fitUclOpponentModel(xgRows, kickoff, retained.numericPrior, precision.precisionScale);
+  const retiredFit = fitUclOpponentModel(xgRows, kickoff, retained.numericPrior, precision.precisionScale, UCL_LEGACY_MODEL_CONFIG);
+  const awayRate = (fit: typeof currentFit) => fit.leagueAwayRate * fit.strengths.get(weak)!.awayAttack * fit.strengths.get(strong)!.homeDefense;
+  assert(rate(currentFit) > rate(retiredFit), "better home chances must influence the active likelihood more strongly than the retired goals-heavy fit");
+  assert(awayRate(currentFit) < awayRate(retiredFit), "weak away chances must lower the active scoring likelihood without forcing a market side");
+  assert.deepEqual(current.coherentJoint, uclScoreDistribution(rate(currentFit) * current.adjustment.homeMultiplier,
+    awayRate(currentFit) * current.adjustment.awayMultiplier, UCL_MODEL_CONFIG.dixonColesTau),
+    "the active writer must use the new likelihood in its authoritative joint score law");
+  assert.equal(JSON.stringify(currentInput), sourceBefore, "forecasting cannot mutate source observations or the retained ability prior");
+  const legacyInput = { ...currentInput, retainedPrior: undefined, strengthPrior: legacy };
+  const retiredPrediction = fitAndPredictUcl(legacyInput);
+  const unitRetiredFit = fitUclOpponentModel(xgRows, kickoff, legacy, 1, UCL_LEGACY_MODEL_CONFIG);
+  assert.equal(retiredPrediction.release, UCL_LEGACY_R22_MODEL_RELEASE);
+  assert.deepEqual(retiredPrediction.coherentJoint, uclScoreDistribution(rate(unitRetiredFit) * retiredPrediction.adjustment.homeMultiplier,
+    awayRate(unitRetiredFit) * retiredPrediction.adjustment.awayMultiplier, UCL_LEGACY_MODEL_CONFIG.dixonColesTau),
+    "the explicit retired R22 path must retain its original 35% likelihood");
+  const noXg = xgRows.map(row => ({ ...row, home_xg: null, away_xg: null }));
+  assert.deepEqual(fitUclOpponentModel(noXg, kickoff), fitUclOpponentModel(noXg, kickoff, undefined, 1, UCL_LEGACY_MODEL_CONFIG),
+    "missing xG uses the same observed-goal likelihood and cannot create a hold or fabricate statistics");
+  const future = { ...xgRows[0]!, id: 99999, date: "2027-01-01T20:00:00Z", home_score: 9, away_score: 0, home_xg: 8, away_xg: 0 };
+  assert.deepEqual(fitAndPredictUcl({ ...currentInput, training: [...xgRows, future], history: [...xgRows, future] as BdlUclMatch[] }), current,
+    "future results and future xG cannot leak into either current scoring or travel/rest context");
   assert.throws(() => fitAndPredictUcl({ training: [], match, history: [], context, retainedPrior: retained, availableAt: kickoff }), /unavailable before/);
   const builder = readFileSync("lib/services/ucl/buildUclSlate.ts", "utf8");
   assert.doesNotMatch(builder, /loadUclOfficialStrength|buildUclCurrentStrengthPrior/);

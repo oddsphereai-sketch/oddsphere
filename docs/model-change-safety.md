@@ -1,3 +1,30 @@
+## December30 soccer native evidence and paid chance-quality likelihood
+
+EPL R26/V31/outcome R6 preserves native paired Total contracts as market evidence
+through the existing builder/history writer; only2.5 execution history hydrates
+the member wager. Shared source provider R6 extends original-clock/intact-family/
+exact returned-event ownership to EPL. No new schedule, budget, writer or lease.
+EPL professional R2/Draw R3/lifecycle R9 remain. Seven-game actual-source replay
+retains7 actionables,0 promotions/demotions/side changes; native Total journal40→68.
+
+UCL R25/R28 uses65%-xG/35%-regulation-goal likelihood with unchanged365-day/four-
+match regularization, dated retained prior and relative source reader. Retired
+R22/R21/R7 explicitly keep35%. Outcome R15/score R13/lifecycle R27/prior R2 stay.
+2025 selection and separate2026 retrospective confirmation improve most proper
+scores, with disclosed tiny2025 Match Result log-loss/margin-error regressions.
+Exact36 R24 frozen replay leaves ML16/BTTS22/Total18 winners unchanged, improves
+all three proper scores, and changes actionables30→24 with1 winning promotion/
+7 demotions. Current18 same-input board10→8 with1 promotion/3 demotions;16Yes/
+2No and zero Draws remain. No quotas or grade/price/stake threshold changes.
+This is a limited calibration improvement, not a claim that draw/BTTS accuracy
+is solved. Failed EPL statistical and blanket Draw alternatives stay offline.
+All locks preserve exact writer immutability and reader precedence.
+
+Require full model/focused/source/type/lint/normal-build, fresh-main/no-overlap/
+exact-tree/strict protected PR and actual Ready/ordinary writer+lock/coverage/
+member reader/old-lock-hash proof. No manual refresh or historical corrections.
+See [evidence, limitations and rollback](model-audits/2026-12-30-soccer-native-market-xg.md).
+
 ## December29 EPL chronological form and numerical Draw ties
 
 EPL R25/professional R2/outcome R5/draw R3/grade V30 correct two demonstrated
