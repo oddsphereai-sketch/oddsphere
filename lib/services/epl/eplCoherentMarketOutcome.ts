@@ -12,9 +12,11 @@ import type { EplStoredPriceObservation } from "./buildEplDailyEdgePreview";
 import { deriveUclRelativeMarketRead, type UclRelativeMarketReadReceipt } from "../ucl/uclRelativeMarketRead";
 import { projectUclGoalMarkets, type UclGoalConstraint } from "../ucl/uclGoalMarketProjection";
 import { eplResultLeader } from "./eplResultLeader";
+import { bindEplBttsSourceSide, conditionEplBttsJoint, eplOpeningBttsPrior, EPL_OPENING_BTTS_CALIBRATION_RELEASE,
+  EPL_OPENING_BTTS_WEIGHT, type EplOpeningBttsPrior } from "./eplOpeningBttsCalibration";
 
 export const EPL_COHERENT_MARKET_OUTCOME_RELEASE =
-  "epl_coherent_market_outcome_2026_12_30_r6_native_total_market_paths" as const;
+  "epl_coherent_market_outcome_2026_12_30_r7_preserved_result_total_btts" as const;
 
 export const EPL_DRAW_CALIBRATION_RELEASE =
   "epl_draw_calibration_2026_12_29_r3_stable_joint_pmf_order" as const;
@@ -35,7 +37,7 @@ type GateReason =
 
 export type EplCoherentMarketOutcome = {
   release: string;
-  source: "independent_club_pmf" | "independent_draw_calibrated_pmf" | "target_excluded_total_tilt" | "target_excluded_opening_match_result_log_pool" | "target_excluded_late_match_result_log_pool" | "target_excluded_goals_arbitration" | "relative_same_book_market_paths";
+  source: "independent_club_pmf" | "independent_draw_calibrated_pmf" | "target_excluded_total_tilt" | "target_excluded_opening_match_result_log_pool" | "target_excluded_late_match_result_log_pool" | "target_excluded_goals_arbitration" | "relative_same_book_market_paths" | "opening_btts_calibrated_pmf";
   joint: ScoreDistribution;
   markets: ReturnType<typeof deriveSoccerMarketProbabilities>;
   expectedGoals: { home: number; away: number };
@@ -95,6 +97,15 @@ export type EplCoherentMarketOutcome = {
       residual: number;
       before: Record<MatchResultSide, number>;
       after: Record<MatchResultSide, number>;
+    };
+    bttsCalibration?: {
+      release: typeof EPL_OPENING_BTTS_CALIBRATION_RELEASE;
+      status: "applied" | "unchanged"; reason: string;
+      role: "correlated_opening_forecast_covariate_not_independent_corroboration";
+      weight: number; openingPrior: EplOpeningBttsPrior | null;
+      beforeYes: number; targetYes: number | null; afterYes: number;
+      preservedMatchResult: Record<MatchResultSide, number>; preservedOver25: number;
+      residual: number; iterations: number;
     };
   };
 };
@@ -185,7 +196,7 @@ function summarizeJoint(joint: ScoreDistribution, markets: ReturnType<typeof der
   };
 }
 
-export function deriveEplCoherentMarketOutcome(input: {
+function deriveEplSourceOutcome(input: {
   matchId?: number;
   independentLambdaHome: number;
   independentLambdaAway: number;
@@ -282,4 +293,50 @@ export function deriveEplCoherentMarketOutcome(input: {
       drawCalibration: draw.receipt,
     },
   };
+}
+
+/** One authoritative prospective path: original statistical/relative reader,
+ * then the validated BTTS-only joint calibration. Old locked DTOs are read
+ * literally by the existing snapshot reader and never pass through this fit. */
+export function deriveEplCoherentMarketOutcome(input: Parameters<typeof deriveEplSourceOutcome>[0]): EplCoherentMarketOutcome {
+  const baseline = deriveEplSourceOutcome(input);
+  const prior = eplOpeningBttsPrior(input);
+  const receipt: NonNullable<EplCoherentMarketOutcome["audit"]["bttsCalibration"]> = {
+    release: EPL_OPENING_BTTS_CALIBRATION_RELEASE, status: "unchanged", reason: "qualified_original_opening_unavailable",
+    role: "correlated_opening_forecast_covariate_not_independent_corroboration",
+    weight: EPL_OPENING_BTTS_WEIGHT, openingPrior: prior,
+    beforeYes: baseline.markets.btts.yes, targetYes: null, afterYes: baseline.markets.btts.yes,
+    preservedMatchResult: baseline.markets.match_result, preservedOver25: baseline.markets.total.over,
+    residual: 0, iterations: 0,
+  };
+  const unchanged = () => ({ ...baseline, audit: { ...baseline.audit, bttsCalibration: receipt } });
+  if (!prior) return unchanged();
+  // The active professional law owns tau=-.15. Compatibility callers with a
+  // different score law retain their existing result, rather than silently
+  // treating their independent means as this model's raw rates.
+  if (!input.independentJoint) { receipt.reason = "professional_score_law_unavailable"; return unchanged(); }
+  const owningLaw = bivariatePoissonScoreDistribution(input.independentLambdaHome, input.independentLambdaAway, -0.15);
+  if (input.independentJoint.length !== owningLaw.length || input.independentJoint.some((row, h) =>
+    row.length !== owningLaw[h]!.length || row.some((p, a) => !Number.isFinite(p) || Math.abs(p - owningLaw[h]![a]!) > 1e-12))) {
+    receipt.reason = "different_independent_score_law"; return unchanged();
+  }
+  const home = Math.exp((1 - EPL_OPENING_BTTS_WEIGHT) * Math.log(input.independentLambdaHome) + EPL_OPENING_BTTS_WEIGHT * Math.log(prior.home));
+  const away = Math.exp((1 - EPL_OPENING_BTTS_WEIGHT) * Math.log(input.independentLambdaAway) + EPL_OPENING_BTTS_WEIGHT * Math.log(prior.away));
+  if (![home, away].every(v => Number.isFinite(v) && v > 0)) { receipt.reason = "invalid_independent_rates"; return unchanged(); }
+  const challenger = deriveEplSourceOutcome({ ...input, independentLambdaHome: home, independentLambdaAway: away,
+    independentJoint: bivariatePoissonScoreDistribution(home, away, -0.15) });
+  if (!challenger.audit.goalsReader?.relativeMarketReader?.converged) {
+    receipt.reason = "challenger_source_profile_not_converged"; return unchanged();
+  }
+  const calibrated = conditionEplBttsJoint(baseline.joint, challenger.markets.btts.yes);
+  receipt.targetYes = challenger.markets.btts.yes;
+  receipt.reason = calibrated.reason; receipt.residual = calibrated.residual; receipt.iterations = calibrated.iterations;
+  if (!calibrated.applied) return unchanged();
+  const joint = calibrated.joint, markets = deriveSoccerMarketProbabilities({ joint, totalLine: 2.5 });
+  receipt.status = "applied"; receipt.afterYes = markets.btts.yes;
+  const goalsReader = baseline.audit.goalsReader, reader = goalsReader?.relativeMarketReader;
+  const rebound = goalsReader && reader ? { ...goalsReader, relativeMarketReader: { ...reader,
+    markets: { ...reader.markets, btts: bindEplBttsSourceSide(reader.markets.btts, markets.btts.yes >= markets.btts.no ? "yes" : "no") } } } : goalsReader;
+  return { ...baseline, source: "opening_btts_calibrated_pmf", joint, markets, ...summarizeJoint(joint, markets),
+    audit: { ...baseline.audit, goalsReader: rebound, bttsCalibration: receipt } };
 }

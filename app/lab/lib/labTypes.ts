@@ -1032,7 +1032,17 @@ export type DailyEdgeGameDto = {
     independentScoreInputs?: import("@/lib/services/ucl/uclModel").UclPrediction["adjustment"];
     coherentOutcomeRelease: string;
     projectedScoreRelease?: string;
-    source: "independent_club_pmf" | "independent_draw_calibrated_pmf" | "target_excluded_total_tilt" | "target_excluded_opening_match_result_log_pool" | "target_excluded_late_match_result_log_pool" | "target_excluded_goals_arbitration" | "relative_same_book_market_paths";
+    source: "independent_club_pmf" | "independent_draw_calibrated_pmf" | "target_excluded_total_tilt" | "target_excluded_opening_match_result_log_pool" | "target_excluded_late_match_result_log_pool" | "target_excluded_goals_arbitration" | "relative_same_book_market_paths" | "opening_btts_calibrated_pmf";
+    /** Prospective final BTTS stage; the relative reader retains its own exact
+     * source-stage receipt. No fitted weight or full opening prior is sent. */
+    bttsCalibration?: {
+      release: string; status: "applied" | "unchanged"; reason: string;
+      role: "correlated_opening_forecast_covariate_not_independent_corroboration";
+      beforeYes: number; targetYes: number | null; afterYes: number;
+      preservedMatchResult: { home: number; draw: number; away: number }; preservedOver25: number;
+      residual: number; iterations: number;
+      openingSources: Array<{ book: string; id: number; openedAt: string }>;
+    };
     evaluatedQuoteRole: "economics_and_grade_only" | "paired_path_evidence_and_execution_economics";
     targetExcludedBooks: string[];
     eligibleAlternativeBooks: string[];
