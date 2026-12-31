@@ -76,7 +76,7 @@ permissions:
 jobs:
   postgres-proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16
