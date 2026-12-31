@@ -1018,6 +1018,14 @@ function gameDto(match: EplShadowSlateMatch, sharp: EplSharpFixtureMarket, captu
       targetExcludedBooks: coherentOutcome.audit.evaluatedCanonicalBooksExcluded,
       eligibleAlternativeBooks: coherentOutcome.audit.eligibleAlternativeBooks,
       goalsReader: coherentOutcome.audit.goalsReader,
+      ...(coherentOutcome.audit.bttsCalibration ? { bttsCalibration: (() => {
+        const r = coherentOutcome.audit.bttsCalibration!;
+        return { release: r.release, status: r.status, reason: r.reason, role: r.role,
+          beforeYes: r.beforeYes, targetYes: r.targetYes, afterYes: r.afterYes,
+          preservedMatchResult: r.preservedMatchResult, preservedOver25: r.preservedOver25,
+          residual: r.residual, iterations: r.iterations,
+          openingSources: (r.openingPrior?.books ?? []).map(({ book, id, openedAt }) => ({ book, id, openedAt })) };
+      })() } : {}),
       regulationTime: true,
     },
     decisionLine: `${mrGrade.verdict.label}: ${resultPick}${resultSide === forecastSide ? " is also the most likely result" : ` is the value side; ${forecastPick} remains the most likely result`}.`,

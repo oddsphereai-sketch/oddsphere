@@ -24,7 +24,7 @@ for(const body of [
 const previous:PredictionMarketFeed={release:PREDICTION_MARKET_RELEASE,sport:'ucl',fetchedAt:new Date(now-60_000).toISOString(),rows:[{
  ticker:'KXUCLGAME-26DEC29AB-A',eventTicker:'KXUCLGAME-26DEC29AB',sideCode:'A',team:'A',gameDate:'2026-12-29',bid:.4,ask:.42,probability:.41,volume24h:5,totalVolume:10,asOf:new Date(now-60_000).toISOString(),history:[[now-60_000,.41,10]],
 }]};
-const frozen=JSON.stringify(previous);const merged=mergePredictionMarketFeeds(previous,parsed);
+const frozen=JSON.stringify(previous);const merged=mergePredictionMarketFeeds(previous,parsed,now);
 assert.deepEqual(merged.rows,previous.rows,'An empty receipt cannot rewrite retained quotes, histories or their clocks');assert.equal(JSON.stringify(previous),frozen);
 
 const summary={totals:{errors:2} as never,perDate:[{date:'2026-12-29',errors:['pipeline failed']}] as never,globalErrors:['repair failed']};

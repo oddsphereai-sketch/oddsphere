@@ -1,3 +1,28 @@
+## December30 EPL isolated BTTS calibration
+
+EPL model R27/grade V32/outcome R7 adds opening BTTS calibration R1 (.36),
+inside the existing builder/relative-reader path. Professional R2/Draw R3,
+source R6/lifecycle R9, all UCL identifiers, schedules and shared soccer lease
+remain. The one correlated original-clock opening covariate receives no new
+independent-vote authority. A single joint preserves all three MR probabilities
+and Over2.5. Missing/infeasible evidence is exact identity, not a new hold.
+No price, grade or stake threshold changes. Old locked payloads remain exact.
+
+R24-era retrospective BTTS39→46/80, improved proper scores,16 promotions/
+3demotions/net+13; promoted pool improves value/calibration. MR/Total stay exact.
+Later40 actionable units regress−3.5512→−4.4566; separate R25 three-game scores/
+promotions regress. A new completed-slate seal made before opening Dec30's seven
+finals improves BTTS3→4/7 and both proper scores with unchanged actionables/
+returns and exact MR/Total. Tiny confirmation and repeated research uncertainty
+remain; this is limited BTTS improvement, not a Draw/UCL accuracy solution.
+
+Member receipts omit fitted weight/full opening prior. No new provider call,
+writer, timer, history rewrite, qualifier or forced pick. Require full focused/
+model/type/lint/build, fresh-main/no-overlap/exact-tree protected release and
+actual Ready/ordinary publisher+lock/coverage/reader/old-lock proof. Current
+locked EPL cards keep their original releases; only future unlocked slates use
+R27. See [evidence and rollback](model-audits/2026-12-30-epl-isolated-btts-calibration.md).
+
 ## December30 soccer native evidence and paid chance-quality likelihood
 
 EPL R26/V31/outcome R6 preserves native paired Total contracts as market evidence
